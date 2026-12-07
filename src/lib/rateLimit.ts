@@ -4,10 +4,14 @@
  * Ako su postavljeni UPSTASH_REDIS_REST_URL i UPSTASH_REDIS_REST_TOKEN,
  * koristi Upstash Redis (production-grade, radi u serverless i multi-instance
  * deploy-evima). Inače graceful fallback na in-memory (dev / single-instance).
+ *
+ * Ako je Redis konfiguriran ali REST poziv padne (npr. TypeError: fetch failed),
+ * također padamo na memoriju — rate-limit ne smije srušiti prijavu.
  */
 
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
+import { logWarn } from "@/lib/logger";
 
 type Bucket = { failures: number; resetAt: number };
 
@@ -60,14 +64,22 @@ export type RateLimitResult = { blocked: false } | { blocked: true; retryAfterSe
 export async function checkLoginRateLimit(key: string): Promise<RateLimitResult> {
   const limiter = getLoginLimiter();
   if (limiter) {
-    const res = await limiter.limit(key);
-    if (!res.success) {
-      const retryAfterSec = Math.max(1, Math.ceil((res.reset - Date.now()) / 1000));
-      return { blocked: true, retryAfterSec };
+    try {
+      const res = await limiter.limit(key);
+      if (!res.success) {
+        const retryAfterSec = Math.max(1, Math.ceil((res.reset - Date.now()) / 1000));
+        return { blocked: true, retryAfterSec };
+      }
+      return { blocked: false };
+    } catch (err) {
+      // Upstash koristi HTTP `fetch`; mrežni/DNS pad baca TypeError: fetch failed.
+      logWarn("rate_limit_redis_unavailable", {
+        scope: "login",
+        err: err instanceof Error ? err.message : String(err),
+      });
     }
-    return { blocked: false };
   }
-  // fallback — memorija
+  // fallback — memorija (nema Redisa ili Redis nedostupan)
   return isLoginBlocked(key);
 }
 
@@ -112,11 +124,19 @@ export async function checkRateLimit(
       });
       genericLimiters.set(scope, limiter);
     }
-    const res = await limiter.limit(`${scope}:${key}`);
-    if (!res.success) {
-      return { blocked: true, retryAfterSec: Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)) };
+    try {
+      const res = await limiter.limit(`${scope}:${key}`);
+      if (!res.success) {
+        return { blocked: true, retryAfterSec: Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)) };
+      }
+      return { blocked: false };
+    } catch (err) {
+      logWarn("rate_limit_redis_unavailable", {
+        scope,
+        err: err instanceof Error ? err.message : String(err),
+      });
+      // nastavi na memorijski fallback ispod
     }
-    return { blocked: false };
   }
 
   // fallback na memoriju s istim parametrima
