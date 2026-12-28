@@ -153,7 +153,7 @@ export default function Pair() {
         <Pastor />
         <path
           className={styles.strings}
-          d="M94 114Q50 152 53 222M93 115Q85 153 53 222M392 83Q461 131 463 227M392 83Q433 153 463 227"
+          d="M94 114Q50 152 48 222M93 115Q85 153 48 222M392 83Q461 131 464 227M392 83Q433 153 464 227"
           fill="none"
           strokeWidth="1.8"
         />

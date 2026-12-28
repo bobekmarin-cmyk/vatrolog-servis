@@ -70,13 +70,13 @@
 .qr {
   position: absolute;
   top: 49.4%;
-  width: 19%;
-  padding: 2.5% 1% 1.8%;
+  width: 16%;
+  padding: 2% .6% 1.4%;
   background: var(--p);
   border: 1.5px solid var(--k);
   border-radius: 7% 7% 3% 3%;
   color: var(--k);
-  font: 600 clamp(8px, 2.32cqw, 15px) monospace;
+  font: 600 clamp(7px, 2.32cqw, 15px) monospace;
   letter-spacing: .03em;
   text-align: center;
   transform-origin: 50% 8%;
@@ -94,7 +94,7 @@
 }
 
 .left {
-  left: .6%;
+  left: .8%;
   --tilt: -7deg;
   --from: -23deg;
   --swing: -2deg;
@@ -102,7 +102,7 @@
 
 .right {
   top: 51%;
-  right: 5%;
+  right: 6%;
   --tilt: 8deg;
   --from: 25deg;
   --swing: 2deg;
@@ -291,7 +291,7 @@
   .pitch { padding-bottom: 4px; }
   .pitch small:last-child { margin-top: 15px; }
   .art { width: min(100%, 494px); margin-inline: auto; align-self: end; }
-  .qr { font-size: clamp(8px, 2.6cqw, 13px); }
+  .qr { font-size: clamp(7px, 2.45cqw, 12px); }
   .result { margin-bottom: 2.4%; }
 }
 
