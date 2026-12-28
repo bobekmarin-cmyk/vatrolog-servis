@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowRight, Check, FileText, Maximize, Wrench, X } from "lucide-react";
-import { items, order, steps } from "./data";
-import DocumentPage from "./DocumentPage";
-import { Logo, Rows } from "./Shared";
+import { ArrowDown, ArrowRight, Check, ChevronLeft, ChevronRight, FileText, Maximize, Wrench, X } from "lucide-react";
+import { items, steps } from "./data";
+import DocumentPage, { DocumentHeading } from "./DocumentPage";
 import styles from "./Workflow.module.css";
 
 const guidance = [
@@ -26,50 +25,57 @@ type WorkflowProps = {
   setKind: (n: number | null) => void;
 };
 
-function ServiceForm({ idx, pick, technician, assign }: {
+function ServiceForm({ idx, pick, technician, assign, internal, setInternal }: {
   idx: number;
   pick: (n: number) => void;
   technician: string;
   assign: (name: string) => void;
+  internal: boolean;
+  setInternal: (value: boolean) => void;
 }) {
   const item = items[idx];
 
   return (
     <div className={styles.service}>
-      <div className={styles.row}>
-        <Logo />
-        <b>Servisni nalog {order}</b>
-      </div>
-      <label>
-        Odaberi aparat
-        <select value={idx} onChange={(event) => pick(Number(event.target.value))}>
-          {items.map((entry, i) => (
-            <option key={entry.code} value={i}>
-              {entry.code} · {entry.type} · {entry.place}
-            </option>
-          ))}
-        </select>
-      </label>
-      <strong className={styles.item}>{item.name}</strong>
-      <Rows list={[
-        ["Tvornički broj", `${item.sn} / ${item.year}.`],
-        ["Vrsta pregleda", item.internal ? "Periodični i unutarnji" : "Periodični"],
-        ["Broj naljepnice", item.label],
-        ["Ugrađeni dio", item.part],
-      ]} />
-      <div className={`${styles.row} ${styles.staff}`}>
-        Serviser
-        <div role="group" aria-label="Serviser">
-          {["Ivan", "Luka", "Marko"].map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={technician === name}
-              onClick={() => assign(name)}
-            >
-              {name}
-            </button>
-          ))}
+      <svg className={styles.document} viewBox="0 0 794 236" fill="var(--k)" role="img" aria-label="Servis, Moj Servis d.o.o., Adriatic Hotel">
+        <DocumentHeading kind={1} />
+      </svg>
+      <div className={styles.fields}>
+        <b>PERIODIČNI PREGLED</b>
+        <label>
+          Odaberi aparat
+          <select value={idx} onChange={(event) => pick(Number(event.target.value))}>
+            {items.map((entry, i) => (
+              <option key={entry.code} value={i}>
+                {entry.code} · {entry.name} · {entry.place}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className={styles.facts}>
+          <span>Tvornički broj <b>{item.sn} / {item.year}.</b></span>
+          <span>Broj naljepnice <b>{item.label}</b></span>
+          <span>Ugrađeni dio <b>{item.part}</b></span>
+        </div>
+        <div>
+          Unutarnji pregled
+          <div role="group" aria-label="Unutarnji pregled">
+            {[true, false].map((value) => (
+              <button key={String(value)} type="button" aria-pressed={internal === value} onClick={() => setInternal(value)}>
+                {value ? "Da" : "Ne"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          Serviser
+          <div role="group" aria-label="Serviser">
+            {["Ivan", "Luka", "Marko"].map((name) => (
+              <button key={name} type="button" aria-pressed={technician === name} onClick={() => assign(name)}>
+                {name}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -99,7 +105,7 @@ function WorkflowDialog({ kind, close, children }: {
   return (
     <dialog
       ref={ref}
-      className={`${styles.dialog} ${editing ? styles.edit : ""}`}
+      className={styles.dialog}
       aria-label={steps[kind]}
       onClose={(event) => {
         // Ignore a queued close if React already reopened the dialog in Strict Mode.
@@ -129,11 +135,9 @@ function WorkflowDialog({ kind, close, children }: {
         </div>
       </div>
       <div className={styles.viewer} key={String(zoom)} tabIndex={editing ? undefined : 0}>
-        {editing ? children : (
-          <div className={`${styles.sheet} ${kind === 2 ? styles.landscape : ""} ${zoom ? styles.zoom : ""}`}>
-            {children}
-          </div>
-        )}
+        <div className={`${styles.sheet} ${kind === 2 ? styles.landscape : ""} ${zoom ? styles.zoom : ""}`}>
+          {children}
+        </div>
       </div>
     </dialog>
   );
@@ -217,6 +221,7 @@ function useWorkflowScroll({ step, setStep, kind }: Pick<WorkflowProps, "step" |
 
 export default function Workflow({ idx, pick, step, setStep, portal, kind, setKind }: WorkflowProps) {
   const [staff, setStaff] = useState(() => items.map(() => "Marko"));
+  const [internal, setInternal] = useState(() => items.map((item) => item.internal));
   const { section, stage, stride, travel, manual, choose, toggleMode, enableManual } =
     useWorkflowScroll({ step, setStep, kind });
   const frame = useRef<HTMLDivElement>(null);
@@ -241,6 +246,8 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
       pick={pick}
       technician={staff[idx]}
       assign={(name) => setStaff((prev) => prev.map((person, i) => i === idx ? name : person))}
+      internal={internal[idx]}
+      setInternal={(value) => setInternal((prev) => prev.map((flag, i) => i === idx ? value : flag))}
     />
   );
 
@@ -288,7 +295,7 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
             </button>
           </div>
           <div ref={frame} className={styles.frame} data-visible={visible}>
-            <div key={step} className={step === 1 ? styles.enter : styles.print}>
+            <div key={step} className={styles.print}>
               {step === 1 ? (
                 <div className={styles.preview}>{service}</div>
               ) : (
@@ -299,7 +306,7 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
                   aria-haspopup="dialog"
                   onClick={() => setKind(step)}
                 >
-                  <DocumentPage kind={step} idx={idx} who={crew} crop />
+                  <DocumentPage kind={step} idx={idx} who={crew} internal={internal} crop />
                 </button>
               )}
             </div>
@@ -333,7 +340,7 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
       <div aria-hidden style={{ height: stride * (steps.length - 1) }} />
       {kind !== null && (
         <WorkflowDialog key={kind} kind={kind} close={() => setKind(null)}>
-          {kind === 1 ? service : <DocumentPage kind={kind} idx={idx} who={crew} />}
+          {kind === 1 ? service : <DocumentPage kind={kind} idx={idx} who={crew} internal={internal} />}
         </WorkflowDialog>
       )}
     </section>

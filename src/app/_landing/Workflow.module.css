@@ -218,120 +218,104 @@
   display: block;
   width: 100%;
   height: auto;
-  transform-origin: top center;
+  font-family: Arial, sans-serif;
 }
 
 .service {
-  padding: clamp(14px, 2.4vw, 25px);
-  border: 1px solid var(--line);
-  border-radius: 8px;
   background: var(--p);
-  font-size: 14px;
+  font: 14px/1.3 Arial, sans-serif;
   text-align: left;
 }
 
-.service :global(.vl-logo) {
-  font-size: 20px;
+.fields {
+  margin-inline: 4.28%;
+  padding-bottom: 16px;
 }
 
-.service label {
+.fields > b,
+.fields > label,
+.fields > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fields .facts {
+  background: var(--base);
+  padding-inline: 1%;
+  color: var(--g);
+}
+
+.facts b {
   display: block;
-  margin: 20px 0;
+  color: var(--k);
 }
 
-.item {
-  display: block;
-  margin-bottom: 13px;
-  font: 700 18px/1.2 var(--heading);
-}
-
-.service select {
-  display: block;
-  width: 100%;
-  min-height: 24px;
-  margin-top: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--p);
-  font-size: 16px;
-}
-
-.staff {
-  padding-top: 9px;
-  border-top: 1px solid var(--line);
-}
-
-.staff > div {
+.fields [role="group"] {
   display: flex;
   gap: 4px;
 }
 
-.staff button {
-  min-height: 24px;
-  padding: 6px 10px;
+.fields button,
+.fields select {
+  min-height: 40px;
+  padding-inline: 14px;
+  max-width: 100%;
   border: 1px solid var(--line);
   border-radius: 4px;
+  background: var(--p);
+  font: inherit;
 }
 
-.staff button:hover,
+.fields select { font-size: 16px; }
+.fields button:hover,
 .close:hover {
   color: var(--a);
 }
 
-.staff button[aria-pressed="true"] {
+.fields button[aria-pressed="true"] {
   color: var(--a);
   border-color: var(--a);
   background: var(--rose);
 }
 
-/* The inline form scales with the same 8:5 window as the document previews. */
+/* Match the SVG's 14-unit text and 34-unit margins on the same 794-unit sheet. */
 .frame .service {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 3.5cqw 4.3cqw;
-  border: 0;
-  font-size: 2.48cqw;
-  line-height: 1.3;
+  font-size: calc(1400cqw / 794);
 }
 
-.frame .service :global(.vl-logo) {
-  font-size: 3.6cqw;
+.frame .fields {
+  padding: 0;
+  display: grid;
+  grid-template-rows: 4.65cqw repeat(4, 6.75cqw);
 }
 
-.frame .item {
-  margin: 0;
-  font-size: 3.3cqw;
-}
-
-.frame .service label {
-  margin: 0;
-}
-
-.frame .service select {
-  margin-top: 0.5cqw;
-  padding: 1cqw;
-  font-size: 2.62cqw;
-}
-
-.frame .service :global(.vl-rows) > div {
-  padding-block: 1.1cqw;
-}
-
-.frame .staff {
+.frame .fields > * {
   flex-wrap: nowrap;
-  padding-top: 1.2cqw;
+  padding-block: 0;
 }
 
-.frame .staff button {
-  padding: 1cqw 2cqw;
+.frame .fields :is(button, select) {
+  font-size: inherit;
+  min-height: min(5.8cqw, 34px);
+  padding-inline: 1.8cqw;
+}
+
+.frame .fields select {
+  width: 54%;
+}
+
+.frame .fields button {
+  min-width: 8cqw;
 }
 
 .dialog {
   width: min(98%, 1130px);
+  height: min(94dvh, 860px);
   max-width: none;
   max-height: 94dvh;
   margin: auto;
@@ -345,10 +329,6 @@
 .dialog[open] {
   display: flex;
   flex-direction: column;
-}
-
-.dialog.edit {
-  width: min(96%, 550px);
 }
 
 .dialog::backdrop {
@@ -380,8 +360,8 @@
 }
 
 .viewer {
+  flex: 1;
   min-height: 0;
-  max-height: calc(94dvh - 94px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 12px;
@@ -389,7 +369,7 @@
 
 .sheet {
   margin: auto;
-  max-width: 780px;
+  max-width: 794px;
 }
 
 .landscape {
@@ -410,16 +390,8 @@
     animation: enter 0.33s ease-out backwards;
   }
 
-  .frame[data-visible="true"] .print .document {
+  .frame[data-visible="true"] .print {
     animation: print 0.55s cubic-bezier(0.22, 0.57, 0.23, 1) backwards;
-  }
-
-  .preview .document {
-    transition: transform 0.35s;
-  }
-
-  .preview:hover .document {
-    transform: scale(1.015);
   }
 }
 
@@ -471,20 +443,4 @@
     font-size: 12px;
   }
 
-  .frame .service {
-    padding-block: 2.7cqw;
-    font-size: 3cqw;
-  }
-
-  .frame .item {
-    font-size: 3.8cqw;
-  }
-
-  .frame .service select {
-    font-size: 3.2cqw;
-  }
-
-  .frame .service :global(.vl-rows) > div {
-    padding-block: 0.65cqw;
-  }
 }
