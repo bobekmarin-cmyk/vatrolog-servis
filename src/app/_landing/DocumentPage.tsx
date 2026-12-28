@@ -20,7 +20,10 @@ const supplies = [
   },
 ];
 
-function DeliveryTables({ internal }: { internal: boolean[] }) {
+// Six complete rows fit below the heading in the 8:5 preview.
+const previewRows = 6;
+
+function DeliveryTables({ internal, crop }: { internal: boolean[]; crop: boolean }) {
   const types = [...new Set(items.map((item) => item.type))];
   function services(label: string, include: (i: number) => boolean) {
     return types.flatMap((type) => {
@@ -32,9 +35,10 @@ function DeliveryTables({ internal }: { internal: boolean[] }) {
     ...services("Periodični pregled", () => true),
     ...services("Unutarnji pregled", (i) => internal[i]),
   ];
-  const deliveries = [{ title: "Izvršene usluge", rows: inspections }, ...supplies];
-  // Leave room for each selected type of internal inspection.
-  const offsets = [262, 332 + inspections.length * 30, 402 + (inspections.length + supplies[0].rows.length) * 30];
+  const servicesTable = { title: "Izvršene usluge", rows: crop ? inspections.slice(0, previewRows) : inspections };
+  const deliveries = crop ? [servicesTable] : [servicesTable, ...supplies];
+  const offsets = [262];
+  for (const { rows } of deliveries) offsets.push(offsets.at(-1)! + 70 + rows.length * 30);
   return deliveries.map(({ title, rows }, i) => (
     <g key={title} transform={`translate(0 ${offsets[i]})`}>
       <text x="34" y="0" fontWeight="700" fontSize="14">{title.toUpperCase()}</text>
@@ -96,7 +100,7 @@ function EquipmentTable({ register, idx, right, date, internal, crop }: {
           {label}
         </text>
       ))}
-      {items.map((item, j) => {
+      {(crop ? items.slice(0, previewRows) : items).map((item, j) => {
         const selected = j === idx;
         const inspection = internal[j] ? "DA" : "NE";
         const values = register && crop ? [
@@ -219,7 +223,7 @@ export default function DocumentPage({ kind, idx, who, internal, crop = false }:
       <rect width={width} height={height} fill="var(--p)" />
       <DocumentHeading kind={kind} width={width} />
       {delivery
-        ? <DeliveryTables internal={internal} />
+        ? <DeliveryTables internal={internal} crop={crop} />
         : <EquipmentTable register={register} idx={idx} right={right} date={serviced} internal={internal} crop={crop} />}
       {signatures.map((label, j) => (
         <g key={label} transform={`translate(${right - 235 - (!delivery && j === 0 ? 268 : 0)} ${height - 130})`}>
