@@ -21,7 +21,8 @@ async function checkIntro(page) {
       animation.currentTime = 3100;
     }
   });
-  assert.ok(await heading.isHidden());
+  const mobile = page.viewportSize().width < 720;
+  assert.equal(await heading.isVisible(), mobile);
   const centre = await pair.boundingBox();
   const width = await page.evaluate(() => document.documentElement.clientWidth);
   assert.ok(Math.abs(centre.x + centre.width / 2 - width / 2) < 2);
@@ -34,7 +35,7 @@ async function checkIntro(page) {
   }));
   await skip.click();
   const final = await pair.boundingBox();
-  assert.ok(Math.abs(centre.width / final.width - 1.5) < .01);
+  assert.ok(Math.abs(centre.width / final.width - (mobile ? 1 : 1.5)) < .01);
   assert.ok(await heading.isVisible());
   await page.reload();
   await page.locator('[data-intro="brief"], [data-intro="done"]').waitFor({ timeout: 4000 });
@@ -60,8 +61,44 @@ async function checkScroll(page, workshop) {
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
 }
 
+async function checkMobile(page, portal, comparison) {
+  const dialog = page.getByRole("dialog");
+  const button = (name, scope = page) => scope.getByRole("button", { name, exact: true });
+  assert.ok(await portal.getByRole("group", { name: /Aparati na skici/ }).isHidden());
+  await portal.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await page.locator(".vl-trial-dock a[href='/register']").waitFor();
+  await button("Isprobaj upis pregleda", portal).click();
+  await dialog.getByRole("button", { name: /Promijeni aparat: Server soba/ }).click();
+  assert.equal(await dialog.getByRole("button", { name: /Hodnik/ }).count(), 2);
+  await dialog.getByRole("button", { name: /054215/ }).click();
+  assert.ok(await button("Evidentiraj pregled", dialog).isDisabled());
+  await button("Oštećena plomba", dialog).click();
+  await button("Evidentiraj pregled", dialog).click();
+  await dialog.getByText("Pregled evidentiran").waitFor();
+  await button("Gotovo", dialog).click();
+  await button("Isprobaj upis pregleda", portal).click();
+  await dialog.getByText("Hodnik · Oštećena plomba").waitFor();
+  await button("Ponovi primjer", dialog).click();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await comparison.getByRole("row").count(), 5);
+  assert.equal(await comparison.getByRole("button").count(), 0);
+  await button("Sve mogućnosti").click();
+  await page.getByText("Kupci, odjeli i lokacije").waitFor();
+  await button("Prikaži manje").click();
+  const faq = page.locator("#faq");
+  assert.equal(await faq.locator("details:visible").count(), 3);
+  await button("Sva pitanja (7)", faq).click();
+  assert.equal(await faq.locator("details:visible").count(), 7);
+  await button("Prikaži manje", faq).click();
+  await page.locator("#cijene summary").click();
+  await page.locator("#cijene details[open]").waitFor();
+  await page.locator(".vl-trial-dock").waitFor({ state: "hidden" });
+}
+
 async function checkLanding(width, reducedMotion) {
-  const page = await browser.newPage({ baseURL, viewport: { width, height: 900 }, reducedMotion });
+  const mobile = width < 720;
+  const page = await browser.newPage({ baseURL, viewport: { width, height: 900 }, reducedMotion, hasTouch: mobile });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (message) => {
     if (message.type() === "error" && /hydrat/i.test(message.text())) errors.push(message.text());
@@ -116,14 +153,50 @@ async function checkLanding(width, reducedMotion) {
   await button("Zatvori podatke").click();
   await button("Isprobaj QR za KLALEDA CO₂-5").click();
   await button("Pogledaj primku").click();
+  if (mobile) {
+    // Swipe across the document itself; this should not open its zoom dialog.
+    const target = workshop.getByRole("button", { name: /Otvori cijeli dokument: Primka/ });
+    await target.evaluate((el) => {
+      const point = (clientX) => new Touch({ identifier: 1, target: el, clientX, clientY: 100 });
+      el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [point(240)] }));
+      el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [point(60)] }));
+    });
+    await workshop.getByRole("button", { name: "Servis", pressed: true, exact: true }).waitFor();
+    await button("Prethodni korak", workshop).click();
+  }
   const heights = [];
+  const frames = [];
+  const windows = [];
   for (const step of ["Primka", "Servis", "Upisnik", "Otpremnica"]) {
     await button(step, workshop).click();
     await noOverflow();
     heights.push((await workshop.boundingBox()).height);
+    const heading = workshop.locator('svg[role="img"]').filter({ hasText: "Moj Servis d.o.o." });
+    frames.push(await heading.evaluate((svg) => {
+      const preview = svg.closest("[data-visible]");
+      const labels = ["Moj Servis d.o.o.", "VatroLog", "Adriatic Hotel"];
+      return [preview.offsetWidth, preview.offsetHeight, ...labels.map((name) => {
+        const text = Array.from(svg.querySelectorAll("text")).find((node) => node.textContent.trim() === name);
+        const style = getComputedStyle(text);
+        const bounds = text.getBoundingClientRect();
+        const box = svg.getBoundingClientRect();
+        if (bounds.right > box.right + 1 || bounds.top < box.top) throw new Error(`Clipped ${name}`);
+        return [style.fontFamily, style.fontSize, Math.round(bounds.height), Math.round(bounds.top - box.top)];
+      })];
+    }));
     if (step === "Servis") {
       assert.equal(await workshop.locator("select").inputValue(), "1");
+      if (!mobile) {
+        await button("Ne", workshop).click();
+        assert.equal(await button("Ne", workshop).getAttribute("aria-pressed"), "true");
+      }
       await button("Povećaj obrazac").click();
+      assert.equal(await button(mobile ? "Da" : "Ne", dialog).getAttribute("aria-pressed"), "true");
+      await button("Ne", dialog).click();
+      await dialog.locator("select").selectOption("0");
+      await button("Da", dialog).click();
+      await dialog.locator("select").selectOption("1");
+      assert.equal(await button("Ne", dialog).getAttribute("aria-pressed"), "true");
       await button("Ivan", dialog).click();
     } else {
       await button(`Otvori cijeli dokument: ${step}`).click();
@@ -131,25 +204,47 @@ async function checkLanding(width, reducedMotion) {
       await svg.waitFor();
       const landscape = await svg.evaluate((el) => el.viewBox.baseVal.width > el.viewBox.baseVal.height);
       assert.equal(landscape, step === "Upisnik");
-      if (step === "Upisnik") assert.match(await svg.textContent(), /247524220.*247524227.*Ivan/s);
-      if (step === "Otpremnica") assert.match(await svg.textContent(), /IZVRŠENE USLUGE.*UGRAĐENI DIJELOVI.*SERVISNE NALJEPNICE/s);
+      if (step === "Upisnik") assert.match(await svg.textContent(), /DA247524220.*NE247524221.*247524227.*Ivan/s);
+      if (step === "Otpremnica") {
+        assert.match(await svg.textContent(), /IZVRŠENE USLUGE.*Unutarnji pregled P9\+1 kom.*UGRAĐENI DIJELOVI.*SERVISNE NALJEPNICE/s);
+        assert.doesNotMatch(await svg.textContent(), /Unutarnji pregled CO₂-5/);
+      }
       await button("Uvećaj", dialog).click();
       await button("Prilagodi širini", dialog).waitFor();
     }
+    const box = await dialog.boundingBox();
+    windows.push([box.width, box.height]);
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
   }
   assert.ok(Math.max(...heights) - Math.min(...heights) < 2, `Step heights: ${heights}`);
-  await button("Što vidi kupac?", workshop).click();
-  const map = portal.getByRole("group", { name: "Aparati na skici: Adriatic Hotel" });
-  const phone = portal.getByRole("group", { name: "Primjer upisa na mobitelu" });
-  const list = portal.locator("#hotel-list");
+  for (const frame of frames) assert.deepEqual(frame, frames[0]);
+  for (const size of windows) assert.deepEqual(size, windows[0]);
+  if (!mobile) await button("Što vidi kupac?", workshop).click();
   const portalRequests = [];
   page.on("request", (request) => {
     if (new URL(request.url()).pathname.startsWith("/api/portal/")) portalRequests.push(request.url());
   });
   assert.match(await portal.innerText(), /najmanje jednom u tri mjeseca/i);
   assert.match(await portal.getByRole("link", { name: /Pravilnik/ }).getAttribute("href"), /narodne-novine\.nn\.hr/);
+  if (mobile) {
+    await checkMobile(page, portal, comparison);
+  } else {
+    await checkDesktop(portal, comparison, button, noOverflow, reducedMotion);
+  }
+  assert.deepEqual(portalRequests, []);
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await page.waitForSelector('header a[href="#kontakt"][aria-current="location"]', { state: "attached" });
+  assert.ok(await page.locator(".vl-progress").evaluate((bar) => bar.getBoundingClientRect().width >= innerWidth - 20));
+  await noOverflow();
+  await page.close();
+  console.log(`OK: ${width}px (${reducedMotion})`);
+}
+
+async function checkDesktop(portal, comparison, button, noOverflow, reducedMotion) {
+  const map = portal.getByRole("group", { name: "Aparati na skici: Adriatic Hotel" });
+  const phone = portal.getByRole("group", { name: "Primjer upisa na mobitelu" });
+  const list = portal.locator("#hotel-list");
   assert.equal(await map.getByRole("button").count(), 8);
   assert.match(await phone.innerText(), /083149/); // same CO₂-5 as in the workshop
   await map.getByRole("button", { name: /Recepcija/ }).click();
@@ -176,7 +271,6 @@ async function checkLanding(width, reducedMotion) {
   assert.ok(await list.isHidden());
   assert.ok(await button("Skeniraj QR oznaku", phone).isVisible());
   assert.match(await phone.innerText(), /066825/);
-  assert.deepEqual(portalRequests, []);
   for (const name of ["Prijem aparata", "Dokumenti", "Skladište", "Rokovi"]) {
     const tab = button(name, comparison);
     await tab.click();
@@ -185,12 +279,6 @@ async function checkLanding(width, reducedMotion) {
     await noOverflow();
   }
   if (reducedMotion !== "reduce") await button("Ponovi prikaz").click();
-  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-  await page.waitForSelector('header a[href="#kontakt"][aria-current="location"]', { state: "attached" });
-  assert.ok(await page.locator(".vl-progress").evaluate((bar) => bar.getBoundingClientRect().width >= innerWidth - 20));
-  await noOverflow();
-  await page.close();
-  console.log(`OK: ${width}px (${reducedMotion})`);
 }
 
 try {
