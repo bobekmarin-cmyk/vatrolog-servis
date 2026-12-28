@@ -273,7 +273,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (prefers-reduced-motion: no-preference) and (width > 719px) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 720px) {
   /* Cover the top of the next section only during the large entrance. Keep the
      layout stable so shrinking the illustration never moves the scroll target. */
   .stage[data-intro="full"] .drawing::before {
