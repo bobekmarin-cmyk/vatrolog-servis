@@ -249,6 +249,11 @@ async function checkLanding(width, reducedMotion) {
 
 async function checkDesktop(portal, comparison, button, noOverflow, reducedMotion) {
   const map = portal.getByRole("group", { name: "Aparati na skici: Adriatic Hotel" });
+  await map.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  if (reducedMotion !== "reduce" && await portal.getAttribute("data-play") !== "done") {
+    await portal.locator('[data-play="in"], [data-play="done"]').first().waitFor();
+  }
+  await portal.locator('[data-play="done"]').waitFor();
   const phone = portal.getByRole("group", { name: "Primjer upisa na mobitelu" });
   const list = portal.locator("#hotel-list");
   assert.equal(await map.getByRole("button").count(), 8);

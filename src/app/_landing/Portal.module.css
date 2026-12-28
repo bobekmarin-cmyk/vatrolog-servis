@@ -14,6 +14,8 @@
 .law a svg { display: inline; }
 .law a:hover, .note button:hover { color: var(--a); }
 
+.portal { overflow-x: clip; }
+
 .scene {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 294px;
@@ -27,6 +29,15 @@
   aspect-ratio: 560 / 458;
   background: url("./hotel.svg") center / contain no-repeat;
 }
+
+.sketch {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--k);
+}
+
+.scene .hotel { background: none; }
 
 .trace { position: absolute; inset: 0; width: 100%; }
 .pin {
@@ -339,6 +350,94 @@
 
 @keyframes slide {
   from { transform: translateY(100%); }
+}
+
+@media (min-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .scene[data-play="wait"] .hotel,
+  .scene[data-play="wait"] .device,
+  .scene[data-play="wait"] .pin,
+  .scene[data-play="in"] .trace {
+    opacity: 0;
+  }
+
+  .scene[data-play="in"] .hotel {
+    animation: hotelIn .9s cubic-bezier(.2, .7, .2, 1) both;
+  }
+
+  .scene[data-play="in"] .device {
+    animation: phoneIn .9s .18s cubic-bezier(.2, .7, .2, 1) both;
+  }
+
+  .scene[data-play="in"] .sketch :is(path, line, polyline, rect, ellipse) {
+    animation: draw .55s var(--draw, 1s) ease-out forwards;
+  }
+
+  .scene[data-play="in"] .guides {
+    opacity: 0;
+    animation: fadeIn .35s .08s forwards;
+  }
+
+  .scene[data-play="in"] .floor {
+    clip-path: inset(0 100% 0 0);
+    animation: floorIn .42s calc(1.12s + var(--step) * .22s) ease-out forwards;
+  }
+
+  .scene[data-play="in"] .palms {
+    opacity: 0;
+    animation: fadeIn .35s 1.72s forwards;
+  }
+
+  .scene[data-play="in"] .pin {
+    opacity: 0;
+    animation: pinIn .28s calc(1.88s + var(--pin) * .09s) ease-out forwards;
+  }
+
+  .scene[data-play="in"] .sketch {
+    color: #7d8086;
+    animation: ink .45s 2.05s forwards;
+  }
+
+  .scene[data-play="in"] .sketch [fill]:not([fill="none"]) {
+    fill-opacity: 0;
+    animation: fillIn .4s 1.72s forwards;
+  }
+}
+
+.scene[data-play="done"] .sketch :is(path, line, polyline, rect, ellipse) {
+  stroke-dashoffset: 0 !important;
+}
+
+@keyframes hotelIn {
+  from { transform: translateX(-100vw); }
+}
+
+@keyframes phoneIn {
+  from { transform: translateX(100vw); }
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes floorIn {
+  to { clip-path: inset(0); }
+}
+
+@keyframes pinIn {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+@keyframes ink {
+  to { color: var(--k); }
+}
+
+@keyframes fillIn {
+  to { fill-opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
