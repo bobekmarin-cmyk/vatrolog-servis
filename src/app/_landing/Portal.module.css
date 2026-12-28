@@ -361,45 +361,45 @@
   }
 
   .scene[data-play="in"] .hotel {
-    animation: hotelIn .9s cubic-bezier(.2, .7, .2, 1) both;
+    animation: hotelIn 3.4s cubic-bezier(.5, .08, .35, .95) both;
   }
 
   .scene[data-play="in"] .device {
-    animation: phoneIn .9s .18s cubic-bezier(.2, .7, .2, 1) both;
+    animation: phoneIn 3.4s .45s cubic-bezier(.5, .08, .35, .95) both;
   }
 
   .scene[data-play="in"] .sketch :is(path, line, polyline, rect, ellipse) {
-    animation: draw .55s var(--draw, 1s) ease-out forwards;
+    animation: draw 1.15s var(--draw, .3s) ease-out forwards;
   }
 
   .scene[data-play="in"] .guides {
     opacity: 0;
-    animation: fadeIn .35s .08s forwards;
+    animation: fadeIn .7s .4s forwards;
   }
 
   .scene[data-play="in"] .floor {
     clip-path: inset(0 100% 0 0);
-    animation: floorIn .42s calc(1.12s + var(--step) * .22s) ease-out forwards;
+    animation: floorIn .7s calc(3.55s + var(--step) * .38s) ease-out forwards;
   }
 
   .scene[data-play="in"] .palms {
     opacity: 0;
-    animation: fadeIn .35s 1.72s forwards;
+    animation: fadeIn .55s 4.55s forwards;
   }
 
   .scene[data-play="in"] .pin {
     opacity: 0;
-    animation: pinIn .28s calc(1.88s + var(--pin) * .09s) ease-out forwards;
+    animation: pinIn .42s calc(4.85s + var(--pin) * .18s) ease-out forwards;
   }
 
   .scene[data-play="in"] .sketch {
     color: #7d8086;
-    animation: ink .45s 2.05s forwards;
+    animation: ink .6s 5.85s forwards;
   }
 
   .scene[data-play="in"] .sketch [fill]:not([fill="none"]) {
     fill-opacity: 0;
-    animation: fillIn .4s 1.72s forwards;
+    animation: fillIn .55s 4.55s forwards;
   }
 }
 
@@ -408,11 +408,11 @@
 }
 
 @keyframes hotelIn {
-  from { transform: translateX(-100vw); }
+  from { transform: translateX(-62vw); }
 }
 
 @keyframes phoneIn {
-  from { transform: translateX(100vw); }
+  from { transform: translateX(34vw); }
 }
 
 @keyframes draw {

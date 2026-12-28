@@ -65,7 +65,7 @@ export default function Portal({ idx, pick }: PortalProps) {
       if (!entry.isIntersecting) return;
       setPlay("in");
       observer.disconnect();
-    }, { threshold: 0.42 });
+    }, { threshold: 0.4 });
     observer.observe(node);
     node.addEventListener("pointerdown", finish);
     motion.addEventListener("change", finish);
@@ -81,28 +81,16 @@ export default function Portal({ idx, pick }: PortalProps) {
 
   useEffect(() => {
     if (play !== "in") return;
-    let start = window.scrollY;
-    let armed = false;
+    const node = scene.current;
     const finish = () => setPlay("done");
-    const arm = () => {
-      armed = true;
-      start = window.scrollY;
-    };
-    let idle = window.setTimeout(arm, 180);
-    const onScroll = () => {
-      if (!armed) {
-        window.clearTimeout(idle);
-        idle = window.setTimeout(arm, 180);
-        return;
-      }
-      if (Math.abs(window.scrollY - start) > 36) finish();
-    };
-    const timer = window.setTimeout(finish, 3000);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const timer = window.setTimeout(finish, 7600);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) finish();
+    }, { threshold: 0.05 });
+    if (node) observer.observe(node);
     return () => {
       window.clearTimeout(timer);
-      window.clearTimeout(idle);
-      window.removeEventListener("scroll", onScroll);
+      observer.disconnect();
     };
   }, [play]);
 

@@ -18,7 +18,7 @@ export default function HotelSketch() {
       if (!length) return;
       shape.style.strokeDasharray = `${length}`;
       shape.style.strokeDashoffset = `${length}`;
-      shape.style.setProperty("--draw", `${0.12 + index * 0.02}s`);
+      shape.style.setProperty("--draw", `${0.35 + index * 0.03}s`);
     });
   }, []);
 
