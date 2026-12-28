@@ -1,8 +1,16 @@
+.stage {
+  position: relative;
+  overflow-x: clip;
+  z-index: 1;
+}
+
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, .92fr) minmax(0, 1.15fr);
+  grid-template-columns: 43% 54%;
   align-items: center;
   gap: 3%;
+  /* The drawing rests at 73% of the page, i.e. 23/54 of its width from centre. */
+  --center: -42.592593%;
 }
 
 .pitch {
@@ -37,9 +45,11 @@
   font-size: 14px;
 }
 
-.pitch small:last-child {
-  max-width: 40ch;
+.pitch .follow {
   margin-top: 24px;
+  color: var(--g);
+  font-size: 14px;
+  font-weight: 400;
 }
 
 /* Overlay the result without clipping its content at increased text sizes. */
@@ -50,8 +60,7 @@
   align-self: end;
   align-items: end;
   min-height: 338px;
-  padding-top: 17px;
-  overflow: hidden;
+  padding-top: 44px;
   container-type: inline-size;
 }
 
@@ -61,7 +70,23 @@
   grid-area: 1 / 1;
 }
 
-.drawing svg {
+.drawing {
+  width: 100%;
+  aspect-ratio: 540 / 430;
+  transform-origin: top center;
+  clip-path: inset(-5% -110vw 0);
+}
+
+.plates,
+.plates svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.qr svg {
   display: block;
   width: 100%;
   height: auto;
@@ -112,17 +137,17 @@
   outline-offset: -4px;
 }
 
-.qr[data-reading="true"]::after {
+.qr::after {
   content: "";
   position: absolute;
   left: -4%;
   top: 15%;
   width: 108%;
-  height: 3px;
+  height: 2px;
   background: var(--r);
+  opacity: 0;
 }
 
-.replay,
 .close {
   display: grid;
   place-items: center;
@@ -131,10 +156,14 @@
 
 .replay {
   position: absolute;
-  top: 7%;
-  left: 4%;
-  padding: 9px;
-  border: 1px solid var(--line);
+  z-index: 1;
+  top: 4px;
+  right: max(5%, 50% - 590px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  font-size: 13px;
   color: var(--g);
   background: var(--p);
 }
@@ -200,17 +229,32 @@
 }
 
 @keyframes scan {
-  to { top: 84%; }
+  15%, 82% { opacity: 1; }
+  100% { top: 84%; opacity: 0; }
 }
 
-@keyframes arriveLeft {
-  from { opacity: 0; transform: translate(-92px, 62px) rotate(-6deg); }
-  to { opacity: 1; transform: none; }
+@keyframes arrive {
+  from { transform: translateX(var(--start)); }
 }
 
-@keyframes arriveRight {
-  from { opacity: 0; transform: translate(95px, 45px) rotate(6deg); }
-  to { opacity: 1; transform: none; }
+@keyframes dock {
+  from { transform: translateX(var(--center)) scale(1.5); }
+}
+
+@keyframes needle {
+  from { transform: rotate(-105deg); }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes cover {
+  to { visibility: hidden; }
+}
+
+@keyframes reveal {
+  from { opacity: 0; visibility: hidden; transform: translateY(12px); }
 }
 
 @keyframes drawString {
@@ -219,7 +263,7 @@
 }
 
 @keyframes dropTag {
-  0% { opacity: 0; transform: translateY(-28%) rotate(var(--from)) scale(1.25); }
+  0% { opacity: 0; visibility: hidden; transform: translateY(-28%) rotate(var(--from)) scale(1.12); }
   55% { opacity: 1; transform: translateY(1%) rotate(var(--swing)) scale(.98); }
   100% { opacity: 1; transform: rotate(var(--tilt)); }
 }
@@ -230,40 +274,74 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tankLeft,
-  .tankRight {
-    transform-box: fill-box;
-    transform-origin: center bottom;
-    animation: arriveLeft .66s cubic-bezier(.16, .8, .25, 1) backwards;
+  /* Cover the top of the next section only during the large entrance. Keep the
+     layout stable so shrinking the illustration never moves the scroll target. */
+  .stage[data-intro="full"] .drawing::before {
+    content: "";
+    position: absolute;
+    inset: 0 -100vw;
+    background: var(--p);
+    pointer-events: none;
+    animation: cover 4.8s step-end forwards;
   }
 
-  .tankRight {
-    animation-name: arriveRight;
-    animation-delay: .1s;
+  .stage[data-intro="full"] .drawing {
+    animation: dock 1.4s 3.4s cubic-bezier(.45, 0, .21, 1) backwards;
   }
 
-  .strings {
+  /* The parent is scaled to 150%, so a third of the viewport spans half the screen. */
+  .stage[data-intro="full"] .tankLeft {
+    --start: calc(-33.334vw - 10%);
+    animation: arrive 2.67s cubic-bezier(.26, .5, .25, 1) backwards;
+  }
+
+  .stage[data-intro="full"] .tankRight {
+    --start: calc(33.334vw + 6%);
+    animation: arrive 2.67s .13s cubic-bezier(.26, .5, .25, 1) backwards;
+  }
+
+  .stage[data-intro="full"] .needle {
+    transform-origin: 145px 150px;
+    animation: needle 1.05s 2.1s ease-in-out backwards;
+  }
+
+  .stage[data-intro="full"] .grid {
+    animation: fade 1.05s 2.15s ease-out backwards;
+  }
+
+  .stage[data-intro="full"] .strings {
     stroke-dasharray: 180;
-    animation: drawString .26s .56s ease-out backwards;
+    animation: drawString .56s 4.78s ease-in-out backwards;
   }
 
-  .qr {
-    transition: transform .2s;
-    animation: dropTag .5s .69s cubic-bezier(.2, .75, .36, 1) backwards;
+  .stage[data-intro="full"] .qr {
+    animation: dropTag .76s 5.15s ease-out backwards;
   }
 
-  .right {
-    animation-delay: .83s;
+  .stage[data-intro="full"] .right {
+    animation-delay: 5.29s;
   }
+
+  .stage[data-intro="full"] .left::after {
+    animation: scan .61s 5.89s ease-in-out backwards;
+  }
+
+  .stage[data-intro="full"] .pitch > * {
+    animation: reveal .61s 4.8s ease-out backwards;
+  }
+
+  .stage[data-intro="full"] .pitch p { animation-delay: 4.96s; }
+  .stage[data-intro="full"] .pitch .actions,
+  .stage[data-intro="full"] .pitch small { animation-delay: 5.12s; }
+  .stage[data-intro="full"] .pitch .follow { animation-delay: 5.26s; }
+  .stage[data-intro="brief"] .drawing { animation: reveal .9s ease-out; }
+  .stage[data-intro="brief"] .pitch { animation: reveal .6s .2s ease-out backwards; }
+
+  .qr { transition: transform .2s; }
 
   .qr:hover,
   .qr:focus-visible {
     transform: rotate(0) scale(1.04);
-  }
-
-  .qr:focus,
-  .qr[data-reading="true"] {
-    animation-delay: -1s;
   }
 
   .qr[data-reading="true"]::after {
@@ -280,18 +358,23 @@
 }
 
 @media (max-width: 900px) {
-  .hero { grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr); }
   .pitch { padding-block: 30px; }
-  .art { align-self: center; }
   .actions { gap: 12px; }
 }
 
 @media (max-width: 700px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .pitch { padding-bottom: 4px; }
-  .pitch small:last-child { margin-top: 15px; }
-  .art { width: min(100%, 494px); margin-inline: auto; align-self: end; }
-  .qr { font-size: clamp(7px, 2.45cqw, 12px); }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 0; --center: 0%; }
+  .pitch { grid-row: 2; width: min(100%, 494px); margin-inline: auto; }
+  .pitch .follow { margin-top: 15px; }
+  .art {
+    grid-row: 1;
+    width: min(100%, 494px);
+    margin-inline: auto;
+    min-height: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .drawing { width: min(66vw, 410px); justify-self: center; }
+  .qr { font-size: clamp(6px, 1.86vw, 11px); }
   .result { margin-bottom: 2.4%; }
 }
 

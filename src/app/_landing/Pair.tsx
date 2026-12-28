@@ -27,9 +27,17 @@ export function QR({ idx }: { idx: number }) {
   );
 }
 
+const illustration = {
+  viewBox: "0 0 540 430",
+  stroke: "var(--k)",
+  strokeWidth: 2.4,
+  fill: "var(--p)",
+  strokeLinejoin: "round",
+} as const;
+
 function Klaleda() {
   return (
-    <g className={styles.tankRight}>
+    <svg className={styles.tankRight} {...illustration}>
       <g transform="rotate(5 377 236)">
         <path d="M409 83Q493 60 486 166" fill="none" strokeWidth="15" />
         <path d="M410 80Q489 64 482 168" stroke="var(--p)" opacity=".6" fill="none" strokeWidth="1.7" />
@@ -66,13 +74,13 @@ function Klaleda() {
           <text x="410" y="271" textAnchor="end" fontSize="13" fontWeight="bold">5 kg</text>
         </g>
       </g>
-    </g>
+    </svg>
   );
 }
 
 function Pastor() {
   return (
-    <g className={styles.tankLeft}>
+    <svg className={styles.tankLeft} {...illustration}>
       <g transform="rotate(-5 161 265)">
         <path d="M121 150Q15 125 41 283T19 448" fill="none" strokeWidth="23" />
         <path d="M122 145Q19 129 46 280T25 447" fill="none" stroke="var(--p)" opacity=".6" strokeWidth="2" />
@@ -111,53 +119,58 @@ function Pastor() {
           ))}
         </g>
 
-        <circle cx="145" cy="150" r="32" fill="var(--k)" />
-        <circle cx="145" cy="150" r="28" />
-        <circle cx="145" cy="150" r="25" strokeWidth=".9" />
-        <path d="M125 158a21 21 0 1 1 40 0" fill="none" stroke="var(--r)" strokeWidth="4" />
-        <path d="M137 131q8-3 16 0" fill="none" strokeWidth="4" />
-        {Array.from({ length: 25 }, (_, i) => (
-          <path key={i} d={`M145 132v${i % 3 ? 2 : 5}`} transform={`rotate(${i * 10 - 120} 145 150)`} strokeWidth="1" />
-        ))}
-        <path d="M144 152l7-18-4 19Z" fill="var(--k)" />
-        <circle cx="145" cy="150" r="2" />
-        <text x="145" y="165" fontSize="8" fill="var(--k)" stroke="none" textAnchor="middle">bar</text>
+        {/* Counter the cylinder tilt so the centre mark and needle point straight up. */}
+        <g transform="rotate(5 145 150)">
+          <circle cx="145" cy="150" r="32" fill="var(--k)" />
+          <circle cx="145" cy="150" r="28" />
+          <circle cx="145" cy="150" r="25" strokeWidth=".9" />
+          <path d="M125 158a21 21 0 1 1 40 0" fill="none" stroke="var(--r)" strokeWidth="4" />
+          <path d="M137 131q8-3 16 0" fill="none" strokeWidth="4" />
+          {Array.from({ length: 25 }, (_, i) => (
+            <path key={i} d={`M145 132v${i % 3 ? 2 : 5}`} transform={`rotate(${i * 10 - 120} 145 150)`} strokeWidth="1" />
+          ))}
+          <path className={styles.needle} d="M143.4 153L145 132L146.6 153Z" fill="var(--k)" strokeWidth="1" />
+          <circle cx="145" cy="150" r="2.5" strokeWidth="1.3" />
+          <text x="145" y="165" fontSize="8" fill="var(--k)" stroke="none" textAnchor="middle">bar</text>
+        </g>
       </g>
-    </g>
+    </svg>
   );
 }
 
 export default function Pair() {
   return (
-    <svg
-      viewBox="0 0 540 430"
+    <div
+      className={styles.plates}
       role="img"
       aria-label="Skice aparata PASTOR TVA P9+ s manometrom i KLALEDA CO₂-5 s crnom mlaznicom"
     >
-      <defs>
-        <pattern id="vl4H" width="4" height="4" patternTransform="rotate(24)" patternUnits="userSpaceOnUse">
-          <path d="M0 0V4" stroke="var(--k)" strokeWidth="1.45" />
-        </pattern>
-        <pattern id="vl4D" width="13" height="13" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1" fill="var(--line)" />
-        </pattern>
-      </defs>
-      <path d="M4 27H533V426H4Z" fill="url(#vl4D)" />
-      <g stroke="var(--line)" fill="none">
-        <path d="M5 28h16m-8-8v16M520 28h16m-8-8v16M5 412h16m-8-8v16M520 412h16m-8-8v16" />
-        <path d="M15 143H520M164 34V402M377 22V401" strokeDasharray="9 4 2 4" />
-        <circle cx="164" cy="143" r="91" strokeDasharray="4 4" />
-      </g>
-      <g stroke="var(--k)" strokeWidth="2.4" fill="var(--p)" strokeLinejoin="round">
-        <Klaleda />
-        <Pastor />
+      <svg className={styles.grid} viewBox="0 0 540 430">
+        <defs>
+          <pattern id="vl4H" width="4" height="4" patternTransform="rotate(24)" patternUnits="userSpaceOnUse">
+            <path d="M0 0V4" stroke="var(--k)" strokeWidth="1.45" />
+          </pattern>
+          <pattern id="vl4D" width="13" height="13" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1" fill="var(--line)" />
+          </pattern>
+        </defs>
+        <path d="M4 27H533V426H4Z" fill="url(#vl4D)" />
+        <g stroke="var(--line)" fill="none">
+          <path d="M5 28h16m-8-8v16M520 28h16m-8-8v16M5 412h16m-8-8v16M520 412h16m-8-8v16" />
+          <path d="M15 143H520M164 34V402M377 22V401" strokeDasharray="9 4 2 4" />
+          <circle cx="164" cy="143" r="91" strokeDasharray="4 4" />
+        </g>
+      </svg>
+      <Klaleda />
+      <Pastor />
+      <svg {...illustration}>
         <path
           className={styles.strings}
           d="M94 114Q50 152 48 222M93 115Q85 153 48 222M392 83Q461 131 464 227M392 83Q433 153 464 227"
           fill="none"
           strokeWidth="1.8"
         />
-      </g>
-    </svg>
+      </svg>
+    </div>
   );
 }
