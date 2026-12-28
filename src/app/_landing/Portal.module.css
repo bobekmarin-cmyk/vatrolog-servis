@@ -17,8 +17,10 @@
 .portal { overflow-x: clip; }
 
 .scene {
+  --device-width: 294px;
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 294px;
+  grid-template-columns: minmax(0, 1fr) var(--device-width);
   align-items: center;
   max-width: 940px;
   margin: clamp(18px, 3vw, 42px) auto 12px;
@@ -187,7 +189,7 @@
   .intro { grid-template-columns: 1fr; gap: 26px; }
   .intro p { max-width: none; }
   .law { padding-left: 18px; border-left: 2px solid var(--a); }
-  .scene { grid-template-columns: minmax(0, 1fr) 255px; }
+  .scene { --device-width: 255px; }
   .inventory:not([hidden]) { grid-template-columns: 1fr; }
 }
 
@@ -353,28 +355,28 @@
 }
 
 @media (min-width: 720px) and (prefers-reduced-motion: no-preference) {
-  .scene[data-play="wait"] .hotel,
   .scene[data-play="wait"] .device,
-  .scene[data-play="wait"] .pin,
-  .scene[data-play="in"] .trace {
+  .scene[data-play="wait"] .hotel {
     opacity: 0;
+    pointer-events: none;
   }
 
   .scene[data-play="in"] .hotel {
-    animation: hotelIn 3.4s cubic-bezier(.5, .08, .35, .95) both;
+    animation: hotelIn 3.4s cubic-bezier(.32, .36, .2, 1) both;
   }
 
   .scene[data-play="in"] .device {
-    animation: phoneIn 3.4s .45s cubic-bezier(.5, .08, .35, .95) both;
+    animation: phoneIn 3.4s .35s cubic-bezier(.32, .36, .2, 1) both;
   }
 
-  .scene[data-play="in"] .sketch :is(path, line, polyline, rect, ellipse) {
-    animation: draw 1.15s var(--draw, .3s) ease-out forwards;
+  .scene[data-play="in"] .sketch [pathLength] {
+    stroke-dasharray: 1;
+    animation: draw 1.75s var(--draw) ease-out both;
   }
 
   .scene[data-play="in"] .guides {
     opacity: 0;
-    animation: fadeIn .7s .4s forwards;
+    animation: fadeIn .55s forwards;
   }
 
   .scene[data-play="in"] .floor {
@@ -389,7 +391,12 @@
 
   .scene[data-play="in"] .pin {
     opacity: 0;
+    pointer-events: none;
     animation: pinIn .42s calc(4.85s + var(--pin) * .18s) ease-out forwards;
+  }
+
+  .scene[data-play="in"] .trace {
+    animation: trace .5s 6.48s ease-out backwards;
   }
 
   .scene[data-play="in"] .sketch {
@@ -403,19 +410,16 @@
   }
 }
 
-.scene[data-play="done"] .sketch :is(path, line, polyline, rect, ellipse) {
-  stroke-dashoffset: 0 !important;
-}
-
 @keyframes hotelIn {
-  from { transform: translateX(-62vw); }
+  from { transform: translateX(calc(-50vw - 50cqw + var(--device-width))); }
 }
 
 @keyframes phoneIn {
-  from { transform: translateX(34vw); }
+  from { transform: translateX(calc(50vw - 50cqw + 100%)); }
 }
 
 @keyframes draw {
+  from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
 }
 
@@ -425,7 +429,7 @@
 
 @keyframes pinIn {
   from { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
 }
 
 @keyframes fadeIn {
@@ -442,7 +446,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .pin svg { transition: transform .25s; }
-  :global(.vl-reveal) .pin[aria-pressed="true"]::before {
+  .scene[data-play="done"] .pin[aria-pressed="true"]::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -450,8 +454,8 @@
     border-radius: 50%;
     animation: halo 2.4s ease-out 2 both;
   }
-  .trace { animation: trace .5s ease-out; }
-  :global(.vl-reveal) .laser { animation: scan 3.2s ease-in-out 2 both; }
+  .scene[data-play="done"] .trace { animation: trace .5s ease-out; }
+  .scene:not([data-play="wait"]) .laser { animation: scan 3.2s ease-in-out 2 both; }
   .reading { animation: scan 1s ease-in-out both; }
 }
 
