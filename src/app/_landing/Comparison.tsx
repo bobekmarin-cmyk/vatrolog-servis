@@ -42,13 +42,39 @@ const names = comparisons.map(({ name }) => name);
 export default function Comparison() {
   const [mode, setMode] = useState(0);
   const [playback, setPlayback] = useState(0);
+  const [stride, setStride] = useState(0);
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const columns = useRef<HTMLDivElement>(null);
+  const modeRef = useRef(0);
   const { manual, automated, Story } = comparisons[mode];
+
+  useEffect(() => {
+    const panel = stage.current;
+    if (!panel) return;
+    const desktop = window.matchMedia("(min-width: 720px) and (prefers-reduced-motion: no-preference)");
+    function measure() {
+      const node = stage.current;
+      if (!node) return;
+      const header = parseFloat(getComputedStyle(node).top) || 0;
+      const fits = desktop.matches && node.offsetHeight + header < window.innerHeight;
+      setStride(fits ? Math.min(560, Math.round(window.innerHeight * 0.58)) : 0);
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    window.addEventListener("resize", measure);
+    desktop.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      desktop.removeEventListener("change", measure);
+    };
+  }, []);
 
   useEffect(() => {
     const target = columns.current;
     if (!target || typeof IntersectionObserver === "undefined") return;
-
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.intersectionRatio >= 0.19)) {
         setPlayback((current) => current || 1);
@@ -59,14 +85,37 @@ export default function Comparison() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!stride) return;
+    const story = section.current!;
+    const panel = stage.current!;
+    function sync() {
+      const offset = panel.getBoundingClientRect().top - story.getBoundingClientRect().top;
+      const index = Math.min(comparisons.length - 1, Math.max(0, Math.round(offset / stride)));
+      if (index === modeRef.current) return;
+      modeRef.current = index;
+      setMode(index);
+      setPlayback((current) => current + 1);
+    }
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
+  }, [stride]);
+
   function play(index: number) {
+    if (stride) {
+      const top = section.current!.getBoundingClientRect().top;
+      const header = parseFloat(getComputedStyle(stage.current!).top);
+      window.scrollBy({ top: top - header + index * stride, behavior: "instant" });
+    }
+    modeRef.current = index;
     setMode(index);
     setPlayback((current) => current + 1);
   }
 
   return (
-    <section id="znacajke" className={`vl-section vl-muted vl-compare ${styles.comparison}`}>
-      <div className="vl-wrap">
+    <section ref={section} id="znacajke" className={`vl-section vl-muted vl-compare ${styles.comparison}`}>
+      <div ref={stage} className={`vl-wrap ${styles.stage}`} data-pinned={stride > 0}>
         <div className="vl-eyebrow">Prije i poslije</div>
         <div className={styles.heading}>
           <h2>Što se mijenja u radionici?</h2>
@@ -110,7 +159,15 @@ export default function Comparison() {
             <p key={automated}>{automated}</p>
           </div>
         </div>
+        <p className={styles.hint}>
+          {stride
+            ? mode < comparisons.length - 1
+              ? "Pomičite stranicu da vidite sljedeću usporedbu."
+              : "Zadnja usporedba. Nastavite pomicati stranicu."
+            : "Odaberite usporedbu."}
+        </p>
       </div>
+      <div aria-hidden style={{ height: stride * (comparisons.length - 1) }} />
     </section>
   );
 }

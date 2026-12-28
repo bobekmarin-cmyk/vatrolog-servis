@@ -1,3 +1,23 @@
+.stage {
+  top: var(--vl-header-height, 72px);
+}
+
+.stage[data-pinned="true"] {
+  position: sticky;
+  background: var(--base);
+  padding-block: clamp(28px, 4vw, 48px) 22px;
+}
+
+.comparison:has(.stage[data-pinned="true"]) {
+  padding-block: 0;
+}
+
+.hint {
+  margin: 22px 0 0;
+  color: var(--g);
+  font-size: 14px;
+}
+
 .heading {
   display: flex;
   flex-wrap: wrap;
@@ -67,7 +87,8 @@
 
   .comparison .replay,
   .comparison:global(.vl-compare) :global(.vl-tabs),
-  .comparison .columns { display: none; }
+  .comparison .columns,
+  .comparison .hint { display: none; }
 
   .summary {
     --gap: 12px;

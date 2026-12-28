@@ -249,6 +249,15 @@ async function checkLanding(width, reducedMotion) {
 
 async function checkDesktop(portal, comparison, button, noOverflow, reducedMotion) {
   const map = portal.getByRole("group", { name: "Aparati na skici: Adriatic Hotel" });
+  await map.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  if (reducedMotion !== "reduce" && await portal.getAttribute("data-play") !== "done") {
+    await portal.locator('[data-play="in"], [data-play="done"]').first().waitFor();
+    if (await portal.getAttribute("data-play") === "in") {
+      await portal.page().waitForTimeout(1600);
+      assert.equal(await portal.getAttribute("data-play"), "in");
+    }
+  }
+  await portal.locator('[data-play="done"]').waitFor();
   const phone = portal.getByRole("group", { name: "Primjer upisa na mobitelu" });
   const list = portal.locator("#hotel-list");
   assert.equal(await map.getByRole("button").count(), 8);
@@ -277,6 +286,21 @@ async function checkDesktop(portal, comparison, button, noOverflow, reducedMotio
   assert.ok(await list.isHidden());
   assert.ok(await button("Skeniraj QR oznaku", phone).isVisible());
   assert.match(await phone.innerText(), /066825/);
+  if (reducedMotion !== "reduce") {
+    const panel = comparison.locator('[data-pinned="true"]');
+    await panel.waitFor();
+    const section = await comparison.boundingBox();
+    const stride = (section.height - (await panel.boundingBox()).height) / 3;
+    const page = comparison.page();
+    const headerHeight = (await page.locator("header").boundingBox()).height;
+    const top = section.y + await page.evaluate(() => scrollY) - headerHeight;
+    const steps = ["Prijem aparata", "Dokumenti", "Skladište", "Rokovi"];
+    for (const i of [0, 1, 2, 3, 2, 0]) {
+      await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), top + stride * i);
+      await comparison.getByRole("button", { name: steps[i], exact: true, pressed: true }).waitFor();
+      assert.ok(Math.abs((await panel.boundingBox()).y - headerHeight) < 2);
+    }
+  }
   for (const name of ["Prijem aparata", "Dokumenti", "Skladište", "Rokovi"]) {
     const tab = button(name, comparison);
     await tab.click();

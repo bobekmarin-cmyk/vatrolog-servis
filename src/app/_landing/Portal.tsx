@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, FireExtinguisher, MapPin, RotateCcw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { hotel, items } from "./data";
+import HotelSketch from "./HotelSketch";
 import InspectionPhone, { findings, type Finding } from "./InspectionPhone";
 import styles from "./Portal.module.css";
 
@@ -30,6 +31,8 @@ export default function Portal({ idx, pick }: PortalProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [round, setRound] = useState(0);
   const phone = useRef<HTMLDivElement>(null);
+  const scene = useRef<HTMLDivElement>(null);
+  const [play, setPlay] = useState<"done" | "wait" | "in">("done");
   const item = items[idx];
   const [x, y] = positions[idx];
   const following = items.map((_, i) => (idx + i + 1) % items.length).find((i) => !saved[i]);
@@ -51,8 +54,48 @@ export default function Portal({ idx, pick }: PortalProps) {
     phone.current?.scrollIntoView({ block: "nearest" });
   }
 
+  useEffect(() => {
+    const node = scene.current;
+    const desktop = window.matchMedia("(min-width: 720px)");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!node || !desktop.matches || motion.matches) return;
+    const ready = requestAnimationFrame(() => setPlay("wait"));
+    const finish = () => setPlay("done");
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setPlay("in");
+      observer.disconnect();
+    }, { threshold: 0.4 });
+    observer.observe(node);
+    node.addEventListener("pointerdown", finish);
+    motion.addEventListener("change", finish);
+    desktop.addEventListener("change", finish);
+    return () => {
+      cancelAnimationFrame(ready);
+      observer.disconnect();
+      node.removeEventListener("pointerdown", finish);
+      motion.removeEventListener("change", finish);
+      desktop.removeEventListener("change", finish);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (play !== "in") return;
+    const node = scene.current;
+    const finish = () => setPlay("done");
+    const timer = window.setTimeout(finish, 7600);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) finish();
+    }, { threshold: 0.05 });
+    if (node) observer.observe(node);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [play]);
+
   return (
-    <section id="portal" aria-labelledby="portal-title" className={`vl-section ${styles.portal}`}>
+    <section id="portal" aria-labelledby="portal-title" className={`vl-section ${styles.portal}`} data-play={play}>
       <div className="vl-wrap">
         <div className={styles.intro}>
           <div>
@@ -99,8 +142,9 @@ export default function Portal({ idx, pick }: PortalProps) {
           </div>
         </div>
 
-        <div className={styles.scene}>
+        <div ref={scene} className={styles.scene} data-play={play}>
           <div className={styles.hotel} role="group" aria-label={`Aparati na skici: ${hotel}`}>
+            <HotelSketch />
             <svg className={styles.trace} key={idx} viewBox="0 0 560 458" fill="none" stroke="var(--a)" strokeWidth="2" aria-hidden>
               <path d={`M${x} ${y}l25 -25H552`} stroke="var(--p)" strokeWidth="5" />
               <path d={`M${x} ${y}l25 -25H552`} strokeDasharray="4 6" />
@@ -111,7 +155,7 @@ export default function Portal({ idx, pick }: PortalProps) {
               const Icon = !saved[i] ? FireExtinguisher : saved[i] === "Bez nedostataka" ? Check : CircleAlert;
               return (
                 <button key={entry.code} type="button" className={styles.pin}
-                  style={pinStyles[i]}
+                  style={{ ...pinStyles[i], "--pin": i } as CSSProperties}
                   aria-label={saved[i] ? `${label} · ${saved[i]}` : label} title={label}
                   aria-pressed={idx === i} onClick={() => pick(i)}>
                   <Icon aria-hidden />
