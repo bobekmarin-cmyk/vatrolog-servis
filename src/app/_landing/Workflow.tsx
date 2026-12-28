@@ -1,29 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, FileText, Maximize, Wrench, X } from "lucide-react";
-import { hotel, items, order, steps } from "./data";
+import { ArrowDown, ArrowRight, Check, FileText, Maximize, Wrench, X } from "lucide-react";
+import { items, order, steps } from "./data";
 import DocumentPage from "./DocumentPage";
-import { Logo, Rows, Tabs } from "./Shared";
+import { Logo, Rows } from "./Shared";
 import styles from "./Workflow.module.css";
 
 const guidance = [
-  [
-    "Očitajte oznaku na prijemu.",
-    "Na jedan nalog zaprimite sve aparate kupca. Za već označene aparate dovoljno je očitati QR kod i ispisati primku.",
-  ],
-  [
-    "Evidentirajte pregled.",
-    "Odaberite aparat i servisera. Vrsta pregleda, broj naljepnice i ugrađeni dijelovi ostaju vezani uz taj aparat.",
-  ],
-  [
-    "Provjerite sljedeće rokove.",
-    "Upisnik prikazuje lokacije, naljepnice i rokove za svih osam aparata. Plavi redovi označavaju obavljen unutarnji pregled.",
-  ],
-  [
-    "Predajte aparate kupcu.",
-    "Usluge, dijelovi i naljepnice s istog naloga zbrojeni su po stavkama. Otpremnicu možete ispisati ili poslati kupcu.",
-  ],
+  "Očitajte QR oznake i zaprimite svih osam aparata na isti nalog. Kupcu odmah možete ispisati primku.",
+  "Odaberite aparat i servisera. Pregled, ugrađeni dijelovi i nova naljepnica ostaju vezani uz odabrani aparat.",
+  "Provjerite lokacije, naljepnice i rokove za svih osam aparata. Plavi redovi označavaju obavljen unutarnji pregled.",
+  "Usluge, dijelovi i naljepnice već su zbrojeni po stavkama. Otpremnica je spremna za potpis i predaju kupcu.",
 ];
 
 const iconProps = { size: 17, strokeWidth: 1.7, "aria-hidden": true } as const;
@@ -62,7 +50,7 @@ function ServiceForm({ idx, pick, technician, assign }: {
           ))}
         </select>
       </label>
-      <h3>{item.name}</h3>
+      <strong className={styles.item}>{item.name}</strong>
       <Rows list={[
         ["Tvornički broj", `${item.sn} / ${item.year}.`],
         ["Vrsta pregleda", item.internal ? "Periodični i unutarnji" : "Periodični"],
@@ -122,7 +110,7 @@ function WorkflowDialog({ kind, close, children }: {
       }}
     >
       <div className={`${styles.row} ${styles.toolbar}`}>
-        <b>{steps[kind]} · {order}</b>
+        <b>{steps[kind]}</b>
         <div className={styles.actions}>
           {!editing && (
             <button type="button" className="vl-link" onClick={() => setZoom(!zoom)}>
@@ -151,8 +139,100 @@ function WorkflowDialog({ kind, close, children }: {
   );
 }
 
+function useWorkflowScroll({ step, setStep, kind }: Pick<WorkflowProps, "step" | "setStep" | "kind">) {
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [travel, setTravel] = useState(0);
+  const [manual, setManual] = useState(false);
+  const stride = manual ? 0 : travel;
+
+  useEffect(() => {
+    const panel = stage.current!;
+    const desktop = window.matchMedia("(min-width: 720px) and (prefers-reduced-motion: no-preference)");
+    function measure() {
+      const height = window.innerHeight;
+      const header = parseFloat(getComputedStyle(panel).top);
+      const fits = desktop.matches && panel.offsetHeight + header < height;
+      setTravel(fits ? Math.min(400, Math.round(height * 0.46)) : 0);
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    window.addEventListener("resize", measure);
+    desktop.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      desktop.removeEventListener("change", measure);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!stride || kind !== null) return;
+    const story = section.current!;
+    const panel = stage.current!;
+    let previous: number | undefined;
+    // The sticky offset is naturally clamped by the section at both ends.
+    function sync() {
+      const offset = panel.getBoundingClientRect().top - story.getBoundingClientRect().top;
+      const index = Math.round(offset / stride);
+      if (index === previous) return;
+      previous = index;
+      setStep(index);
+    }
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
+  }, [stride, setStep, kind]);
+
+  function align(index: number) {
+    const top = section.current!.getBoundingClientRect().top;
+    const header = parseFloat(getComputedStyle(stage.current!).top);
+    window.scrollBy({ top: top - header + index * travel, behavior: "instant" });
+  }
+
+  function choose(index: number) {
+    if (stride) align(index);
+    setStep(index);
+  }
+
+  function enableManual() {
+    // Remove only the distance already travelled, keeping the panel in place.
+    const offset = section.current!.getBoundingClientRect().top - stage.current!.getBoundingClientRect().top;
+    if (offset) window.scrollBy({ top: offset, behavior: "instant" });
+    setManual(true);
+  }
+
+  function toggleMode() {
+    if (manual) {
+      align(step);
+      setManual(false);
+    } else {
+      enableManual();
+    }
+  }
+
+  return { section, stage, stride, travel, manual, choose, toggleMode, enableManual };
+}
+
 export default function Workflow({ idx, pick, step, setStep, portal, kind, setKind }: WorkflowProps) {
   const [staff, setStaff] = useState(() => items.map(() => "Marko"));
+  const { section, stage, stride, travel, manual, choose, toggleMode, enableManual } =
+    useWorkflowScroll({ step, setStep, kind });
+  const frame = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.15 });
+    observer.observe(frame.current!);
+    return () => observer.disconnect();
+  }, []);
+
   const crew = [...new Set(staff)].join(", ");
   const last = step === steps.length - 1;
   const service = (
@@ -165,28 +245,50 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
   );
 
   return (
-    <section className={`vl-section ${styles.section}`} id="kako-radi">
-      <div className="vl-wrap">
+    <section ref={section} className={`vl-section ${styles.section}`} id="kako-radi">
+      <div
+        ref={stage}
+        className={`vl-wrap ${styles.stage}`}
+        data-pinned={stride > 0}
+        data-manual={manual}
+        onFocus={(event) => {
+          if (stride && kind === null && event.target.matches(":focus-visible")) enableManual();
+        }}
+      >
         <div className="vl-eyebrow">U radionici</div>
         <h2>Osam aparata. Jedan servisni nalog.</h2>
-        <Tabs names={steps} value={step} set={setStep} label="Tijek servisa" numbered />
         <div className={styles.layout}>
           <div>
-            <div className={styles.descriptions} aria-live="polite" aria-atomic="true">
-              {guidance.map(([title, description], i) => (
-                <div key={title} aria-hidden={i !== step} className={i === step ? styles.enter : undefined}>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </div>
+            <div className={styles.steps} role="group" aria-label="Koraci servisa">
+              <div className={styles.rail} aria-hidden>
+                <div style={{ height: `${100 * step / (steps.length - 1)}%` }} />
+              </div>
+              {steps.map((name, i) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={step === i}
+                  className={i < step ? styles.past : undefined}
+                  onClick={() => choose(i)}
+                >
+                  <span aria-hidden>{i < step ? <Check size={14} /> : `0${i + 1}`}</span>
+                  {name}
+                </button>
               ))}
             </div>
-            <button type="button" className="vl-link" onClick={last ? portal : () => setStep(step + 1)}>
+            <div className={styles.descriptions} aria-live="polite" aria-atomic="true">
+              {guidance.map((text, i) => (
+                <p key={text} aria-hidden={i !== step} className={i === step ? styles.enter : undefined}>
+                  {text}
+                </p>
+              ))}
+            </div>
+            <button type="button" className="vl-link" onClick={last ? portal : () => choose(step + 1)}>
               {last ? "Što vidi kupac?" : `Dalje: ${steps[step + 1]}`} <ArrowRight {...iconProps} />
             </button>
-            <small>{hotel} · Nalog {order}</small>
           </div>
-          <div className={styles.frame}>
-            <div key={step} className={styles.enter}>
+          <div ref={frame} className={styles.frame} data-visible={visible}>
+            <div key={step} className={step === 1 ? styles.enter : styles.print}>
               {step === 1 ? (
                 <div className={styles.preview}>{service}</div>
               ) : (
@@ -213,7 +315,22 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
             </div>
           </div>
         </div>
+        <div className={`${styles.row} ${styles.footer}`}>
+          <div className={styles.hint}>
+            {stride > 0 && <ArrowDown {...iconProps} />}
+            {stride ? "Pomičite stranicu ili odaberite korak." : "Odaberite korak servisa."}
+            {travel > 0 && (
+              <button type="button" onClick={toggleMode}>
+                {manual ? "Prati pomicanje" : "Samo ručno"}
+              </button>
+            )}
+          </div>
+          <button type="button" className="vl-link" onClick={portal}>
+            Portal za kupce <ArrowRight {...iconProps} />
+          </button>
+        </div>
       </div>
+      <div aria-hidden style={{ height: stride * (steps.length - 1) }} />
       {kind !== null && (
         <WorkflowDialog key={kind} kind={kind} close={() => setKind(null)}>
           {kind === 1 ? service : <DocumentPage kind={kind} idx={idx} who={crew} />}
