@@ -8,7 +8,7 @@ const errors = [];
 
 async function checkIntro(page) {
   const hero = page.locator("[data-intro]");
-  const pair = hero.getByRole("img");
+  const pair = hero.getByRole("img", { name: /Skice aparata/ });
   const heading = hero.locator("h1");
   const replay = hero.getByRole("button", { name: "Ponovi uvod" });
   const skip = hero.getByRole("button", { name: "Preskoči uvod" });
@@ -63,6 +63,9 @@ async function checkScroll(page, workshop) {
 async function checkLanding(width, reducedMotion) {
   const page = await browser.newPage({ baseURL, viewport: { width, height: 900 }, reducedMotion });
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && /hydrat/i.test(message.text())) errors.push(message.text());
+  });
   const button = (name, scope = page) => scope.getByRole("button", { name, exact: true });
   const workshop = page.locator("#kako-radi");
   const portal = page.locator("#portal");
