@@ -10,15 +10,12 @@ export default function HotelSketch() {
 
   useLayoutEffect(() => {
     const svg = ref.current;
-    if (!svg || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!svg) return;
     const shapes = [...svg.querySelectorAll<SVGGeometryElement>(draw)]
       .filter((shape) => !shape.closest("defs") && !shape.closest(`.${styles.guides}`));
     shapes.forEach((shape, index) => {
-      const length = shape.getTotalLength();
-      if (!length) return;
-      shape.style.strokeDasharray = `${length}`;
-      shape.style.strokeDashoffset = `${length}`;
-      shape.style.setProperty("--draw", `${0.35 + index * 0.03}s`);
+      shape.setAttribute("pathLength", "1");
+      shape.style.setProperty("--draw", `${0.18 + index * 0.055}s`);
     });
   }, []);
 

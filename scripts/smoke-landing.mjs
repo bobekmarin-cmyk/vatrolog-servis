@@ -249,13 +249,28 @@ async function checkLanding(width, reducedMotion) {
 
 async function checkDesktop(portal, comparison, button, noOverflow, reducedMotion) {
   const map = portal.getByRole("group", { name: "Aparati na skici: Adriatic Hotel" });
-  await map.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  if (reducedMotion !== "reduce" && await portal.getAttribute("data-play") !== "done") {
-    await portal.locator('[data-play="in"], [data-play="done"]').first().waitFor();
-    if (await portal.getAttribute("data-play") === "in") {
-      await portal.page().waitForTimeout(1600);
-      assert.equal(await portal.getAttribute("data-play"), "in");
-    }
+  const entrance = portal.locator("[data-play]");
+  const centerHotel = () => entrance.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  if (reducedMotion !== "reduce") {
+    await portal.page().evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await portal.locator('[data-play="wait"]').waitFor();
+    // Scrolling past the first edge must not consume the entrance.
+    await entrance.evaluate(async el => {
+      const box = el.getBoundingClientRect();
+      scrollBy({ top: box.top - innerHeight + box.height * .2, behavior: "instant" });
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    assert.equal(await entrance.getAttribute("data-play"), "wait");
+    await centerHotel();
+    await portal.locator('[data-play="in"]').waitFor();
+    await portal.page().evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await portal.locator('[data-play="wait"]').waitFor();
+    await centerHotel();
+    await portal.locator('[data-play="in"]').waitFor();
+    await portal.page().evaluate(() => scrollBy({ top: 60, behavior: "instant" }));
+    assert.equal(await entrance.getAttribute("data-play"), "in");
+  } else {
+    await centerHotel();
   }
   await portal.locator('[data-play="done"]').waitFor();
   const phone = portal.getByRole("group", { name: "Primjer upisa na mobitelu" });
@@ -284,6 +299,18 @@ async function checkDesktop(portal, comparison, button, noOverflow, reducedMotio
   assert.match(await list.innerText(), /Oštećena plomba/);
   await button("Ponovi primjer", portal).click();
   assert.ok(await list.isHidden());
+  if (reducedMotion !== "reduce") {
+    await portal.locator('[data-play="in"]').waitFor();
+    const firstRun = await map.elementHandle();
+    await button("Ponovi primjer", portal).click();
+    assert.ok(await firstRun.evaluate(el => !el.isConnected));
+    await portal.locator('[data-play="in"]').waitFor();
+    assert.ok(await map.evaluate(el => el.getAnimations().length > 0));
+    await portal.locator('[data-play="done"]').waitFor();
+  } else {
+    assert.equal(await entrance.getAttribute("data-play"), "done");
+    assert.equal(await entrance.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+  }
   assert.ok(await button("Skeniraj QR oznaku", phone).isVisible());
   assert.match(await phone.innerText(), /066825/);
   const scene = comparison.locator("[data-entering]");
