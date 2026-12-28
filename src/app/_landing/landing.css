@@ -1,0 +1,162 @@
+.vl-landing {
+  --p: #fff;
+  --k: #1d1d1f;
+  --r: #c21b43;
+  --a: #b41238;
+  --g: #55565c;
+  --line: #dadadd;
+  --base: #f6f6f5;
+  --rose: #fff2f4;
+  --blue: #eaf5fe;
+  --heading: "Manrope Variable", Arial, sans-serif;
+  background: var(--p);
+  color: var(--k);
+  font: 400 16px/1.5 "IBM Plex Sans", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.vl-landing :where(button, summary, select) { cursor: pointer; }
+.vl-landing :where(button:disabled) { cursor: default; }
+.vl-landing :focus-visible { outline: 3px solid var(--a); outline-offset: 4px; }
+.vl-landing :where(h1, h2, h3) {
+  font-family: var(--heading);
+  font-weight: 760;
+  letter-spacing: -.038em;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.vl-landing :where(h1) { font-size: clamp(36px, 4.25vw, 60px); letter-spacing: -.05em; }
+.vl-landing :where(h2) { font-size: clamp(27px, 3vw, 38px); }
+.vl-landing :where(h3) { font-size: clamp(20px, 2vw, 23px); }
+.vl-landing :where(p) { line-height: 1.6; color: var(--g); text-wrap: pretty; }
+.vl-wrap { width: min(1180px, 90%); margin-inline: auto; }
+.vl-section { padding-block: clamp(48px, 6vw, 84px); border-bottom: 1px solid var(--line); }
+.vl-muted { background: var(--base); }
+.vl-logo { color: var(--k); font: 800 1.55em/1.2 var(--heading); letter-spacing: -.06em; }
+.vl-logo span { color: var(--a); }
+.vl-eyebrow {
+  color: var(--a);
+  font-size: 12px;
+  letter-spacing: .13em;
+  font-weight: 600;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.vl-eyebrow::before { content: ""; width: 30px; height: 2px; background: currentColor; }
+.vl-bar, .vl-actions, .vl-bar nav { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+.vl-bar { justify-content: space-between; padding-block: 18px; }
+.vl-header { border-bottom: 1px solid var(--line); }
+.vl-header .vl-actions { order: 2; }
+.vl-bar nav { gap: 12px clamp(16px, 2vw, 30px); }
+.vl-header nav, .vl-login { font-size: 15px; font-weight: 600; }
+.vl-login { padding: 9px 20px; border: 1px solid var(--line); border-radius: 6px; }
+.vl-mobile { display: none; }
+.vl-bar a:hover, .vl-landing address a:hover { color: var(--a); }
+.vl-cta, .vl-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.vl-cta { background: var(--a); color: var(--p); padding: 14px 21px; border-radius: 6px; }
+.vl-cta:hover { background: var(--k); }
+.vl-link:hover { color: var(--a); text-decoration: underline; text-underline-offset: .25em; }
+
+.vl-rows > div, .vl-valid { display: flex; align-items: center; gap: 8px; }
+.vl-rows > div { justify-content: space-between; padding-block: .56em; border-top: 1px solid var(--line); }
+.vl-rows dt { color: var(--g); }
+.vl-rows dd { font-weight: 600; text-align: right; }
+.vl-valid { background: var(--base); padding: .65em .8em; border-radius: 5px; margin: 4px 0 14px; }
+.vl-valid strong { margin-left: auto; font-size: 1.15em; }
+.vl-tabs {
+  display: flex;
+  margin: 24px 0 32px;
+  border-bottom: 1px solid var(--line);
+}
+.vl-tabs button {
+  position: relative;
+  flex: 1;
+  padding: 14px 0;
+  text-align: left;
+  font-weight: 600;
+  color: var(--g);
+}
+.vl-tabs span { margin-right: 10px; font-size: .8em; font-weight: 400; }
+.vl-tabs button:hover, .vl-tabs button[aria-pressed="true"] { color: var(--a); }
+.vl-tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: currentColor;
+}
+
+.vl-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(24px, 6vw, 88px);
+}
+.vl-columns p { margin-top: 16px; max-width: 50ch; }
+.vl-info { grid-template-columns: .8fr 1.2fr; align-items: start; }
+.vl-info h2 { margin-top: 10px; }
+.vl-info details { border-bottom: 1px solid var(--line); }
+.vl-info summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  list-style: none;
+  font-weight: 600;
+  padding: 16px 0;
+}
+.vl-info summary:hover { color: var(--a); }
+.vl-info summary::-webkit-details-marker { display: none; }
+.vl-info summary::after { content: "+"; font-size: 21px; line-height: 1; }
+.vl-info details[open] summary::after { content: "−"; }
+.vl-info details p { font-size: 15px; margin: 0 24px 18px 0; max-width: 65ch; }
+.vl-compare .vl-columns { align-items: start; }
+.vl-compare .vl-columns div + div { padding-left: 9%; border-left: 1px solid var(--line); }
+.vl-compare .vl-columns div + div h3 { color: var(--a); }
+.vl-trial { background: var(--k); color: var(--p); }
+.vl-trial p { color: #e0e0e1; }
+.vl-trial .vl-actions { margin-top: 26px; }
+.vl-trial .vl-cta { background: var(--p); color: var(--k); }
+.vl-trial .vl-cta:hover { background: var(--rose); }
+.vl-trial .vl-link:hover { color: var(--p); }
+.vl-trial :focus-visible { outline-color: var(--p); }
+.vl-landing address { font-style: normal; }
+.vl-landing address a { display: block; width: fit-content; font-size: 20px; font-weight: 600; margin-block: 6px; }
+.vl-landing address small { color: var(--g); }
+.vl-landing footer { padding-block: 30px; color: var(--g); font-size: 14px; }
+
+@media (max-width: 900px) {
+  .vl-header nav { display: none; }
+  .vl-header nav[data-open="true"] { display: grid; order: 3; width: 100%; gap: 0; }
+  .vl-header nav a { padding-block: 10px; }
+  .vl-mobile { display: inline-flex; align-items: center; min-height: 42px; }
+  .vl-header .vl-actions { gap: 12px; }
+  .vl-header .vl-login { padding: 8px 12px; font-size: 14px; }
+  .vl-header .vl-logo { font-size: 22px; }
+}
+
+@media (max-width: 700px) {
+  .vl-columns { grid-template-columns: 1fr; }
+  .vl-info h2 { margin-top: 0; }
+  .vl-tabs { margin: 18px 0 24px; }
+  .vl-tabs span { display: none; }
+  .vl-tabs button { text-align: center; font-size: clamp(12px, 3.3vw, 15px); }
+  .vl-compare .vl-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .vl-compare .vl-tabs button { text-align: left; font-size: 14px; }
+  .vl-compare .vl-columns div + div { border: 0; padding: 0; }
+  .vl-bar { gap: 12px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.vl-landing) { scroll-behavior: smooth; }
+}

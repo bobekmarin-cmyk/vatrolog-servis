@@ -26,6 +26,15 @@
 !.cursor/BUGBOT.md
 # Dozvole za auto-fix agenta u CI-ju moraju biti verzionirane
 !.cursor/cli.json
+# Zajednički alati za dizajn (bez osobnih postavki i ključeva)
+!.cursor/mcp.json
+!.cursor/rules/
+.cursor/rules/*
+!.cursor/rules/frontend-design.mdc
+!.cursor/skills/
+.cursor/skills/*
+!.cursor/skills/frontend-design/
+/.playwright-mcp/
 
 # local Docker DB creds (copy from postgres.env.example)
 postgres.env
