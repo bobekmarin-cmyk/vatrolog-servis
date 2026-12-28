@@ -141,15 +141,42 @@ async function checkLanding(width, reducedMotion) {
   }
   assert.ok(Math.max(...heights) - Math.min(...heights) < 2, `Step heights: ${heights}`);
   await button("Što vidi kupac?", workshop).click();
-  await button("Aparati", portal).click();
-  await portal.locator("select").selectOption("Recepcija");
-  await portal.getByRole("button", { name: /PASTOR TVA P9\+/ }).click();
-  await button("Redovni pregled", portal).click();
-  await button("Evidentiraj demo pregled", portal).click();
-  await button("Poništi demo pregled", portal).click();
-  await button("Dokumenti", portal).click();
-  await portal.getByRole("button", { name: /Upisnik/ }).click();
-  await button("Zatvori prikaz", dialog).click();
+  const map = portal.getByRole("group", { name: "Aparati na skici: Adriatic Hotel" });
+  const phone = portal.getByRole("group", { name: "Primjer upisa na mobitelu" });
+  const list = portal.locator("#hotel-list");
+  const portalRequests = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/portal/")) portalRequests.push(request.url());
+  });
+  assert.match(await portal.innerText(), /najmanje jednom u tri mjeseca/i);
+  assert.match(await portal.getByRole("link", { name: /Pravilnik/ }).getAttribute("href"), /narodne-novine\.nn\.hr/);
+  assert.equal(await map.getByRole("button").count(), 8);
+  assert.match(await phone.innerText(), /083149/); // same CO₂-5 as in the workshop
+  await map.getByRole("button", { name: /Recepcija/ }).click();
+  assert.match(await phone.innerText(), /066825/);
+  await button("Skeniraj QR oznaku", phone).click();
+  assert.ok(await button("Evidentiraj pregled", phone).isDisabled());
+  await button("Bez nedostataka", phone).click();
+  await button("Evidentiraj pregled", phone).click();
+  await phone.getByText("Pregled evidentiran").waitFor();
+  await button("Sljedeći aparat", phone).click();
+  assert.match(await phone.innerText(), /083149/);
+  await button("Popis svih aparata", portal).click();
+  assert.equal(await list.getByRole("button").count(), 8);
+  assert.equal(await list.getByRole("button", { name: /Hodnik/ }).count(), 2);
+  assert.match(await list.innerText(), /Bez nedostataka/);
+  await noOverflow();
+  await list.getByRole("button", { name: /054215/ }).click();
+  assert.match(await phone.innerText(), /054215/);
+  await button("Skeniraj QR oznaku", phone).click();
+  await button("Oštećena plomba", phone).click();
+  await button("Evidentiraj pregled", phone).click();
+  assert.match(await list.innerText(), /Oštećena plomba/);
+  await button("Ponovi primjer", portal).click();
+  assert.ok(await list.isHidden());
+  assert.ok(await button("Skeniraj QR oznaku", phone).isVisible());
+  assert.match(await phone.innerText(), /066825/);
+  assert.deepEqual(portalRequests, []);
   for (const name of ["Prijem aparata", "Dokumenti", "Skladište", "Rokovi"]) {
     const tab = button(name, comparison);
     await tab.click();

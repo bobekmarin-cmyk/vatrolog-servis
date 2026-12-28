@@ -1,260 +1,135 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, FileText, Maximize, ScanLine, X, type LucideIcon } from "lucide-react";
-import { Identity, Logo, Rows, Tabs } from "./Shared";
-import { due, hotel, items, order, steps } from "./data";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, FireExtinguisher, RotateCcw } from "lucide-react";
+import { useRef, useState } from "react";
+import { hotel, items } from "./data";
+import InspectionPhone, { type Finding } from "./InspectionPhone";
 import styles from "./Portal.module.css";
 
-type PortalProps = {
-  idx: number;
-  pick: (index: number) => void;
-  show: (step: number) => void;
-  tab: number;
-  setTab: (index: number) => void;
-};
+// Coordinates in hotel.svg's viewBox, in workshop order.
+const positions = [
+  [194, 343], [390, 233], [142, 253], [294, 382],
+  [404, 351], [86, 298], [454, 269], [246, 228],
+];
+const places = [...new Set(items.map((item) => item.place))];
+const byLocation = places.flatMap((place) =>
+  items.flatMap((item, index) => item.place === place ? [index] : []),
+);
 
-const allLocations = "Sve lokacije";
-const locations = [allLocations, ...new Set(items.map((item) => item.place))];
-const documentSteps = [0, 2, 3];
-const iconProps = { size: 17, strokeWidth: 1.7, "aria-hidden": true } as const;
+type PortalProps = { idx: number; pick: (index: number) => void };
 
-function PortalRow({
-  icon: Icon,
-  action: Action = ArrowRight,
-  title,
-  subtitle,
-  selected,
-  date,
-  onClick,
-}: {
-  icon?: LucideIcon;
-  action?: LucideIcon;
-  title: string;
-  subtitle: string;
-  selected?: boolean;
-  date?: string;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" className={styles.file} aria-current={selected} onClick={onClick}>
-      {Icon && <Icon {...iconProps} />}
-      <span>
-        <b>{title}</b>
-        <small>{subtitle}</small>
-      </span>
-      {date && <span>{date}</span>}
-      <Action {...iconProps} />
-    </button>
-  );
-}
-
-export default function Portal({ idx, pick, show, tab, setTab }: PortalProps) {
-  const [checked, setChecked] = useState([2, 3, 4, 5, 6, 7]);
-  const [filter, setFilter] = useState(allLocations);
-  const [open, setOpen] = useState(false);
+export default function Portal({ idx, pick }: PortalProps) {
+  const [saved, setSaved] = useState<Partial<Record<number, Finding>>>({});
+  const [expanded, setExpanded] = useState(false);
+  const [round, setRound] = useState(0);
+  const phone = useRef<HTMLDivElement>(null);
   const item = items[idx];
-  const done = checked.includes(idx);
-  const todo = items.length - checked.length;
-  const panel = useRef<HTMLDivElement>(null);
-  const [fraction, setFraction] = useState(1);
+  const [x, y] = positions[idx];
+  const following = items.map((_, i) => (idx + i + 1) % items.length).find((i) => !saved[i]);
 
-  useEffect(() => {
-    if (!panel.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let frame = 0;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      const start = performance.now();
-      function count(now: number) {
-        const t = Math.min(1, (now - start) / 850);
-        setFraction(1 - (1 - t) ** 2);
-        if (t < 1) frame = requestAnimationFrame(count);
-      }
-      frame = requestAnimationFrame(count);
-    }, { threshold: .2 });
-    observer.observe(panel.current);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, []);
+  function reset() {
+    setSaved({});
+    setExpanded(false);
+    setRound(round + 1);
+    pick(0);
+  }
 
-  function view(index: number) {
+  function showPhone(index: number) {
     pick(index);
-    setOpen(true);
-    setTab(1);
-  }
-
-  function viewAll() {
-    setOpen(false);
-    setFilter(allLocations);
-    setTab(1);
-  }
-
-  function toggleInspection() {
-    setChecked(done ? checked.filter((index) => index !== idx) : [...checked, idx]);
+    phone.current?.focus({ preventScroll: true });
+    phone.current?.scrollIntoView({ block: "nearest" });
   }
 
   return (
-    <section id="portal" className={`vl-section ${styles.section}`}>
-      <div className={`vl-wrap ${styles.layout}`}>
+    <section id="portal" aria-labelledby="portal-title" className="vl-section">
+      <div className="vl-wrap">
         <div className={styles.intro}>
-          <div className="vl-eyebrow">Korisnički portal</div>
-          <h2>Što vidi kupac nakon servisa?</h2>
-          <p>
-            U Adriatic Hotelu sada mogu provjeriti gdje je koji aparat, kada mu istječe servis
-            i preuzeti dokumente.
-          </p>
-          <p>Vlasnik vodi tromjesečne preglede samostalno, odvojeno od servisnog naloga.</p>
-          <Link className="vl-link" href="/korisnik/login" target="_blank" rel="noreferrer">
-            Prijava za kupce <ArrowRight {...iconProps} />
-          </Link>
+          <div>
+            <div className="vl-eyebrow">Korisnički portal</div>
+            <h2 id="portal-title">Svi aparati po lokacijama.<br />Svaki pregled na jednom mjestu.</h2>
+            <p>
+              Vlasnik u portalu vidi popis svih svojih aparata i može ih filtrirati po odjeljenjima.
+              Nakon tromjesečnog redovnog pregleda odabire aparat s popisa ili unosi njegovu oznaku i upisuje nalaz.
+            </p>
+            <Link className="vl-link" href="/korisnik/login" target="_blank" rel="noreferrer">
+              Prijava za kupce <ArrowRight size={17} aria-hidden />
+            </Link>
+          </div>
+          <div className={styles.law}>
+            <div className="vl-eyebrow">Zakonska obveza</div>
+            <h3>Najmanje jednom u tri mjeseca.</h3>
+            <p>
+              Vlasnik odnosno korisnik dužan je pregledati svaki vatrogasni aparat prema uputi
+              proizvođača i voditi evidenciju o redovnim pregledima.
+            </p>
+            <a href="https://narodne-novine.nn.hr/clanci/sluzbeni/2011_09_101_2070.html" target="_blank" rel="noreferrer">
+              Pravilnik o vatrogasnim aparatima, čl. 6. i 7. <ArrowUpRight size={15} aria-hidden />
+            </a>
+          </div>
         </div>
 
-        <div className={styles.panel} ref={panel}>
-          <div className={`${styles.row} ${styles.top}`}>
-            <Logo />
-            <span>Portal za kupce</span>
-          </div>
-          <div className={styles.row}>
-            <h3>{hotel}</h3>
-            <small>Primjer · 15. 12. 2026.</small>
-          </div>
-          <Tabs
-            names={["Pregled", "Aparati", "Pregledi", "Dokumenti"]}
-            value={tab}
-            set={(index) => {
-              setOpen(false);
-              setTab(index);
-            }}
-            label="Portal kupca"
-          />
-          <div className={styles.body} key={tab}>
-            {tab === 0 && (
-              <>
-                <div className={styles.summary}>
-                  <button type="button" onClick={viewAll} aria-label={`Aparata: ${items.length}`}>
-                    <b>{Math.round(items.length * fraction)}</b>Aparata
-                  </button>
-                  <button type="button" onClick={() => setTab(2)} aria-label={`Za pregled: ${todo}`}>
-                    <b>{Math.round(todo * fraction)}</b>Za pregled
-                  </button>
-                  <button type="button" onClick={() => setTab(3)} aria-label={`Dokumenata: ${documentSteps.length}`}>
-                    <b>{Math.round(documentSteps.length * fraction)}</b>Dokumenta
-                  </button>
-                </div>
-                <div className={styles.track} role="meter" aria-label="Pregledani aparati" aria-valuenow={checked.length} aria-valuemax={items.length}>
-                  <div style={{ width: `${(checked.length / items.length) * 100}%`, transform: `scaleX(${fraction})` }} />
-                </div>
-                <PortalRow
-                  icon={ScanLine}
-                  title={item.name}
-                  subtitle={`${item.place} · ${item.code}`}
-                  onClick={() => view(idx)}
-                />
-                <PortalRow
-                  icon={FileText}
-                  title={`Zadnji nalog ${order}`}
-                  subtitle="Moj Servis d.o.o. · 15. 09. 2026."
-                  onClick={() => setTab(3)}
-                />
-              </>
-            )}
-
-            {tab === 1 && open && (
-              <>
-                <button type="button" className={styles.back} onClick={viewAll}>
-                  ‹ Svi aparati
+        <div className={styles.scene}>
+          <div className={styles.hotel} role="group" aria-label={`Aparati na skici: ${hotel}`}>
+            <svg className={styles.trace} key={idx} viewBox="0 0 560 458" fill="none" stroke="var(--a)" strokeWidth="2" aria-hidden>
+              <path d={`M${x} ${y}l25 -25H552`} stroke="var(--p)" strokeWidth="5" />
+              <path d={`M${x} ${y}l25 -25H552`} strokeDasharray="4 6" />
+              <path d={`M546 ${y - 31}l7 6 -7 6`} />
+            </svg>
+            {items.map((entry, i) => {
+              const [left, top] = positions[i];
+              const label = `${entry.place} · ${entry.name} · ${entry.sn}`;
+              const Icon = !saved[i] ? FireExtinguisher : saved[i] === "Bez nedostataka" ? Check : CircleAlert;
+              return (
+                <button key={entry.code} type="button" className={styles.pin}
+                  style={{ left: `${left / 560 * 100}%`, top: `${top / 458 * 100}%` }}
+                  aria-label={saved[i] ? `${label} · ${saved[i]}` : label} title={label}
+                  aria-pressed={idx === i} onClick={() => pick(i)}>
+                  <Icon aria-hidden />
                 </button>
-                <h3>{item.name}</h3>
-                <Identity idx={idx} />
-                <button type="button" className="vl-link" onClick={() => setTab(2)}>
-                  Redovni pregled <ArrowRight {...iconProps} />
-                </button>
-              </>
-            )}
-
-            {tab === 1 && !open && (
-              <>
-                <label className={styles.row}>
-                  Lokacija
-                  <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-                    {locations.map((place) => (
-                      <option key={place}>{place}</option>
-                    ))}
-                  </select>
-                </label>
-                <div className={styles.list}>
-                  {items.map((entry, index) =>
-                    filter === allLocations || filter === entry.place ? (
-                      <PortalRow
-                        key={entry.code}
-                        title={entry.name}
-                        subtitle={`${entry.place} · ${entry.code}`}
-                        date={due}
-                        selected={idx === index}
-                        onClick={() => view(index)}
-                      />
-                    ) : null,
-                  )}
-                </div>
-              </>
-            )}
-
-            {tab === 2 && (
-              <>
-                <h3>Redovni pregledi vlasnika</h3>
-                <small role="status">
-                  Pregledano {checked.length} od {items.length} · još za pregled: {todo}
-                </small>
-                <div className={styles.track} aria-hidden="true">
-                  <div style={{ width: `${(checked.length / items.length) * 100}%` }} />
-                </div>
-                <select
-                  aria-label="Odaberi aparat za pregled"
-                  value={idx}
-                  onChange={(event) => pick(Number(event.target.value))}
-                >
-                  {items.map((entry, index) => (
-                    <option key={entry.code} value={index}>
-                      {checked.includes(index) ? "✓ " : ""}{entry.code} · {entry.place}
-                    </option>
-                  ))}
-                </select>
-                <Rows
-                  list={[
-                    [item.name, item.sn],
-                    ["Zadnji pregled", done ? "15. 12. 2026." : "15. 09. 2026."],
-                    ["Sljedeći pregled", done ? "15. 03. 2027." : "15. 12. 2026."],
-                  ]}
-                />
-                <button type="button" className="vl-link" onClick={toggleInspection}>
-                  {done ? <X {...iconProps} /> : <Check {...iconProps} />}
-                  {done ? "Poništi demo pregled" : "Evidentiraj demo pregled"}
-                </button>
-                <small>Promjene vrijede samo u ovom primjeru.</small>
-              </>
-            )}
-
-            {tab === 3 && (
-              <>
-                <b>Nalog {order} · {items.length} aparata</b>
-                <small>Moj Servis d.o.o. · Radionica</small>
-                {documentSteps.map((step) => (
-                  <PortalRow
-                    key={step}
-                    icon={FileText}
-                    action={Maximize}
-                    title={step === 3 ? `${steps[step]} 01-260001` : steps[step]}
-                    subtitle={step === 0 ? "10. 09. 2026." : "15. 09. 2026."}
-                    onClick={() => show(step)}
-                  />
-                ))}
-              </>
-            )}
+              );
+            })}
           </div>
+          <div className={styles.device} ref={phone} tabIndex={-1}>
+            <InspectionPhone key={`${round}-${idx}`} idx={idx} saved={saved[idx]} reset={reset}
+              save={(finding) => setSaved({ ...saved, [idx]: finding })}
+              next={following === undefined ? undefined : () => showPhone(following)} />
+          </div>
+        </div>
+
+        <div className={styles.caption}>
+          <div>
+            <strong>{hotel}</strong>
+            <small>{items.length} aparata na {places.length} lokacija</small>
+          </div>
+          <div className={styles.move}>
+            <button type="button" aria-label="Prethodni aparat" onClick={() => pick((idx + items.length - 1) % items.length)}>
+              <ChevronLeft size={19} aria-hidden />
+            </button>
+            <div aria-live="polite" aria-atomic="true">
+              <strong>{item.place}</strong>
+              <small>{item.name} · {item.sn}</small>
+            </div>
+            <button type="button" aria-label="Sljedeći aparat" onClick={() => pick((idx + 1) % items.length)}>
+              <ChevronRight size={19} aria-hidden />
+            </button>
+          </div>
+          <button type="button" className="vl-link" aria-expanded={expanded} aria-controls="hotel-list"
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? "Sakrij popis" : "Popis svih aparata"} <ChevronDown size={18} aria-hidden />
+          </button>
+        </div>
+        <div id="hotel-list" className={styles.inventory} hidden={!expanded}>
+          {byLocation.map((i) => (
+            <button type="button" key={items[i].code} aria-pressed={idx === i} onClick={() => showPhone(i)}>
+              <b>{items[i].place}</b>
+              <span>{items[i].name} · {items[i].sn}{saved[i] && <small>{saved[i]}</small>}</span>
+            </button>
+          ))}
+        </div>
+        <div className={styles.note}>
+          <span>Interaktivni primjer · Skeniranje i upis su simulirani.</span>
+          <button type="button" onClick={reset}><RotateCcw size={14} aria-hidden /> Ponovi primjer</button>
         </div>
       </div>
     </section>
