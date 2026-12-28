@@ -109,7 +109,6 @@ export function LandingNav({ isAuthenticated }: SessionProps) {
 export function Demo({ isAuthenticated }: SessionProps) {
   const [selected, select] = useState(0);
   const [step, setStep] = useState(0);
-  const [portalTab, setPortalTab] = useState(0);
   const [documentKind, showDocument] = useState<number | null>(null);
 
   function openReceipt(index: number) {
@@ -119,7 +118,6 @@ export function Demo({ isAuthenticated }: SessionProps) {
   }
 
   function openPortal() {
-    setPortalTab(0);
     document.getElementById("portal")?.scrollIntoView();
   }
 
@@ -135,13 +133,7 @@ export function Demo({ isAuthenticated }: SessionProps) {
         kind={documentKind}
         setKind={showDocument}
       />
-      <Portal
-        idx={selected}
-        pick={select}
-        show={showDocument}
-        tab={portalTab}
-        setTab={setPortalTab}
-      />
+      <Portal idx={selected} pick={select} />
     </>
   );
 }
