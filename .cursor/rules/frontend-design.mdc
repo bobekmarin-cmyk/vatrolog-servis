@@ -1,0 +1,14 @@
+---
+description: Vizualni smjer javne početne stranice VatroLoga
+globs: src/app/page.tsx,src/app/_landing/**/*
+alwaysApply: false
+---
+
+# VatroLog za servisere vatrogasnih aparata
+
+- Zadrži postojeće informacije, cijene i uvjete probnog rada, navigaciju, prijavu, registraciju i kontakt. Ne mijenjaj izgled aplikacije iza prijave.
+- Prikaži stvarni posao: prati jedan aparat od QR naljepnice i primke do servisa, upisnika i otpremnice. Koristi čitljive prikaze proizvoda s demo podacima, bez podataka stvarnih kupaca.
+- Neka naslovi, razmaci i poravnanje vode pogled. Koristi bijelu i svijetlosivu podlogu, grafitni tekst i VatroLog crvenu za glavnu radnju i bitne detalje.
+- Izbjegavaj nizove jednakih kartica, ukrasne značke, emojije, sjaj i gradijente. Pokretom objasni promjenu stanja i poštuj `prefers-reduced-motion`.
+- Fontove i stilove ograniči na početnu stranicu. Provjeri č, ć, đ, š i ž, prijelome naslova na mobitelu, kontrast, vidljiv fokus i navigaciju tipkovnicom.
+- Prije predaje provjeri `/` na mobitelu i računalu te poveznice za probni pristup, prijavu i otvaranje aplikacije za prijavljenog korisnika.

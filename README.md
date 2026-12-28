@@ -20,6 +20,14 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Dizajn početne stranice u Cursoru
+
+`npm ci` instalira Motion (`motion/react`), Lucide (`lucide-react`), Radix UI (`radix-ui`) i lokalne fontove Manrope i IBM Plex Sans. Fontove uvezi samo na početnoj stranici i uključi hrvatske znakove (`latin-ext`). Sama instalacija ne mijenja izgled stranice.
+
+- [Pravilo za VatroLog](.cursor/rules/frontend-design.mdc) odnosi se na `src/app/page.tsx` i `src/app/_landing/`. Projekt uključuje i [Anthropic Frontend Design](https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/frontend-design) ([Apache 2.0](.cursor/skills/frontend-design/LICENSE.txt)).
+- U **Cursor Settings → Tools & MCP** odobri željene alate iz [projektnih postavki](.cursor/mcp.json). Playwright koristi Chrome s odvojenim privremenim profilom. Context7 šalje upite servisu za dokumentaciju; ne uključuj tajne ni podatke kupaca. Za Figmu odaberi **Connect** i prijavi se. Ne zapisuj ključeve u projektne postavke.
+- **Tailwind CSS IntelliSense** je preporučeni dodatak u izborniku Extensions. Nije potreban za pokretanje aplikacije.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
