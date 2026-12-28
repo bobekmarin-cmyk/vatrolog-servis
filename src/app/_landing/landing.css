@@ -128,7 +128,7 @@ html:has(.vl-landing) {
 .vl-info { grid-template-columns: .8fr 1.2fr; align-items: start; }
 .vl-info h2 { margin-top: 10px; }
 .vl-info details { border-bottom: 1px solid var(--line); }
-.vl-info summary {
+:is(.vl-info, .vl-trial) summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -138,9 +138,9 @@ html:has(.vl-landing) {
   padding: 16px 0;
 }
 .vl-info summary:hover { color: var(--a); }
-.vl-info summary::-webkit-details-marker { display: none; }
-.vl-info summary::after { content: "+"; font-size: 21px; line-height: 1; }
-.vl-info details[open] summary::after { content: "−"; }
+:is(.vl-info, .vl-trial) summary::-webkit-details-marker { display: none; }
+:is(.vl-info, .vl-trial) summary::after { content: "+"; font-size: 21px; line-height: 1; }
+:is(.vl-info, .vl-trial) details[open] summary::after { content: "−"; }
 .vl-info details p { font-size: 15px; margin: 0 24px 18px 0; max-width: 65ch; }
 .vl-compare .vl-columns { align-items: start; }
 .vl-compare .vl-columns div + div { padding-left: 9%; border-left: 1px solid var(--line); }
@@ -156,6 +156,7 @@ html:has(.vl-landing) {
 .vl-landing address a { display: block; width: fit-content; font-size: 20px; font-weight: 600; margin-block: 6px; }
 .vl-landing address small { color: var(--g); }
 .vl-landing footer { padding-block: 30px; color: var(--g); font-size: 14px; }
+.vl-compact { display: none; }
 
 @media (max-width: 1000px) {
   html:has(.vl-landing) { --vl-header-height: 64px; }
@@ -187,6 +188,78 @@ html:has(.vl-landing) {
   .vl-compare .vl-tabs button { text-align: left; font-size: 14px; }
   .vl-compare .vl-columns div + div { border: 0; padding: 0; }
   .vl-bar { gap: 12px; }
+}
+
+@media (max-width: 719px) {
+  html:has(.vl-landing [data-intro] dialog[open]) { overflow: hidden; }
+  .vl-landing { font-size: 15px; }
+  .vl-landing :where(h1, h2, h3) { font-weight: 780; line-height: 1.15; letter-spacing: -.045em; }
+  .vl-landing :where(h1) { font-size: 24px; }
+  .vl-landing :where(h2) { font-size: 22px; }
+  .vl-landing :where(h3) { font-size: 18px; }
+  .vl-landing :where(p) { line-height: 1.5; }
+  :where(.vl-landing main) .vl-wrap, .vl-landing footer.vl-wrap { width: 88.8%; }
+  .vl-section { padding-block: 34px; }
+  .vl-eyebrow { gap: 10px; margin-bottom: 11px; font-size: 11px; letter-spacing: .135em; }
+  .vl-eyebrow::before { width: 24px; }
+
+  .vl-compact { display: inline; }
+  .vl-landing .vl-wide, .vl-folded > :not(.vl-preview) { display: none; }
+  :is([data-intro], .vl-trial) .vl-cta { width: 100%; min-height: 48px; padding-block: 10px; }
+  :is(.vl-info, .vl-trial .vl-columns, #kontakt .vl-columns) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .vl-info h2 { margin-top: 0; }
+  #faq h2 { margin-bottom: 13px; }
+  .vl-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    min-height: 40px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--a);
+  }
+  .vl-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .vl-info summary, .vl-trial summary { gap: 12px; padding: 9px 0; min-height: 50px; }
+  .vl-info details p, .vl-trial details p { font-size: 14px; margin: 0 0 15px; }
+
+  .vl-trial p, .vl-trial summary { font-size: 14px; color: #e0e0e1; }
+  .vl-trial p { margin-top: 10px; }
+  .vl-trial .vl-actions { margin: 18px 0 5px; }
+  .vl-trial details { display: block; }
+
+  #kontakt .vl-eyebrow { display: flex; }
+  #kontakt address {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 8px;
+    margin-top: 18px;
+  }
+  #kontakt address a {
+    display: grid;
+    place-items: center;
+    width: auto;
+    margin: 0;
+    min-height: 46px;
+    font-size: 15px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--p);
+  }
+  #kontakt a span.vl-compact, .vl-landing footer > .vl-compact {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #kontakt address small { grid-column: 1 / -1; font-size: 13px; }
+  .vl-landing footer { padding-block: 22px; gap: 12px; font-size: 12px; }
+  .vl-landing footer .vl-logo { font-size: 18px; }
+  .vl-landing footer > .vl-compact { font-weight: 600; color: var(--k); min-height: 32px; }
+  .vl-landing footer nav { width: 100%; gap: 6px 12px; }
+  .vl-landing footer nav a { padding-block: 3px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
