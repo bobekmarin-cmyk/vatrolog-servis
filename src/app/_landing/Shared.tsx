@@ -41,10 +41,9 @@ type TabsProps = {
   names: string[];
   value: number;
   set: (index: number) => void;
-  numbered?: boolean;
 };
 
-export function Tabs({ names, value, set, label, numbered }: TabsProps) {
+export function Tabs({ names, value, set, label }: TabsProps) {
   return (
     <div className="vl-tabs" role="group" aria-label={label}>
       {names.map((name, index) => (
@@ -54,7 +53,6 @@ export function Tabs({ names, value, set, label, numbered }: TabsProps) {
           aria-pressed={value === index}
           onClick={() => set(index)}
         >
-          {numbered && <span aria-hidden>0{index + 1}</span>}
           {name}
         </button>
       ))}

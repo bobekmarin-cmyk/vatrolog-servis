@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Hero from "./Hero";
 import Workflow from "./Workflow";
 import Portal from "./Portal";
-import { Logo, Tabs } from "./Shared";
+import { Logo } from "./Shared";
 
 const nav = [
   ["kako-radi", "Kako radi"],
-  ["znacajke", "Značajke"],
   ["portal", "Portal za kupce"],
+  ["znacajke", "Značajke"],
   ["cijene", "Cijene"],
   ["faq", "Pitanja"],
   ["kontakt", "Kontakt"],
@@ -22,6 +22,52 @@ type SessionProps = { isAuthenticated: boolean };
 export function LandingNav({ isAuthenticated }: SessionProps) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const progress = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState("");
+
+  useEffect(() => {
+    const sections = nav.map(([id]) => document.getElementById(id));
+    const page = document.documentElement;
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const distance = page.scrollHeight - page.clientHeight;
+      const fraction = Math.min(1, Math.max(0, window.scrollY / Math.max(1, distance)));
+      const threshold = Math.min(210, page.clientHeight * .32);
+      const active = sections.findLast((section) => section && section.getBoundingClientRect().top <= threshold);
+      if (progress.current) progress.current.style.transform = `scaleX(${fraction})`;
+      setCurrent(window.scrollY >= distance - 1 ? "kontakt" : active?.id ?? "");
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.body);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    const sections = document.querySelectorAll(".vl-info, .vl-trial > .vl-wrap, #kontakt > .vl-wrap, #portal > .vl-wrap");
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("vl-reveal");
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { rootMargin: "0px 0px -6% 0px" });
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <header className="vl-header" onKeyDown={(event) => {
       if (open && event.key === "Escape") {
@@ -48,11 +94,14 @@ export function LandingNav({ isAuthenticated }: SessionProps) {
         </div>
         <nav id="vl-nav" aria-label="Glavni izbornik" data-open={open}>
           {nav.map(([id, label]) => (
-            <a href={`#${id}`} key={id} onClick={() => setOpen(false)}>{label}</a>
+            <a href={`#${id}`} key={id} aria-current={current === id ? "location" : undefined} onClick={() => setOpen(false)}>
+              {label}
+            </a>
           ))}
           {!isAuthenticated && <Link className="vl-mobile" href="/register">Zatraži probni pristup</Link>}
         </nav>
       </div>
+      <div ref={progress} className="vl-progress" aria-hidden />
     </header>
   );
 }
@@ -94,29 +143,5 @@ export function Demo({ isAuthenticated }: SessionProps) {
         setTab={setPortalTab}
       />
     </>
-  );
-}
-
-const comparisons = [
-  ["Prijem aparata", "Tražite tvornički broj na kućištu i prepisujete ga u nalog.", "Nakon prvog unosa QR oznaka otvara podatke i povijest servisa."],
-  ["Dokumenti", "Iste podatke iz bilježnice ponovno unosite u upisnik i otpremnicu.", "Iz jednog naloga pripremate primku, upisnik i otpremnicu za ispis ili slanje."],
-  ["Skladište", "Na kraju smjene zbrajate dijelove i prebrojavate naljepnice.", "Potrošnju vežete uz nalog. Program vas upozorava na niske zalihe."],
-  ["Rokovi", "Pretražujete tablice i pišete svakom kupcu zasebno.", "U mjesečnom planu vidite rokove i zaostatke. Kupcima možete skupno poslati podsjetnik."],
-];
-
-export function Comparison() {
-  const [mode, setMode] = useState(0);
-  const [, manual, automated] = comparisons[mode];
-  return (
-    <section className="vl-section vl-muted vl-compare">
-      <div className="vl-wrap">
-        <h2>Što se mijenja u radionici?</h2>
-        <Tabs names={comparisons.map(([name]) => name)} value={mode} set={setMode} label="Usporedba načina rada" />
-        <div className="vl-columns" aria-live="polite">
-          <div><h3>Ručno</h3><p>{manual}</p></div>
-          <div><h3>Uz VatroLog</h3><p>{automated}</p></div>
-        </div>
-      </div>
-    </section>
   );
 }

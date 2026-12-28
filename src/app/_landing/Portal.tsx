@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, FileText, Maximize, ScanLine, X, type LucideIcon } from "lucide-react";
 import { Identity, Logo, Rows, Tabs } from "./Shared";
@@ -57,6 +57,29 @@ export default function Portal({ idx, pick, show, tab, setTab }: PortalProps) {
   const item = items[idx];
   const done = checked.includes(idx);
   const todo = items.length - checked.length;
+  const panel = useRef<HTMLDivElement>(null);
+  const [fraction, setFraction] = useState(1);
+
+  useEffect(() => {
+    if (!panel.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      const start = performance.now();
+      function count(now: number) {
+        const t = Math.min(1, (now - start) / 850);
+        setFraction(1 - (1 - t) ** 2);
+        if (t < 1) frame = requestAnimationFrame(count);
+      }
+      frame = requestAnimationFrame(count);
+    }, { threshold: .2 });
+    observer.observe(panel.current);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   function view(index: number) {
     pick(index);
@@ -81,16 +104,16 @@ export default function Portal({ idx, pick, show, tab, setTab }: PortalProps) {
           <div className="vl-eyebrow">Korisnički portal</div>
           <h2>Što vidi kupac nakon servisa?</h2>
           <p>
-            Vlasnik u svom portalu može provjeriti gdje je koji aparat, kada mu istječe servis i
-            preuzeti dokumente.
+            U Adriatic Hotelu sada mogu provjeriti gdje je koji aparat, kada mu istječe servis
+            i preuzeti dokumente.
           </p>
-          <p>Tromjesečne preglede vodi samostalno, odvojeno od servisnog naloga.</p>
+          <p>Vlasnik vodi tromjesečne preglede samostalno, odvojeno od servisnog naloga.</p>
           <Link className="vl-link" href="/korisnik/login" target="_blank" rel="noreferrer">
             Prijava za kupce <ArrowRight {...iconProps} />
           </Link>
         </div>
 
-        <div className={styles.panel}>
+        <div className={styles.panel} ref={panel}>
           <div className={`${styles.row} ${styles.top}`}>
             <Logo />
             <span>Portal za kupce</span>
@@ -112,15 +135,18 @@ export default function Portal({ idx, pick, show, tab, setTab }: PortalProps) {
             {tab === 0 && (
               <>
                 <div className={styles.summary}>
-                  <button type="button" onClick={viewAll}>
-                    <b>{items.length}</b>Aparata
+                  <button type="button" onClick={viewAll} aria-label={`Aparata: ${items.length}`}>
+                    <b>{Math.round(items.length * fraction)}</b>Aparata
                   </button>
-                  <button type="button" onClick={() => setTab(2)}>
-                    <b>{todo}</b>Za pregled
+                  <button type="button" onClick={() => setTab(2)} aria-label={`Za pregled: ${todo}`}>
+                    <b>{Math.round(todo * fraction)}</b>Za pregled
                   </button>
-                  <button type="button" onClick={() => setTab(3)}>
-                    <b>{documentSteps.length}</b>Dokumenta
+                  <button type="button" onClick={() => setTab(3)} aria-label={`Dokumenata: ${documentSteps.length}`}>
+                    <b>{Math.round(documentSteps.length * fraction)}</b>Dokumenta
                   </button>
+                </div>
+                <div className={styles.track} role="meter" aria-label="Pregledani aparati" aria-valuenow={checked.length} aria-valuemax={items.length}>
+                  <div style={{ width: `${(checked.length / items.length) * 100}%`, transform: `scaleX(${fraction})` }} />
                 </div>
                 <PortalRow
                   icon={ScanLine}

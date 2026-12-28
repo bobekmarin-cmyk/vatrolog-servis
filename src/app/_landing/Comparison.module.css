@@ -1,0 +1,150 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.heading .replay {
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--g);
+}
+
+.heading .replay:hover {
+  color: var(--a);
+}
+
+.columns h3 {
+  color: var(--g);
+}
+
+.columns > div > p {
+  max-width: 45ch;
+  margin: 0;
+}
+
+.scene {
+  --accent: var(--g);
+  --pale: var(--base);
+  color: var(--g);
+  display: block;
+  width: min(100%, 360px);
+  margin: 14px auto 18px;
+}
+
+.scene[data-automated="true"] {
+  --accent: var(--a);
+  --pale: var(--rose);
+  color: var(--k);
+}
+
+.scene text {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* The static drawing shows the completed task, without the temporary overlays. */
+.beam,
+.flip {
+  opacity: 0;
+}
+
+@media (max-width: 700px) {
+  .scene {
+    max-width: 300px;
+    margin-block: 8px;
+  }
+
+  .columns p {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heading .replay {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .columns[data-playing="true"] .trace {
+    stroke-dasharray: 1;
+    animation: trace .45s ease-in-out backwards;
+  }
+
+  .columns[data-playing="true"] .lift {
+    animation: lift .46s ease-out backwards;
+  }
+
+  .columns[data-playing="true"] .write,
+  .columns[data-playing="true"] .handwriting {
+    transform-box: fill-box;
+    animation: write .6s linear backwards;
+  }
+
+  .columns[data-playing="true"] .handwriting {
+    animation-duration: 1.62s;
+  }
+
+  .columns[data-playing="true"] .pencil {
+    animation: pencil 1.62s linear backwards;
+  }
+
+  .columns[data-playing="true"] .beam {
+    animation: beam .83s ease-in-out backwards;
+  }
+
+  .columns[data-playing="true"] .flip {
+    transform-origin: top;
+    transform-box: fill-box;
+    animation: flip .66s ease-in-out backwards;
+  }
+
+  .columns[data-playing="true"] p {
+    animation: fade .38s ease-out backwards;
+  }
+}
+
+@keyframes trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes lift {
+  from { opacity: 0; transform: translateY(13px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes write {
+  from { clip-path: inset(-3px 100% -3px -3px) fill-box; }
+  to { clip-path: inset(-3px) fill-box; }
+}
+
+@keyframes pencil {
+  0% { transform: translate(-78px, -1px); }
+  20% { transform: translate(-62px, -8px); }
+  40% { transform: translate(-47px, 0); }
+  60% { transform: translate(-31px, -8px); }
+  80% { transform: translate(-16px, 0); }
+  100% { transform: none; }
+}
+
+@keyframes beam {
+  0% { opacity: 0; transform: translateY(0); }
+  15%, 83% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(59px); }
+}
+
+@keyframes flip {
+  0% { transform: scaleY(1); opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: scaleY(0); opacity: 0; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
