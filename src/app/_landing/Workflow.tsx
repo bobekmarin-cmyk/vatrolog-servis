@@ -13,6 +13,13 @@ const guidance = [
   "Usluge, dijelovi i naljepnice već su zbrojeni po stavkama. Otpremnica je spremna za potpis i predaju kupcu.",
 ];
 
+const shortGuidance = [
+  "Očitajte QR oznake i zaprimite osam aparata na jedan nalog.",
+  "Za svaki aparat odaberite vrstu pregleda i servisera.",
+  "Podaci iz servisa prenose se u upisnik. Plavo označava unutarnji pregled.",
+  "Usluge, dijelovi i naljepnice već su zbrojeni za kupca.",
+];
+
 const iconProps = { size: 17, strokeWidth: 1.7, "aria-hidden": true } as const;
 
 type WorkflowProps = {
@@ -225,9 +232,15 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
   const { section, stage, stride, travel, manual, choose, toggleMode, enableManual } =
     useWorkflowScroll({ step, setStep, kind });
   const frame = useRef<HTMLDivElement>(null);
+  const touch = useRef<Pick<Touch, "clientX" | "clientY"> | null>(null);
+  const [mobile, setMobile] = useState(false);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    const media = window.matchMedia("(max-width: 719px)");
+    const sync = () => setMobile(media.matches);
+    sync();
+    media.addEventListener("change", sync);
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setVisible(true);
@@ -235,11 +248,18 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
       }
     }, { threshold: 0.15 });
     observer.observe(frame.current!);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", sync);
+    };
   }, []);
 
   const crew = [...new Set(staff)].join(", ");
   const last = step === steps.length - 1;
+  function advance(direction: number) {
+    choose((step + direction + steps.length) % steps.length);
+  }
+
   const service = (
     <ServiceForm
       idx={idx}
@@ -264,9 +284,26 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
       >
         <div className="vl-eyebrow">U radionici</div>
         <h2>Osam aparata. Jedan servisni nalog.</h2>
-        <div className={styles.layout}>
-          <div>
+        <div
+          className={styles.layout}
+          onTouchStart={(event) => {
+            touch.current = mobile && event.touches.length === 1 ? event.touches[0] : null;
+          }}
+          onTouchEnd={(event) => {
+            const start = touch.current;
+            touch.current = null;
+            if (!start) return;
+            const end = event.changedTouches[0];
+            const dx = end.clientX - start.clientX;
+            const dy = end.clientY - start.clientY;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) advance(dx < 0 ? 1 : -1);
+          }}
+        >
+          <div className={styles.guide}>
             <div className={styles.steps} role="group" aria-label="Koraci servisa">
+              <button type="button" className={styles.arrow} aria-label="Prethodni korak" onClick={() => advance(-1)}>
+                <ChevronLeft size={19} aria-hidden />
+              </button>
               <div className={styles.rail} aria-hidden>
                 <div style={{ height: `${100 * step / (steps.length - 1)}%` }} />
               </div>
@@ -274,6 +311,7 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
                 <button
                   key={name}
                   type="button"
+                  aria-label={name}
                   aria-pressed={step === i}
                   className={i < step ? styles.past : undefined}
                   onClick={() => choose(i)}
@@ -282,22 +320,30 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
                   {name}
                 </button>
               ))}
+              <button type="button" className={styles.arrow} aria-label="Sljedeći korak" onClick={() => advance(1)}>
+                <ChevronRight size={19} aria-hidden />
+              </button>
             </div>
             <div className={styles.descriptions} aria-live="polite" aria-atomic="true">
               {guidance.map((text, i) => (
                 <p key={text} aria-hidden={i !== step} className={i === step ? styles.enter : undefined}>
-                  {text}
+                  <span className="vl-wide">{text}</span>
+                  <span className="vl-compact">{shortGuidance[i]}</span>
                 </p>
               ))}
             </div>
-            <button type="button" className="vl-link" onClick={last ? portal : () => choose(step + 1)}>
+            <button type="button" className="vl-link vl-wide" onClick={last ? portal : () => choose(step + 1)}>
               {last ? "Što vidi kupac?" : `Dalje: ${steps[step + 1]}`} <ArrowRight {...iconProps} />
             </button>
           </div>
           <div ref={frame} className={styles.frame} data-visible={visible}>
             <div key={step} className={styles.print}>
               {step === 1 ? (
-                <div className={styles.preview}>{service}</div>
+                <div className={styles.preview}>
+                  <div inert={mobile}>{service}</div>
+                  <button type="button" className={styles.openService} aria-label="Otvori servisni obrazac"
+                    aria-haspopup="dialog" onClick={() => setKind(step)} />
+                </div>
               ) : (
                 <button
                   className={styles.preview}
@@ -312,6 +358,7 @@ export default function Workflow({ idx, pick, step, setStep, portal, kind, setKi
             </div>
             <div className={`${styles.row} ${styles.framebar}`}>
               <span>
+                <b aria-hidden>0{step + 1}</b>
                 {step === 1 ? <Wrench {...iconProps} /> : <FileText {...iconProps} />}
                 {steps[step]}
               </span>

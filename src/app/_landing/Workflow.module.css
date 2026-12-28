@@ -55,6 +55,9 @@
 }
 
 .steps button span,
+.steps .arrow,
+.framebar b,
+.openService,
 .rail {
   display: none;
 }
@@ -66,7 +69,7 @@
     margin-bottom: 15px;
   }
 
-  .stage[data-manual="false"] .steps button {
+  .stage[data-manual="false"] .steps button:not(.arrow) {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -416,19 +419,97 @@
 
 @media (max-width: 719px) {
   .stage {
-    padding-block: 38px;
+    padding-block: 34px;
   }
 
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
-    margin-top: 12px;
+    gap: 10px;
+    margin-top: 15px;
+    touch-action: pan-y pinch-zoom;
   }
 
-  .footer {
-    margin-top: 16px;
-    font-size: 13px;
+  .frame {
+    grid-row: 1;
+    display: flex;
+    flex-direction: column-reverse;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
+
+  .print {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--p);
+    container-type: inline-size;
+  }
+
+  .frame .framebar {
+    border: 0;
+    padding: 0 0 6px;
+    font-size: 14px;
+  }
+
+  .framebar span { font-size: 16px; font-weight: 600; }
+  .framebar b { display: inline; color: var(--a); font: 600 13px monospace; }
+  .framebar span svg, .footer { display: none; }
+  .framebar :global(.vl-link) { min-height: 40px; }
+
+  .openService {
+    display: block;
+    position: absolute;
+    inset: 0;
+    cursor: zoom-in;
+  }
+
+  .openService:focus-visible { outline-offset: -3px; }
+  .guide { display: flex; flex-direction: column-reverse; }
+  .descriptions p { margin-bottom: 10px; font-size: 14px; }
+  .steps { border: 0; margin: 0; align-items: center; }
+  .steps button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    padding: 0;
+    width: 32px;
+    height: 44px;
+    font-size: 0;
+  }
+
+  .steps button:not(.arrow)::before {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    background: var(--line);
+    border-radius: 6px;
+  }
+
+  .steps button[aria-pressed="true"]::before {
+    width: 21px;
+    background: var(--a);
+  }
+
+  .steps button::after { display: none; }
+  .steps .arrow {
+    display: grid;
+    width: 44px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+  .arrow:first-child { margin-right: auto; }
+  .arrow:last-child { margin-left: auto; }
+
+  .dialog { width: 100%; margin-bottom: 0; border-radius: 16px 16px 0 0; height: min(85dvh, 760px); }
+  .viewer { padding: 8px; }
+  .viewer .fields > label { display: grid; grid-template-columns: minmax(0,1fr); }
+  .viewer .fields select { width: 100%; padding-inline: 5px; }
+  .viewer .facts { display: grid; gap: 10px; padding: 10px; }
+  .viewer .facts span { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .viewer .fields button { min-height: 44px; padding-inline: 10px; }
+  .viewer .fields [role="group"] { margin-left: auto; }
 
   .toolbar {
     gap: 6px;
@@ -437,10 +518,3 @@
   }
 }
 
-@container (max-width: 480px) {
-  .framebar {
-    padding: 9px 10px;
-    font-size: 12px;
-  }
-
-}
