@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import Hero from "./Hero";
 import Workflow from "./Workflow";
 import Portal from "./Portal";
+import { TrialLink } from "./LandingControls";
 import { Logo } from "./Shared";
 
 const nav = [
@@ -24,9 +25,12 @@ export function LandingNav({ isAuthenticated }: SessionProps) {
   const toggle = useRef<HTMLButtonElement>(null);
   const progress = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState("");
+  const [showTrial, setShowTrial] = useState(false);
 
   useEffect(() => {
     const sections = nav.map(([id]) => document.getElementById(id));
+    const workshop = document.getElementById("kako-radi");
+    const trial = document.getElementById("cijene");
     const page = document.documentElement;
     let frame = 0;
     function update() {
@@ -34,6 +38,9 @@ export function LandingNav({ isAuthenticated }: SessionProps) {
       const distance = page.scrollHeight - page.clientHeight;
       const fraction = Math.min(1, Math.max(0, window.scrollY / Math.max(1, distance)));
       const threshold = Math.min(210, page.clientHeight * .32);
+      setShowTrial(Boolean(!isAuthenticated && page.clientWidth < 720 && workshop && trial
+        && workshop.getBoundingClientRect().top <= 60
+        && trial.getBoundingClientRect().top > page.clientHeight - 70));
       const active = sections.findLast((section) => section && section.getBoundingClientRect().top <= threshold);
       if (progress.current) progress.current.style.transform = `scaleX(${fraction})`;
       setCurrent(window.scrollY >= distance - 1 ? "kontakt" : active?.id ?? "");
@@ -52,7 +59,7 @@ export function LandingNav({ isAuthenticated }: SessionProps) {
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const sections = document.querySelectorAll(".vl-info, .vl-trial > .vl-wrap, #kontakt > .vl-wrap, #portal > .vl-wrap");
@@ -102,6 +109,11 @@ export function LandingNav({ isAuthenticated }: SessionProps) {
         </nav>
       </div>
       <div ref={progress} className="vl-progress" aria-hidden />
+      {showTrial && !open && (
+        <div className="vl-trial-dock">
+          <TrialLink isAuthenticated={isAuthenticated} />
+        </div>
+      )}
     </header>
   );
 }

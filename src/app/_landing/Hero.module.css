@@ -273,7 +273,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 720px) {
   /* Cover the top of the next section only during the large entrance. Keep the
      layout stable so shrinking the illustration never moves the scroll target. */
   .stage[data-intro="full"] .drawing::before {
@@ -334,8 +334,34 @@
   .stage[data-intro="full"] .pitch .actions,
   .stage[data-intro="full"] .pitch small { animation-delay: 5.12s; }
   .stage[data-intro="full"] .pitch .follow { animation-delay: 5.26s; }
-  .stage[data-intro="brief"] .drawing { animation: reveal .9s ease-out; }
   .stage[data-intro="brief"] .pitch { animation: reveal .6s .2s ease-out backwards; }
+}
+
+@keyframes mobileArrival {
+  from { transform: translateX(var(--start)) scale(1.4); }
+  68% { transform: scale(1.18); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 719px) {
+  .tankLeft { --start: -100%; }
+  .tankRight { --start: 100%; }
+  .stage[data-intro="full"] :is(.tankLeft, .tankRight) {
+    transform-origin: 50% 55%;
+    animation: mobileArrival 1.85s cubic-bezier(.2, .66, .23, 1) backwards;
+  }
+
+  .stage[data-intro="full"] :is(.strings, .qr) {
+    animation: reveal .38s 1.84s ease-out backwards;
+  }
+
+  .stage[data-intro="full"] .qr::after {
+    animation: scan 1.1s 2.25s ease-in-out backwards;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-intro="brief"] .drawing { animation: reveal .9s ease-out; }
 
   .qr { transition: transform .2s; }
 
@@ -362,20 +388,44 @@
   .actions { gap: 12px; }
 }
 
-@media (max-width: 700px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 0; --center: 0%; }
-  .pitch { grid-row: 2; width: min(100%, 494px); margin-inline: auto; }
-  .pitch .follow { margin-top: 15px; }
+@media (max-width: 719px) {
+  .stage { border-bottom: 1px solid var(--line); }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 23px; }
+  .replay {
+    top: 6px;
+    right: 9px;
+    width: 36px;
+    height: 36px;
+    justify-content: center;
+    background: transparent;
+  }
+  .pitch {
+    grid-row: 2;
+    padding-block: 0 34px;
+    text-align: center;
+  }
+  .pitch h1 { margin-inline: auto; max-width: none; }
+  .pitch p { margin: 11px auto 18px; max-width: 34ch; font-size: 15px; }
+  .pitch small { margin-top: 8px; font-size: 13px; }
   .art {
     grid-row: 1;
-    width: min(100%, 494px);
-    margin-inline: auto;
     min-height: 0;
+    padding-top: 20px;
+  }
+  .drawing {
+    width: clamp(184px, min(72vw, 31dvh), 291px);
+    justify-self: center;
+    container-type: inline-size;
+  }
+  .drawing::after {
+    content: "";
+    position: absolute;
+    inset: auto -12% 0;
     border-bottom: 1px solid var(--line);
   }
-  .drawing { width: min(66vw, 410px); justify-self: center; }
-  .qr { font-size: clamp(6px, 1.86vw, 11px); }
-  .result { margin-bottom: 2.4%; }
+  .qr { width: 19%; min-width: 42px; font-size: clamp(7px, 3.25cqw, 10px); letter-spacing: 0; }
+  .left { left: -.6%; }
+  .right { right: 4.5%; }
 }
 
 @container (max-width: 416px) {
@@ -384,3 +434,43 @@
   .title h3 { font-size: 17px; }
   .title small, .other { font-size: 12px; }
 }
+
+/* This native dialog is mounted only for a scan started on a phone. */
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 91dvh;
+  margin: 0;
+  border-radius: 22px 22px 0 0;
+  overscroll-behavior: contain;
+  color: var(--k);
+  background: var(--p);
+}
+.sheet::backdrop { background: rgb(0 0 0 / 30%); }
+.sheet .record {
+  border: 0;
+  padding: 10px 5% max(24px, env(safe-area-inset-bottom));
+  font-size: 14px;
+}
+.sheet .record::before {
+  content: "";
+  display: block;
+  width: 38px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  margin: 0 auto 10px;
+}
+.sheet .close { width: 40px; height: 40px; }
+.sheet .actions { gap: 0; }
+.sheet .actions :global(.vl-link) {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 6px;
+  background: var(--a);
+  color: var(--p);
+  font-size: 15px;
+}
+.sheet .other { width: 100%; min-height: 42px; font-size: 14px; text-decoration: none; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { QR } from "./Pair";
 import { Tabs } from "./Shared";
@@ -10,24 +10,28 @@ import styles from "./Comparison.module.css";
 const comparisons = [
   {
     name: "Prijem aparata",
+    summary: ["Prepisujete broj aparata.", "Očitate QR oznaku."],
     manual: "Tražite tvornički broj na kućištu i prepisujete ga u bilježnicu.",
     automated: "Očitajte QR oznaku. Otvaraju se podaci o aparatu i povijest servisa.",
     Story: Intake,
   },
   {
     name: "Dokumenti",
+    summary: ["Iste podatke unosite tri puta.", "Iz jednog naloga dobijete tri dokumenta."],
     manual: "Broj naloga i podatke kupca prepisujete na svaki dokument.",
     automated: "Podatke unesete jednom. Iz istog naloga nastaju primka, upisnik i otpremnica.",
     Story: Documents,
   },
   {
     name: "Skladište",
+    summary: ["Ručno brojite dijelove.", "Zalihe se ažuriraju pri ugradnji."],
     manual: "Na kraju smjene brojite preostale brtve i usklađujete stanje u bilježnici.",
     automated: "Kad na nalog dodate tri brtve, stanje na skladištu smanjuje se s 12 na 9.",
     Story: Inventory,
   },
   {
     name: "Rokovi",
+    summary: ["Rokove tražite u kalendaru.", "Na jednom popisu vidite što dospijeva."],
     manual: "Listate kalendar i svakom kupcu zasebno pišete kada je vrijeme za servis.",
     automated: "U mjesečnom planu vidite rokove i zaostatke. Kupcima možete skupno poslati podsjetnik.",
     Story: Deadlines,
@@ -61,7 +65,7 @@ export default function Comparison() {
   }
 
   return (
-    <section id="znacajke" className="vl-section vl-muted vl-compare">
+    <section id="znacajke" className={`vl-section vl-muted vl-compare ${styles.comparison}`}>
       <div className="vl-wrap">
         <div className="vl-eyebrow">Prije i poslije</div>
         <div className={styles.heading}>
@@ -71,6 +75,22 @@ export default function Comparison() {
             Ponovi prikaz
           </button>
         </div>
+        <table className={styles.summary} aria-label="Usporedba rada ručno i uz VatroLog">
+          <thead>
+            <tr>
+              <th scope="col">Ručno</th>
+              <th scope="col">Uz Vatro<span>Log</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {comparisons.map(({ name, summary: [before, after] }) => (
+              <tr key={name}>
+                <td>{before}</td>
+                <td><ArrowRight size={16} aria-hidden />{after}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <Tabs names={names} value={mode} set={play} label="Usporedba načina rada" />
         <div
           ref={columns}

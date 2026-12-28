@@ -5,7 +5,7 @@ import { QR } from "./Pair";
 import { Logo } from "./Shared";
 import styles from "./Portal.module.css";
 
-const findings = ["Bez nedostataka", "Oštećena plomba"] as const;
+export const findings = ["Bez nedostataka", "Oštećena plomba"] as const;
 export type Finding = (typeof findings)[number];
 
 type PhoneProps = {
