@@ -286,6 +286,7 @@ async function checkDesktop(portal, comparison, button, noOverflow, reducedMotio
   assert.ok(await list.isHidden());
   assert.ok(await button("Skeniraj QR oznaku", phone).isVisible());
   assert.match(await phone.innerText(), /066825/);
+  const scene = comparison.locator("[data-entering]");
   if (reducedMotion !== "reduce") {
     const panel = comparison.locator('[data-pinned="true"]');
     await panel.waitFor();
@@ -295,20 +296,48 @@ async function checkDesktop(portal, comparison, button, noOverflow, reducedMotio
     const headerHeight = (await page.locator("header").boundingBox()).height;
     const top = section.y + await page.evaluate(() => scrollY) - headerHeight;
     const steps = ["Prijem aparata", "Dokumenti", "Skladište", "Rokovi"];
+    let headingY;
     for (const i of [0, 1, 2, 3, 2, 0]) {
       await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), top + stride * i);
       await comparison.getByRole("button", { name: steps[i], exact: true, pressed: true }).waitFor();
       assert.ok(Math.abs((await panel.boundingBox()).y - headerHeight) < 2);
+      const y = (await comparison.getByRole("heading", { name: "Ručno" }).boundingBox()).y;
+      headingY ??= y;
+      assert.ok(Math.abs(y - headingY) < 2, "Comparison headings moved between steps");
     }
   }
   for (const name of ["Prijem aparata", "Dokumenti", "Skladište", "Rokovi"]) {
     const tab = button(name, comparison);
     await tab.click();
     assert.equal(await tab.getAttribute("aria-pressed"), "true");
-    assert.equal(await comparison.locator("svg[data-automated]").count(), 2);
+    assert.equal(await scene.locator("[data-automated]").count(), 2);
+    assert.equal(await comparison.locator('[aria-live] > [aria-hidden="false"]').count(), 1);
+    if (reducedMotion === "reduce") {
+      assert.equal(await comparison.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+    } else {
+      // Seek the active drawing independently of the outgoing slide and scroll speed.
+      const crossed = await scene.evaluate(el => {
+        const svg = el.querySelector("svg");
+        const transfers = svg.getAnimations({ subtree: true }).filter(a => a.effect.target.parentNode === svg);
+        return transfers.some(a => {
+          a.pause();
+          const { delay, duration } = a.effect.getTiming();
+          a.currentTime = delay + duration / 2;
+          const { x, width } = a.effect.target.getBBox();
+          const center = new DOMPoint(x + width / 2, 0).matrixTransform(a.effect.target.getCTM());
+          return Math.abs(center.x - svg.clientWidth / 2) < 2;
+        });
+      });
+      assert.ok(crossed, `Missing transfer between illustrations: ${name}`);
+    }
     await noOverflow();
   }
-  if (reducedMotion !== "reduce") await button("Ponovi prikaz").click();
+  if (reducedMotion !== "reduce") {
+    const last = await scene.elementHandle();
+    await button("Ponovi prikaz").click();
+    assert.ok(await last.evaluate(el => !el.isConnected));
+    assert.equal(await button("Rokovi", comparison).getAttribute("aria-pressed"), "true");
+  }
 }
 
 try {

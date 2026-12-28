@@ -142,9 +142,6 @@ html:has(.vl-landing) {
 :is(.vl-info, .vl-trial) summary::after { content: "+"; font-size: 21px; line-height: 1; }
 :is(.vl-info, .vl-trial) details[open] summary::after { content: "−"; }
 .vl-info details p { font-size: 15px; margin: 0 24px 18px 0; max-width: 65ch; }
-.vl-compare .vl-columns { align-items: start; }
-.vl-compare .vl-columns div + div { padding-left: 9%; border-left: 1px solid var(--line); }
-.vl-compare .vl-columns div + div h3 { color: var(--a); }
 .vl-trial { background: var(--k); color: var(--p); }
 .vl-trial p { color: #e0e0e1; }
 .vl-trial .vl-actions { margin-top: 26px; }
@@ -184,9 +181,6 @@ html:has(.vl-landing) {
   .vl-info h2 { margin-top: 0; }
   .vl-tabs { margin: 18px 0 24px; }
   .vl-tabs button { text-align: center; font-size: clamp(12px, 3.3vw, 15px); }
-  .vl-compare .vl-tabs { display: grid; grid-template-columns: 1fr 1fr; }
-  .vl-compare .vl-tabs button { text-align: left; font-size: 14px; }
-  .vl-compare .vl-columns div + div { border: 0; padding: 0; }
   .vl-bar { gap: 12px; }
 }
 
