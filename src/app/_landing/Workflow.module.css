@@ -1,0 +1,357 @@
+.section {
+  background: var(--base);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: clamp(22px, 5vw, 60px);
+}
+
+.layout :global(.vl-link) {
+  color: var(--a);
+}
+
+.layout small {
+  display: block;
+  margin-top: 18px;
+  color: var(--g);
+  font-size: 14px;
+}
+
+/* Keep the next action in place even when successive instructions wrap differently. */
+.descriptions {
+  display: grid;
+}
+
+.descriptions > div {
+  grid-area: 1 / 1;
+}
+
+.descriptions [aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.descriptions p {
+  max-width: 49ch;
+  margin: 14px 0 20px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.frame {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--p);
+}
+
+.framebar {
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 11px 15px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--p) 65%, var(--base));
+  font-size: 14px;
+}
+
+.framebar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.framebar :global(.vl-link),
+.toolbar :global(.vl-link) {
+  min-height: 28px;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.preview {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  text-align: left;
+}
+
+.frame button.preview {
+  cursor: zoom-in;
+}
+
+.frame .preview:focus-visible,
+.dialog .viewer:focus-visible {
+  outline-offset: -3px;
+}
+
+.document {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: top center;
+}
+
+.service {
+  padding: clamp(14px, 2.4vw, 25px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--p);
+  font-size: 14px;
+  text-align: left;
+}
+
+.service :global(.vl-logo) {
+  font-size: 20px;
+}
+
+.service label {
+  display: block;
+  margin: 20px 0;
+}
+
+.service h3 {
+  margin-bottom: 13px;
+}
+
+.service select {
+  display: block;
+  width: 100%;
+  min-height: 24px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--p);
+  font-size: 16px;
+}
+
+.staff {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.staff > div {
+  display: flex;
+  gap: 4px;
+}
+
+.staff button {
+  min-height: 24px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.staff button:hover,
+.close:hover {
+  color: var(--a);
+}
+
+.staff button[aria-pressed="true"] {
+  color: var(--a);
+  border-color: var(--a);
+  background: var(--rose);
+}
+
+/* The inline form scales with the same 8:5 window as the document previews. */
+.frame .service {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3.5cqw 4.3cqw;
+  border: 0;
+  font-size: 2.48cqw;
+  line-height: 1.3;
+}
+
+.frame .service :global(.vl-logo) {
+  font-size: 3.6cqw;
+}
+
+.frame .service h3 {
+  margin: 0;
+  font-size: 3.3cqw;
+}
+
+.frame .service label {
+  margin: 0;
+}
+
+.frame .service select {
+  margin-top: 0.5cqw;
+  padding: 1cqw;
+  font-size: 2.62cqw;
+}
+
+.frame .service :global(.vl-rows) > div {
+  padding-block: 1.1cqw;
+}
+
+.frame .staff {
+  flex-wrap: nowrap;
+  padding-top: 1.2cqw;
+}
+
+.frame .staff button {
+  padding: 1cqw 2cqw;
+}
+
+.dialog {
+  width: min(98%, 1130px);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--base);
+  color: var(--k);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog.edit {
+  width: min(96%, 550px);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--k) 62%, transparent);
+}
+
+.toolbar {
+  flex: none;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--p);
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 12px;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--base);
+}
+
+.viewer {
+  min-height: 0;
+  max-height: calc(94dvh - 94px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+}
+
+.sheet {
+  margin: auto;
+  max-width: 780px;
+}
+
+.landscape {
+  max-width: 1120px;
+}
+
+.sheet.zoom {
+  width: 920px;
+  max-width: none;
+}
+
+.landscape.zoom {
+  width: 1450px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: enter 0.22s ease-out backwards;
+  }
+
+  .preview .document {
+    transition: transform 0.28s;
+  }
+
+  .preview:hover .document {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(5px);
+  }
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.24fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 740px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 21px;
+  }
+
+  .descriptions p {
+    margin: 9px 0 12px;
+  }
+
+  .layout small {
+    margin-top: 10px;
+  }
+
+  .toolbar {
+    gap: 6px;
+    padding: 10px;
+    font-size: 13px;
+  }
+}
+
+@container (max-width: 480px) {
+  .framebar {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+
+  .frame .service {
+    padding-block: 2.7cqw;
+    font-size: 3cqw;
+  }
+
+  .frame .service h3 {
+    font-size: 3.8cqw;
+  }
+
+  .frame .service select {
+    font-size: 3.2cqw;
+  }
+
+  .frame .service :global(.vl-rows) > div {
+    padding-block: 0.65cqw;
+  }
+}

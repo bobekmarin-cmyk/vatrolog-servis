@@ -6,7 +6,7 @@
  *
  * Output: public/landing/mockups/<slug>.png
  *
- * Da se mockup promijeni: uredi pripadni JSX u src/app/_landing/Hero.tsx
+ * Da se mockup promijeni: uredi pripadni JSX u src/app/_landing/HeroMock.tsx
  * ili src/app/_landing/Screenshots.tsx i ponovo pokreni ovu skriptu.
  */
 

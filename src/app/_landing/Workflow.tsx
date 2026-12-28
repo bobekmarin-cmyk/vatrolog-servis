@@ -1,82 +1,224 @@
-const steps = [
-  {
-    n: "01",
-    title: "Primka",
-    description:
-      "Odaberi kupca, aparat jednom uneseš u bazu i više ne moraš tražiti serijski broj i godinu proizvodnje na samom aparatu. Skeniraj QR s aparata — servisni nalog se automatski popunjava. Primku generiraš i ispisuješ kupcu.",
-  },
-  {
-    n: "02",
-    title: "Servis",
-    description:
-      "Na servisnom nalogu upišeš broj servisne naljepnice, odabereš vrstu pregleda i iskorištene rezervne dijelove. Vodiš stvarno stanje skladišta dijelova i naljepnica.",
-  },
-  {
-    n: "03",
-    title: "Upisnik",
-    description:
-      "Prema odrađenom servisu automatski se generira upisnik sa svim potrebnim podacima. Šalješ ga kupcu e-poštom ili ispisuješ — izravno iz programa.",
-  },
-  {
-    n: "04",
-    title: "Otpremnica",
-    description:
-      "Ne trebaš više ručno pisati otpremnice — u jednom kliku ih automatski generiraš iz podataka naloga.",
-  },
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, FileText, Maximize, Wrench, X } from "lucide-react";
+import { hotel, items, order, steps } from "./data";
+import DocumentPage from "./DocumentPage";
+import { Logo, Rows, Tabs } from "./Shared";
+import styles from "./Workflow.module.css";
+
+const guidance = [
+  [
+    "Očitajte oznaku na prijemu.",
+    "Na jedan nalog zaprimite sve aparate kupca. Za već označene aparate dovoljno je očitati QR kod i ispisati primku.",
+  ],
+  [
+    "Evidentirajte pregled.",
+    "Odaberite aparat i servisera. Vrsta pregleda, broj naljepnice i ugrađeni dijelovi ostaju vezani uz taj aparat.",
+  ],
+  [
+    "Provjerite sljedeće rokove.",
+    "Upisnik prikazuje lokacije, naljepnice i rokove za svih osam aparata. Plavi redovi označavaju obavljen unutarnji pregled.",
+  ],
+  [
+    "Predajte aparate kupcu.",
+    "Usluge, dijelovi i naljepnice s istog naloga zbrojeni su po stavkama. Otpremnicu možete ispisati ili poslati kupcu.",
+  ],
 ];
 
-export default function Workflow() {
-  return (
-    <section id="kako-radi" className="relative py-20 scroll-mt-24">
-      <div className="mx-auto max-w-7xl px-4">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-red-700">
-            Kako radi
-          </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Od primitka aparata do predaje kupcu u četiri koraka
-          </h2>
-          <p className="mt-4 text-base text-slate-600">
-            Tijek posla iz stvarne radionice — logičan redoslijed, bez preklapanja ekrana i
-            dvostrukog unosa.
-          </p>
-        </div>
+const iconProps = { size: 17, strokeWidth: 1.7, "aria-hidden": true } as const;
 
-        <ol className="relative mt-14 grid gap-6 md:grid-cols-4">
-          <div
-            aria-hidden
-            className="absolute left-0 right-0 top-7 hidden h-0.5 bg-gradient-to-r from-transparent via-red-300 to-transparent md:block"
-          />
-          {steps.map((s, i) => (
-            <li
-              key={s.n}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-red-300 hover:shadow-lg hover:shadow-red-500/10"
-            >
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-red-500/0 via-red-500/70 to-red-500/0 opacity-0 transition group-hover:opacity-100"
-              />
-              <div className="flex items-center gap-3">
-                <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-950 to-slate-800 text-sm font-extrabold text-white shadow-lg shadow-slate-900/20 ring-2 ring-red-500/70">
-                  <span className="bg-gradient-to-br from-white via-red-200 to-red-400 bg-clip-text text-transparent">
-                    {s.n}
-                  </span>
-                </span>
-                <h3 className="text-lg font-semibold text-slate-900">{s.title}</h3>
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-slate-600">{s.description}</p>
-              {i < steps.length - 1 && (
-                <span
-                  aria-hidden
-                  className="absolute -right-3 top-12 hidden text-red-400 md:block"
-                >
-                  →
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
+type WorkflowProps = {
+  idx: number;
+  pick: (n: number) => void;
+  step: number;
+  setStep: (n: number) => void;
+  portal: () => void;
+  kind: number | null;
+  setKind: (n: number | null) => void;
+};
+
+function ServiceForm({ idx, pick, technician, assign }: {
+  idx: number;
+  pick: (n: number) => void;
+  technician: string;
+  assign: (name: string) => void;
+}) {
+  const item = items[idx];
+
+  return (
+    <div className={styles.service}>
+      <div className={styles.row}>
+        <Logo />
+        <b>Servisni nalog {order}</b>
       </div>
+      <label>
+        Odaberi aparat
+        <select value={idx} onChange={(event) => pick(Number(event.target.value))}>
+          {items.map((entry, i) => (
+            <option key={entry.code} value={i}>
+              {entry.code} · {entry.type} · {entry.place}
+            </option>
+          ))}
+        </select>
+      </label>
+      <h3>{item.name}</h3>
+      <Rows list={[
+        ["Tvornički broj", `${item.sn} / ${item.year}.`],
+        ["Vrsta pregleda", item.internal ? "Periodični i unutarnji" : "Periodični"],
+        ["Broj naljepnice", item.label],
+        ["Ugrađeni dio", item.part],
+      ]} />
+      <div className={`${styles.row} ${styles.staff}`}>
+        Serviser
+        <div role="group" aria-label="Serviser">
+          {["Ivan", "Luka", "Marko"].map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={technician === name}
+              onClick={() => assign(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WorkflowDialog({ kind, close, children }: {
+  kind: number;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [zoom, setZoom] = useState(false);
+  const editing = kind === 1;
+
+  useEffect(() => {
+    const dialog = ref.current!;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className={`${styles.dialog} ${editing ? styles.edit : ""}`}
+      aria-label={steps[kind]}
+      onClose={(event) => {
+        // Ignore a queued close if React already reopened the dialog in Strict Mode.
+        if (!event.currentTarget.open) close();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
+      <div className={`${styles.row} ${styles.toolbar}`}>
+        <b>{steps[kind]} · {order}</b>
+        <div className={styles.actions}>
+          {!editing && (
+            <button type="button" className="vl-link" onClick={() => setZoom(!zoom)}>
+              <Maximize {...iconProps} />
+              {zoom ? "Prilagodi širini" : "Uvećaj"}
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Zatvori prikaz"
+            onClick={() => ref.current?.close()}
+          >
+            <X {...iconProps} />
+          </button>
+        </div>
+      </div>
+      <div className={styles.viewer} key={String(zoom)} tabIndex={editing ? undefined : 0}>
+        {editing ? children : (
+          <div className={`${styles.sheet} ${kind === 2 ? styles.landscape : ""} ${zoom ? styles.zoom : ""}`}>
+            {children}
+          </div>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+export default function Workflow({ idx, pick, step, setStep, portal, kind, setKind }: WorkflowProps) {
+  const [staff, setStaff] = useState(() => items.map(() => "Marko"));
+  const crew = [...new Set(staff)].join(", ");
+  const last = step === steps.length - 1;
+  const service = (
+    <ServiceForm
+      idx={idx}
+      pick={pick}
+      technician={staff[idx]}
+      assign={(name) => setStaff((prev) => prev.map((person, i) => i === idx ? name : person))}
+    />
+  );
+
+  return (
+    <section className={`vl-section ${styles.section}`} id="kako-radi">
+      <div className="vl-wrap">
+        <div className="vl-eyebrow">U radionici</div>
+        <h2>Osam aparata. Jedan servisni nalog.</h2>
+        <Tabs names={steps} value={step} set={setStep} label="Tijek servisa" numbered />
+        <div className={styles.layout}>
+          <div>
+            <div className={styles.descriptions} aria-live="polite" aria-atomic="true">
+              {guidance.map(([title, description], i) => (
+                <div key={title} aria-hidden={i !== step} className={i === step ? styles.enter : undefined}>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="vl-link" onClick={last ? portal : () => setStep(step + 1)}>
+              {last ? "Što vidi kupac?" : `Dalje: ${steps[step + 1]}`} <ArrowRight {...iconProps} />
+            </button>
+            <small>{hotel} · Nalog {order}</small>
+          </div>
+          <div className={styles.frame}>
+            <div key={step} className={styles.enter}>
+              {step === 1 ? (
+                <div className={styles.preview}>{service}</div>
+              ) : (
+                <button
+                  className={styles.preview}
+                  type="button"
+                  aria-label={`Otvori cijeli dokument: ${steps[step]}`}
+                  aria-haspopup="dialog"
+                  onClick={() => setKind(step)}
+                >
+                  <DocumentPage kind={step} idx={idx} who={crew} crop />
+                </button>
+              )}
+            </div>
+            <div className={`${styles.row} ${styles.framebar}`}>
+              <span>
+                {step === 1 ? <Wrench {...iconProps} /> : <FileText {...iconProps} />}
+                {steps[step]}
+              </span>
+              <button type="button" className="vl-link" aria-haspopup="dialog" onClick={() => setKind(step)}>
+                <Maximize {...iconProps} />
+                {step === 1 ? "Povećaj obrazac" : "Otvori dokument"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {kind !== null && (
+        <WorkflowDialog key={kind} kind={kind} close={() => setKind(null)}>
+          {kind === 1 ? service : <DocumentPage kind={kind} idx={idx} who={crew} />}
+        </WorkflowDialog>
+      )}
     </section>
   );
 }

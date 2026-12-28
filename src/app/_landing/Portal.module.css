@@ -1,0 +1,244 @@
+.section:global(.vl-section) {
+  padding-block: clamp(52px, 8vw, 98px);
+  background: var(--p);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.24fr);
+  align-items: center;
+  gap: 7%;
+}
+
+.intro h2 {
+  max-width: 21ch;
+}
+
+.intro p {
+  max-width: 49ch;
+  margin: 14px 0 20px;
+  text-wrap: pretty;
+}
+
+.panel {
+  --inset: clamp(14px, 2.4vw, 28px);
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 0 var(--inset) var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--p);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.top {
+  margin-inline: calc(-1 * var(--inset));
+  margin-bottom: 20px;
+  padding: 14px var(--inset);
+  border-bottom: 1px solid var(--line);
+  background: var(--base);
+  color: var(--g);
+}
+
+.panel .top :global(.vl-logo) {
+  color: var(--k);
+  font-size: 20px;
+}
+
+.panel small {
+  display: block;
+  margin-top: 3px;
+  color: var(--g);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.panel :global(.vl-tabs) {
+  margin: 10px 0 16px;
+}
+
+.panel :global(.vl-tabs) > button {
+  padding-inline: 1px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.body {
+  min-height: 268px;
+}
+
+.panel .body h3 {
+  margin-bottom: 11px;
+  font-size: 18px;
+}
+
+.body select {
+  max-width: 100%;
+  margin-bottom: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--p);
+  color: inherit;
+  cursor: pointer;
+}
+
+.panel .body :global(.vl-link) {
+  margin-top: 7px;
+  color: var(--a);
+  font-size: inherit;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 0 18px;
+}
+
+.summary button {
+  font-size: 13px;
+  text-align: left;
+}
+
+.summary button + button {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.summary b {
+  display: block;
+  font-size: 24px;
+  line-height: 1.4;
+}
+
+.body .file {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 5px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.file > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.file > svg {
+  flex-shrink: 0;
+}
+
+.body .file:hover,
+.body .file[aria-current="true"] {
+  background: var(--base);
+}
+
+.body .back {
+  margin-bottom: 15px;
+  color: var(--g);
+}
+
+.body button:hover {
+  color: var(--a);
+}
+
+.list {
+  max-height: 264px;
+  overflow: auto;
+  margin-top: 12px;
+}
+
+.list .file:focus-visible {
+  outline-offset: -2px;
+}
+
+.track {
+  height: 4px;
+  margin: 12px 0 16px;
+  background: var(--line);
+}
+
+.track > div {
+  height: 100%;
+  background: var(--a);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .body {
+    animation: enter 0.22s ease-out backwards;
+  }
+
+  .track > div {
+    transition: width 0.3s;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(5px);
+  }
+}
+
+@media (max-width: 900px) {
+  .layout {
+    gap: 4%;
+  }
+}
+
+@media (max-width: 740px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 29px;
+  }
+
+  .intro h2 {
+    max-width: none;
+  }
+
+  .body {
+    min-height: 232px;
+  }
+
+  .body select {
+    font-size: 16px;
+  }
+}
+
+@container (max-width: 370px) {
+  .panel :global(.vl-tabs) > button {
+    font-size: clamp(11px, 4cqw, 13px);
+  }
+
+  .panel small,
+  .summary button {
+    font-size: 12px;
+  }
+
+  .summary {
+    gap: 6px;
+  }
+
+  .summary button + button {
+    padding-left: 7px;
+  }
+
+  .body .file {
+    gap: 7px;
+    padding-inline: 2px;
+  }
+}

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import BrowserFrame from "@/app/_landing/BrowserFrame";
-import { HeroMock } from "@/app/_landing/Hero";
+import { HeroMock } from "@/app/_landing/HeroMock";
 import {
   WorkOrderMock,
   ServiceMock,

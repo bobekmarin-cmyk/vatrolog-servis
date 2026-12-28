@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
-import LandingNav from "./_landing/LandingNav";
-import Hero from "./_landing/Hero";
-import Problem from "./_landing/Problem";
-import Benefits from "./_landing/Benefits";
-import Features from "./_landing/Features";
-import Workflow from "./_landing/Workflow";
-import Screenshots from "./_landing/Screenshots";
-import Pricing from "./_landing/Pricing";
-import Faq from "./_landing/Faq";
-import Contact from "./_landing/Contact";
-import Footer from "./_landing/Footer";
+import { LandingNav, Demo, Comparison } from "./_landing/Landing";
+import { Features, Pricing, Faq, Contact, Footer } from "./_landing/Information";
+import "@fontsource-variable/manrope";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "./_landing/landing.css";
 
 export const dynamic = "force-dynamic";
 
@@ -36,20 +31,17 @@ export default async function RootPage() {
   const isAuthenticated = Boolean(session);
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <main id="top" className="flex flex-col">
-        <LandingNav isAuthenticated={isAuthenticated} />
-        <Hero />
-        <Problem />
-        <Benefits />
+    <div className="vl-landing" id="top">
+      <LandingNav isAuthenticated={isAuthenticated} />
+      <main>
+        <Demo isAuthenticated={isAuthenticated} />
+        <Comparison />
         <Features />
-        <Workflow />
-        <Screenshots />
-        <Pricing />
+        <Pricing isAuthenticated={isAuthenticated} />
         <Faq />
         <Contact />
-        <Footer />
       </main>
+      <Footer />
     </div>
   );
 }

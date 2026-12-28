@@ -1,5 +1,4 @@
-import MockupImage from "./MockupImage";
-
+// Static fixtures for the development-only /capture route.
 type InspectionMark = "PP" | "UP";
 
 const serviceItems = [
@@ -54,75 +53,6 @@ const serviceItems = [
     inspections: ["PP"] as InspectionMark[],
   },
 ] as const;
-
-export default function Screenshots() {
-  return (
-    <section className="relative overflow-hidden bg-slate-950 py-20 text-white">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-70"
-        style={{
-          backgroundImage:
-            "radial-gradient(60rem 30rem at 20% 0%, rgba(220,38,38,0.24), transparent 60%), radial-gradient(50rem 28rem at 90% 100%, rgba(79,70,229,0.18), transparent 60%)",
-        }}
-      />
-      <div className="mx-auto max-w-[90rem] px-4">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-wider text-red-300">
-            Unutar alata
-          </span>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Četiri ekrana koja servis koristi svaki dan
-          </h2>
-          <p className="mt-4 text-base text-slate-300">
-            Servisni nalog, obrada aparata, otpremnica i upisnik povezani su u isti tijek
-            rada — bez ponovnog prepisivanja podataka.
-          </p>
-        </div>
-
-        <div className="mt-14 grid gap-8 lg:grid-cols-2">
-          <MockupImage
-            src="/landing/mockups/work-order.png"
-            alt="Servisni nalog – 5 aparata, napredak i dokumenti"
-            width={2200}
-            height={956}
-            sizes="(min-width: 1024px) 90vw, 100vw"
-            caption="Servisni nalog — 5 aparata, napredak i dokumenti"
-            className="lg:col-span-2"
-          />
-
-          <MockupImage
-            src="/landing/mockups/service.png"
-            alt="Servisiraj aparat – naljepnica, serviser, dijelovi i dodatne usluge"
-            width={2200}
-            height={940}
-            sizes="(min-width: 1024px) 90vw, 100vw"
-            caption="Servisiraj aparat — naljepnica, serviser, dijelovi i dodatne usluge"
-            className="lg:col-span-2"
-          />
-
-          <MockupImage
-            src="/landing/mockups/delivery.png"
-            alt="Otpremnica – automatski dokument za predaju aparata kupcu"
-            width={1640}
-            height={2008}
-            sizes="(min-width: 1024px) 45vw, 100vw"
-            caption="Otpremnica — automatski dokument za predaju aparata kupcu"
-          />
-
-          <MockupImage
-            src="/landing/mockups/register.png"
-            alt="Upisnik – podaci o kupcu, serviseru i svim servisiranim aparatima"
-            width={1640}
-            height={2008}
-            sizes="(min-width: 1024px) 45vw, 100vw"
-            caption="Upisnik — podaci o kupcu, serviseru i svim servisiranim aparatima"
-          />
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export function WorkOrderMock() {
   return (
