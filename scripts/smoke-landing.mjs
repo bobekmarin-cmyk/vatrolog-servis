@@ -169,6 +169,12 @@ async function checkLanding(width, reducedMotion) {
   const windows = [];
   for (const step of ["Primka", "Servis", "Upisnik", "Otpremnica"]) {
     await button(step, workshop).click();
+    // A click during the clipping animation can make the browser scroll a
+    // partially hidden field into view, advancing the scroll-driven workshop.
+    await workshop.locator("[data-visible]").evaluate((frame) =>
+      Promise.all(frame.getAnimations({ subtree: true }).map((animation) => animation.finished))
+    );
+    assert.equal(await button(step, workshop).getAttribute("aria-pressed"), "true");
     await noOverflow();
     heights.push((await workshop.boundingBox()).height);
     const heading = workshop.locator('svg[role="img"]').filter({ hasText: "Moj Servis d.o.o." });
