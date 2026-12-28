@@ -67,6 +67,16 @@ export default function Comparison() {
   const modeRef = useRef(0);
   const changing = previous !== mode;
 
+  function show(index: number) {
+    modeRef.current = index;
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+    setFrame(current => ({
+      mode: index,
+      previous: motion ? current.mode : index,
+      playback: current.playback + 1,
+    }));
+  }
+
   useEffect(() => {
     const panel = stage.current;
     if (!panel) return;
@@ -117,16 +127,6 @@ export default function Comparison() {
     window.addEventListener("scroll", sync, { passive: true });
     return () => window.removeEventListener("scroll", sync);
   }, [stride]);
-
-  function show(index: number) {
-    modeRef.current = index;
-    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-    setFrame(current => ({
-      mode: index,
-      previous: motion ? current.mode : index,
-      playback: current.playback + 1,
-    }));
-  }
 
   function play(index: number) {
     if (stride && index !== mode) {
