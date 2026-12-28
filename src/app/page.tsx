@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
-import { LandingNav, Demo, Comparison } from "./_landing/Landing";
+import { LandingNav, Demo } from "./_landing/Landing";
+import Comparison from "./_landing/Comparison";
 import { Features, Pricing, Faq, Contact, Footer } from "./_landing/Information";
 import "@fontsource-variable/manrope";
 import "@fontsource/ibm-plex-sans/400.css";

@@ -34,7 +34,7 @@ function Details({ data }: { data: string[][] }) {
 
 export function Features() {
   return (
-    <section id="znacajke" className="vl-section">
+    <section className="vl-section">
       <div className="vl-wrap vl-columns vl-info">
         <div>
           <h2>Od kupca do zadnje naljepnice.</h2>

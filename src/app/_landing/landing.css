@@ -1,3 +1,8 @@
+html:has(.vl-landing) {
+  --vl-header-height: 72px;
+  scroll-padding-top: var(--vl-header-height);
+}
+
 .vl-landing {
   --p: #fff;
   --k: #1d1d1f;
@@ -48,7 +53,25 @@
 .vl-eyebrow::before { content: ""; width: 30px; height: 2px; background: currentColor; }
 .vl-bar, .vl-actions, .vl-bar nav { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
 .vl-bar { justify-content: space-between; padding-block: 18px; }
-.vl-header { border-bottom: 1px solid var(--line); }
+.vl-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--line);
+  background: var(--p);
+}
+.vl-header .vl-bar { height: calc(var(--vl-header-height) - 1px); padding-block: 0; flex-wrap: nowrap; }
+.vl-progress {
+  position: absolute;
+  bottom: -1px;
+  width: 100%;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: var(--a);
+  pointer-events: none;
+}
+.vl-header nav a[aria-current] { color: var(--a); }
 .vl-header .vl-actions { order: 2; }
 .vl-bar nav { gap: 12px clamp(16px, 2vw, 30px); }
 .vl-header nav, .vl-login { font-size: 15px; font-weight: 600; }
@@ -86,7 +109,6 @@
   font-weight: 600;
   color: var(--g);
 }
-.vl-tabs span { margin-right: 10px; font-size: .8em; font-weight: 400; }
 .vl-tabs button:hover, .vl-tabs button[aria-pressed="true"] { color: var(--a); }
 .vl-tabs button[aria-pressed="true"]::after {
   content: "";
@@ -135,9 +157,20 @@
 .vl-landing address small { color: var(--g); }
 .vl-landing footer { padding-block: 30px; color: var(--g); font-size: 14px; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
+  html:has(.vl-landing) { --vl-header-height: 64px; }
   .vl-header nav { display: none; }
-  .vl-header nav[data-open="true"] { display: grid; order: 3; width: 100%; gap: 0; }
+  .vl-header nav[data-open="true"] {
+    display: grid;
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - var(--vl-header-height));
+    overflow: auto;
+    padding: 8px 5% 16px;
+    border-bottom: 1px solid var(--line);
+    gap: 0;
+    background: var(--p);
+  }
   .vl-header nav a { padding-block: 10px; }
   .vl-mobile { display: inline-flex; align-items: center; min-height: 42px; }
   .vl-header .vl-actions { gap: 12px; }
@@ -149,7 +182,6 @@
   .vl-columns { grid-template-columns: 1fr; }
   .vl-info h2 { margin-top: 0; }
   .vl-tabs { margin: 18px 0 24px; }
-  .vl-tabs span { display: none; }
   .vl-tabs button { text-align: center; font-size: clamp(12px, 3.3vw, 15px); }
   .vl-compare .vl-tabs { display: grid; grid-template-columns: 1fr 1fr; }
   .vl-compare .vl-tabs button { text-align: left; font-size: 14px; }
@@ -159,4 +191,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   html:has(.vl-landing) { scroll-behavior: smooth; }
+  .vl-reveal { animation: vl-enter .65s ease-out backwards; }
+}
+
+@keyframes vl-enter {
+  from { opacity: .15; transform: translateY(14px); }
 }
