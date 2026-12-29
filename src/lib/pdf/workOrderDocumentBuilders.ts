@@ -7,6 +7,7 @@ import RegisterPdfDocument, { type RegisterPdfData } from "@/pdf/RegisterPdfDocu
 import { customerDisplayName } from "@/lib/customerDisplay";
 import { displayManufacturer } from "@/lib/manufacturerDisplay";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
+import { formatValidUntilHR } from "@/lib/validity";
 import { savePdf } from "@/lib/pdfStorage";
 import QRCode from "qrcode";
 import { APP_VERSION } from "@/lib/appVersion";
@@ -264,8 +265,8 @@ export async function buildRegisterPdf(workOrderId: string): Promise<BuiltPdf | 
         internal: internalDone ? "DA" : "NE",
         internalDone,
         parts: partsLabel,
-        nextPeriodic: formatDateDdMmYyyy(i.nextPeriodicDue),
-        nextInternal: formatDateDdMmYyyy(i.nextInternalDue),
+        nextPeriodic: formatValidUntilHR(i.nextPeriodicDue),
+        nextInternal: formatValidUntilHR(i.nextInternalDue),
         location: i.serviceLocationText ?? "-",
         label: i.labelNumber ?? "-",
         servicedAt: formatDateDdMmYyyy(i.servicedAt),
