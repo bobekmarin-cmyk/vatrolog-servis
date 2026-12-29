@@ -1,5 +1,6 @@
 import CompanyLoginForm from "./CompanyLoginForm";
 import Link from "next/link";
+import { Logo } from "../_landing/Shared";
 
 export const metadata = {
   title: "Prijava",
@@ -10,6 +11,9 @@ export const metadata = {
 export default function LoginPage() {
   return (
     <div className="vl-auth-narrow">
+      <Link href="/" className="vl-auth-logo" aria-label="Natrag na početnu">
+        <Logo />
+      </Link>
       <h1>Prijava</h1>
       <p className="vl-auth-lead">Prijavi se svojim korisničkim računom tvrtke.</p>
 

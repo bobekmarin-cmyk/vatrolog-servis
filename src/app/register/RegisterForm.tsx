@@ -112,6 +112,7 @@ export default function RegisterForm() {
 
   return (
     <form onSubmit={onSubmit} className="vl-auth-form">
+      <div className="vl-auth-register-grid">
       <fieldset className="vl-auth-fieldset">
         <legend>Podaci o subjektu</legend>
 
@@ -167,34 +168,35 @@ export default function RegisterForm() {
           </div>
         </div>
 
-        <div>
-          <label htmlFor={ids.street} className="label">
-            Adresa (ulica i kućni broj)
-          </label>
-          <input
-            id={ids.street}
-            required
-            value={street}
-            onChange={(e) => setStreet(e.target.value)}
-            className="input"
-          />
-          {fieldErrors.street && (
-            <p className="vl-auth-field-error">{fieldErrors.street}</p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor={ids.city} className="label">
-            Grad
-          </label>
-          <input
-            id={ids.city}
-            required
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="input"
-          />
-          {fieldErrors.city && <p className="vl-auth-field-error">{fieldErrors.city}</p>}
+        <div className="vl-auth-grid">
+          <div>
+            <label htmlFor={ids.street} className="label">
+              Adresa (ulica i kućni broj)
+            </label>
+            <input
+              id={ids.street}
+              required
+              value={street}
+              onChange={(e) => setStreet(e.target.value)}
+              className="input"
+            />
+            {fieldErrors.street && (
+              <p className="vl-auth-field-error">{fieldErrors.street}</p>
+            )}
+          </div>
+          <div>
+            <label htmlFor={ids.city} className="label">
+              Grad
+            </label>
+            <input
+              id={ids.city}
+              required
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="input"
+            />
+            {fieldErrors.city && <p className="vl-auth-field-error">{fieldErrors.city}</p>}
+          </div>
         </div>
       </fieldset>
 
@@ -255,12 +257,13 @@ export default function RegisterForm() {
             id={ids.note}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            rows={3}
+            rows={2}
             placeholder="Npr. broj radionica, postojeći sustav, željeni početak…"
             className="input textarea"
           />
         </div>
       </fieldset>
+      </div>
 
       <label htmlFor={ids.terms} className="vl-auth-check">
         <input

@@ -158,27 +158,65 @@
   text-underline-offset: .18em;
 }
 
+.vl-public-auth {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: var(--base);
+}
+
 .vl-public-auth > main {
-  max-width: min(40rem, 90%);
+  width: min(58rem, 100%);
+  max-width: none;
+  margin-block: auto;
+  padding: 0;
+  flex: none;
 }
 
 .vl-public-auth h1 {
-  font-size: clamp(28px, 3vw, 38px);
+  font-size: clamp(26px, 3vw, 34px);
   letter-spacing: -.04em;
 }
 
+.vl-auth-logo {
+  display: inline-flex;
+  margin-bottom: 12px;
+}
+
 .vl-public .vl-auth-lead {
-  margin-top: 12px;
-  max-width: 58ch;
+  margin-top: 6px;
+  max-width: 72ch;
   color: var(--g);
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .vl-auth-narrow {
-  max-width: 28rem;
+  width: min(26rem, 100%);
+  margin-inline: auto;
+}
+
+.vl-auth-wide {
+  width: 100%;
 }
 
 .vl-auth-panel {
-  margin-top: 28px;
+  margin-top: 14px;
+}
+
+.vl-auth-register-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+}
+
+.vl-auth-register-grid .vl-auth-fieldset + .vl-auth-fieldset {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .vl-auth-panel-wide {
@@ -190,7 +228,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 10px 18px;
-  margin-top: 18px;
+  margin-top: 14px;
   font-size: 14px;
 }
 
@@ -209,14 +247,14 @@
 }
 
 .vl-public .vl-auth-note {
-  margin-top: 14px;
+  margin-top: 10px;
   color: var(--g);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .vl-auth-back {
-  margin-top: 28px;
-  padding-top: 18px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
   font-size: 14px;
 }
@@ -237,12 +275,12 @@
 
 .vl-public .input,
 .vl-public .textarea {
-  margin-top: 6px;
+  margin-top: 4px;
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--p);
-  padding: 10px 12px;
+  padding: 8px 11px;
   color: var(--k);
   font: inherit;
   box-shadow: none;
@@ -278,7 +316,7 @@
 
 .vl-auth-form {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .vl-public .vl-auth-error {
@@ -308,14 +346,14 @@
 
 .vl-auth-fieldset {
   display: grid;
-  gap: 14px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
 .vl-auth-fieldset + .vl-auth-fieldset {
-  padding-top: 18px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 
@@ -332,7 +370,7 @@
 .vl-auth-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 10px;
 }
 
 .vl-auth-optional {
@@ -413,12 +451,23 @@
     line-height: 1.65;
   }
 
-  .vl-auth-grid {
+  .vl-auth-grid,
+  .vl-auth-register-grid {
     grid-template-columns: 1fr;
   }
 
   .vl-public > main {
     padding-block: 24px 40px;
+  }
+
+  .vl-public-auth {
+    height: auto;
+    min-height: 100dvh;
+    padding-block: 20px 28px;
+  }
+
+  .vl-public-auth > main {
+    width: 100%;
   }
 }
 
