@@ -108,7 +108,7 @@ export default async function DeliveryNotePage({ params }: { params: Promise<{ i
     <main className="space-y-4">
       <h1 className="text-2xl font-bold">Otpremnica</h1>
       <p className="text-sm text-gray-600 mt-1">
-        Nalog {order.orderNumber} — {customerDisplayName(order.customer)} ({order.customer.oib})
+        Nalog {order.orderNumber} — {customerDisplayName(order.customer)} ({order.customer.oib ?? "bez OIB-a"})
       </p>
 
       {/* Grupirano po tipu */}

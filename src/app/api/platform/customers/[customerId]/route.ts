@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getPlatformSession } from "@/lib/platformAuth";
 import { customerDisplayName } from "@/lib/customerDisplay";
+import { presentOib } from "@/lib/customerIdentity";
 
 export async function GET(
   _req: NextRequest,
@@ -50,22 +51,26 @@ export async function GET(
       select: { extinguisherId: true },
       distinct: ["extinguisherId"],
     }),
-    prisma.customer.findMany({
-      where: { oib: c.oib, id: { not: c.id }, deletedAt: null },
-      orderBy: [{ company: { serviceCode: "asc" } }],
-      select: {
-        id: true,
-        name: true,
-        shortName: true,
-        company: { select: { id: true, name: true, serviceCode: true } },
-        ownerLink: { select: { status: true, hiddenByVendorAt: true } },
-        _count: { select: { workOrders: true } },
-      },
-    }),
-    prisma.ownerOrg.findUnique({
-      where: { oib: c.oib },
-      select: { id: true, name: true },
-    }),
+    presentOib(c.oib)
+      ? prisma.customer.findMany({
+          where: { oib: presentOib(c.oib)!, id: { not: c.id }, deletedAt: null },
+          orderBy: [{ company: { serviceCode: "asc" } }],
+          select: {
+            id: true,
+            name: true,
+            shortName: true,
+            company: { select: { id: true, name: true, serviceCode: true } },
+            ownerLink: { select: { status: true, hiddenByVendorAt: true } },
+            _count: { select: { workOrders: true } },
+          },
+        })
+      : Promise.resolve([]),
+    presentOib(c.oib)
+      ? prisma.ownerOrg.findUnique({
+          where: { oib: presentOib(c.oib)! },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve(null),
   ]);
   const extinguisherCount = distinctExtinguishers.filter((x) => !!x.extinguisherId).length;
 

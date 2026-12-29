@@ -10,6 +10,7 @@ import { formatPartUnit } from "@/lib/partsCatalog";
 import { getActiveDeliveryNote } from "@/lib/deliveryNoteIssue";
 import type { ERacuniSettingsResolved, InvoiceLine } from "@/lib/eracuni";
 import { PartUnit } from "@prisma/client";
+import { presentOib } from "@/lib/customerIdentity";
 
 /**
  * Slaganje stavki računa za e-računi iz zaključanog radnog naloga.
@@ -81,6 +82,11 @@ export async function buildEracuniInvoice(
 
   if (realItems.length === 0) {
     return { ok: false, problems: ["Nalog nema niti jedan servisirani aparat."] };
+  }
+
+  const buyerOib = presentOib(order.customer.oib);
+  if (!buyerOib) {
+    return { ok: false, problems: ["Kupac nema OIB — račun se ne može izdati."] };
   }
 
   // --- Usluge (periodični + unutarnji pregledi) po varijanti ---
@@ -346,7 +352,7 @@ export async function buildEracuniInvoice(
     warnings,
     buyer: {
       name: order.customer.name,
-      oib: order.customer.oib,
+      oib: buyerOib,
       street: order.customer.street,
       postalCode: order.customer.postalCode,
       city: order.customer.city,

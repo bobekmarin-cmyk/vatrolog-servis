@@ -20,7 +20,8 @@ export async function getCustomerPortalStatus(
   oib: string | null,
   customerId: string,
 ): Promise<CustomerPortalStatus> {
-  const org = oib ? await prisma.ownerOrg.findUnique({ where: { oib }, select: { id: true } }) : null;
+  const present = String(oib ?? "").replace(/\D/g, "");
+  const org = present ? await prisma.ownerOrg.findUnique({ where: { oib: present }, select: { id: true } }) : null;
 
   const [adminCount, pending] = await Promise.all([
     org

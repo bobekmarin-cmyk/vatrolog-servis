@@ -31,7 +31,7 @@ export async function hardPurgeCompany(companyId: string): Promise<HardPurgeResu
     select: { oib: true },
     distinct: ["oib"],
   });
-  const oibs = customerOibs.map((c) => c.oib);
+  const oibs = customerOibs.map((c) => c.oib).filter((oib): oib is string => !!oib);
 
   await prisma.$transaction(
     async (tx) => {

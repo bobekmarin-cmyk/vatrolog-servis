@@ -2,11 +2,15 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import ReceiptCustomerDepartmentPicker from "@/components/ReceiptCustomerDepartmentPicker";
 import WorkOrderLocationDeliveryPicker from "@/components/WorkOrderLocationDeliveryPicker";
 import ReceiptDatesFields from "@/components/ReceiptDatesFields";
 import ReceiptQuantityField from "@/components/ReceiptQuantityField";
-import ReceiptFormClient from "@/components/ReceiptFormClient";
+import {
+  WorkOrderCreateBlockProvider,
+  WorkOrderCreateCustomerPicker,
+  WorkOrderCreateForm,
+  WorkOrderCreateSaveButton,
+} from "@/components/WorkOrderCreateBlock";
 
 function toInputDate(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -30,8 +34,8 @@ export default async function NewWorkOrderPage({
         id: string;
         name: string;
         shortName: string | null;
-        oib: string;
-        address: string;
+        oib: string | null;
+        address: string | null;
         contactPerson: string | null;
         phone: string | null;
       }
@@ -88,6 +92,7 @@ export default async function NewWorkOrderPage({
   const formId = "work-order-form";
 
   return (
+    <WorkOrderCreateBlockProvider>
     <main className="max-w-none space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -97,9 +102,7 @@ export default async function NewWorkOrderPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-primary px-4" type="submit" form={formId}>
-            Spremi
-          </button>
+          <WorkOrderCreateSaveButton formId={formId} />
           <Link className="btn btn-outline px-4" href="/work-orders">
             Odustani
           </Link>
@@ -116,11 +119,11 @@ export default async function NewWorkOrderPage({
       {justCreated && defaultCustomer ? (
         <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Kupac <strong>{defaultCustomer.shortName || defaultCustomer.name}</strong> je uspješno
-          kreiran i automatski odabran. Nastavi popunjavati radni nalog.
+          kreiran i automatski odabran. Potvrdi kupca za ovaj radni nalog.
         </div>
       ) : null}
 
-      <ReceiptFormClient action="/api/work-orders/create" formId={formId} className="surface p-4">
+      <WorkOrderCreateForm formId={formId}>
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-1">
             <div className="rounded-md bg-[#f6f6f5] px-3 py-2">
@@ -129,19 +132,7 @@ export default async function NewWorkOrderPage({
             </div>
 
             <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="text-sm font-medium text-[#1d1d1f]">Odabir kupca</div>
-                  <span className="badge badge-tight badge-info">Obavezno</span>
-                </div>
-                <Link
-                  className="btn btn-outline px-3 py-1 text-xs"
-                  href="/customers/new?from=work-order-new"
-                >
-                  + Novi kupac
-                </Link>
-              </div>
-              <ReceiptCustomerDepartmentPicker defaultCustomer={defaultCustomer} />
+              <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} />
             </div>
           </div>
 
@@ -168,7 +159,8 @@ export default async function NewWorkOrderPage({
             </div>
           </div>
         </div>
-      </ReceiptFormClient>
+      </WorkOrderCreateForm>
     </main>
+    </WorkOrderCreateBlockProvider>
   );
 }

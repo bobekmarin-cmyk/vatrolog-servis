@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirectRelative } from "@/lib/httpRedirect";
+import { CustomerIdentityError, parseCustomerKind } from "@/lib/customerIdentity";
+import { updateTenantCustomerIdentity } from "@/lib/customerWrite";
 
 function redirectWithError(customerId: string, msg: string) {
   return redirectRelative(`/customers/${customerId}?error=${encodeURIComponent(msg)}`, 303);
@@ -25,7 +27,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ custome
   const street = String(form.get("street") ?? "").trim();
   const postalCode = String(form.get("postalCode") ?? "").trim();
   const city = String(form.get("city") ?? "").trim();
-  const address = [street, [postalCode, city].filter(Boolean).join(" ")].filter(Boolean).join(", ").trim();
   const contactPerson = String(form.get("contactPerson") ?? "").trim();
   const phone = String(form.get("phone") ?? "").trim();
   const email = String(form.get("email") ?? "").trim();
@@ -46,27 +47,42 @@ export async function POST(req: Request, { params }: { params: Promise<{ custome
     return redirectWithError(customerId, "Rabat mora biti broj između 0 i 100.");
   }
 
-  if (!name || !street || !city) {
-    return redirectWithError(customerId, "Nedostaju obavezna polja (naziv, ulica i broj, grad).");
-  }
-
   const existing = await prisma.customer.findFirst({
     where: { id: customerId, companyId: session.companyId },
-    select: { id: true },
+    select: { id: true, type: true, oib: true },
   });
   if (!existing) return redirectWithError(customerId, "Kupac ne postoji.");
 
+  const type = parseCustomerKind(String(form.get("type") ?? existing.type)) ?? existing.type;
+
   try {
+    const identity = await updateTenantCustomerIdentity(prisma, session.companyId, customerId, {
+      type,
+      name,
+      firstName: String(form.get("firstName") ?? ""),
+      lastName: String(form.get("lastName") ?? ""),
+      shortName: shortNameRaw,
+      oib: String(form.get("oib") ?? ""),
+      existingOib: existing.oib,
+      street,
+      postalCode,
+      city,
+      contactPerson,
+      phone,
+      email,
+    });
+
     await prisma.customer.update({
       where: { id: customerId },
       data: {
-        type: "LEGAL",
-        name,
-        shortName: shortNameRaw || null,
-        street,
-        postalCode: postalCode || null,
-        city,
-        address,
+        type: identity.type,
+        name: identity.name,
+        shortName: identity.shortName,
+        oib: identity.oib,
+        street: identity.street,
+        postalCode: identity.postalCode,
+        city: identity.city,
+        address: identity.address,
         contactPerson: contactPerson || null,
         phone: phone || null,
         email: email || null,
@@ -80,6 +96,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ custome
 
     return redirectWithSuccess(customerId);
   } catch (e: unknown) {
+    if (e instanceof CustomerIdentityError) {
+      return redirectWithError(customerId, e.message);
+    }
     if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
       return redirectWithError(customerId, "Kupac s tim OIB-om već postoji.");
     }

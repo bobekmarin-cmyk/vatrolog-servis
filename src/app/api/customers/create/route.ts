@@ -4,23 +4,14 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { redirectRelative } from "@/lib/httpRedirect";
+import { CustomerIdentityError } from "@/lib/customerIdentity";
+import { createTenantCustomer, identityFromForm } from "@/lib/customerWrite";
 
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Niste prijavljeni." }, { status: 401 });
 
   const form = await req.formData();
-
-  const name = String(form.get("name") ?? "").trim();
-  const shortNameRaw = String(form.get("shortName") ?? "").trim();
-  const oib = String(form.get("oib") ?? "").trim();
-  const street = String(form.get("street") ?? "").trim();
-  const postalCode = String(form.get("postalCode") ?? "").trim();
-  const city = String(form.get("city") ?? "").trim();
-  const address = [street, [postalCode, city].filter(Boolean).join(" ")].filter(Boolean).join(", ").trim();
-  const contactPerson = String(form.get("contactPerson") ?? "").trim();
-  const phone = String(form.get("phone") ?? "").trim();
-  const email = String(form.get("email") ?? "").trim();
   const autoNotify = form.get("autoNotify") === "on" || form.get("autoNotify") === "true";
   const from = String(form.get("from") ?? "").trim();
 
@@ -29,35 +20,15 @@ export async function POST(req: Request) {
   const deptPhones = (form.getAll("deptPhone") as unknown[]).map((x) => String(x ?? "").trim());
   const deptEmails = (form.getAll("deptEmail") as unknown[]).map((x) => String(x ?? "").trim());
 
-  if (!name || !oib || !street || !city) {
-    return NextResponse.json(
-      { error: "Nedostaju obavezna polja (naziv, OIB, ulica i broj, grad)." },
-      { status: 400 }
-    );
-  }
-
   try {
     let createdId = "";
+    let createdName = "";
+    let createdOib: string | null = null;
     await prisma.$transaction(async (tx) => {
-      const c = await tx.customer.create({
-        data: {
-          companyId: session.companyId,
-          type: "LEGAL",
-          name,
-          shortName: shortNameRaw || null,
-          oib,
-          street,
-          postalCode: postalCode || null,
-          city,
-          address,
-          contactPerson: contactPerson || null,
-          phone: phone || null,
-          email: email || null,
-          autoNotify,
-        },
-        select: { id: true },
-      });
+      const c = await createTenantCustomer(tx, session.companyId, identityFromForm(form), { autoNotify });
       createdId = c.id;
+      createdName = c.name;
+      createdOib = c.oib;
 
       const rows = deptNames
         .map((dn, idx) => ({
@@ -81,7 +52,6 @@ export async function POST(req: Request) {
           skipDuplicates: true,
         });
       }
-
     });
 
     const audit = extractAuditMeta(req);
@@ -92,7 +62,7 @@ export async function POST(req: Request) {
       action: "customer.create",
       entity: "Customer",
       entityId: createdId,
-      meta: { name, oib },
+      meta: { name: createdName, oib: createdOib },
       ip: audit.ip,
       userAgent: audit.userAgent,
     });
@@ -103,6 +73,9 @@ export async function POST(req: Request) {
 
     return redirectRelative("/customers?created=1", 303);
   } catch (e: unknown) {
+    if (e instanceof CustomerIdentityError) {
+      return NextResponse.json({ error: e.message }, { status: e.message.includes("već postoji") ? 409 : 400 });
+    }
     if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
       return NextResponse.json({ error: "Kupac s tim OIB-om već postoji u tvrtki." }, { status: 409 });
     }

@@ -5,6 +5,8 @@ import { makeOrderNumber, ymKey } from "@/lib/numbers";
 import { ReceiptDeliveryMode } from "@prisma/client";
 import { apiErrorMessage } from "@/lib/apiErrors";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
+import { CustomerIdentityError, presentOib } from "@/lib/customerIdentity";
+import { createTenantCustomer, findCustomerByPresentOib, identityFromForm } from "@/lib/customerWrite";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 function parseDate(value: string | null) {
@@ -28,7 +30,8 @@ export async function POST(req: Request) {
 
   const form = await req.formData();
 
-  const customerId = String(form.get("customerId") ?? "").trim();
+  const customerIdRaw = String(form.get("customerId") ?? "").trim();
+  const createCustomer = String(form.get("createCustomer") ?? "").trim() === "1";
   const departmentId = String(form.get("departmentId") ?? "").trim();
   const deliveryModeStr = String(form.get("deliveryMode") ?? "").trim();
   const serviceLocationId = String(form.get("serviceLocationId") ?? "").trim();
@@ -37,8 +40,20 @@ export async function POST(req: Request) {
   const countStr = String(form.get("count") ?? form.get("baseReceivedQty") ?? form.get("receivedQty") ?? "");
   const note = String(form.get("note") ?? "").trim();
 
-  if (!customerId) {
+  if (!customerIdRaw && !createCustomer) {
     return NextResponse.json({ error: "Kupac je obavezan." }, { status: 400 });
+  }
+
+  let newCustomerIdentity: ReturnType<typeof identityFromForm> | null = null;
+  if (createCustomer) {
+    try {
+      newCustomerIdentity = identityFromForm(form, "newCustomer");
+    } catch (e: unknown) {
+      if (e instanceof CustomerIdentityError) {
+        return NextResponse.json({ error: e.message }, { status: 400 });
+      }
+      throw e;
+    }
   }
   if (!serviceLocationId) {
     return NextResponse.json({ error: "Servisna lokacija je obavezna." }, { status: 400 });
@@ -68,6 +83,8 @@ export async function POST(req: Request) {
     orderNumber: string;
     deduplicated: boolean;
     deliveryModePersist: ReceiptDeliveryMode | null;
+    createdCustomerId: string | null;
+    customerId: string;
   };
   try {
     result = await prisma.$transaction(async (tx) => {
@@ -104,6 +121,23 @@ export async function POST(req: Request) {
             : ReceiptDeliveryMode.CUSTOMER;
       } else {
         deliveryModePersist = null;
+      }
+
+      let customerId = customerIdRaw;
+      let createdCustomerId: string | null = null;
+
+      if (!customerId && createCustomer && newCustomerIdentity) {
+        const present = presentOib(newCustomerIdentity.oib);
+        const existingByOib = present
+          ? await findCustomerByPresentOib(tx, session.companyId, present)
+          : null;
+        if (existingByOib) {
+          customerId = existingByOib.id;
+        } else {
+          const created = await createTenantCustomer(tx, session.companyId, newCustomerIdentity);
+          customerId = created.id;
+          createdCustomerId = created.id;
+        }
       }
 
       const customer = await tx.customer.findFirst({
@@ -146,6 +180,8 @@ export async function POST(req: Request) {
           orderNumber: recentDuplicate.orderNumber,
           deduplicated: true,
           deliveryModePersist,
+          createdCustomerId,
+          customerId,
         };
       }
 
@@ -212,6 +248,8 @@ export async function POST(req: Request) {
         orderNumber: workOrder.orderNumber,
         deduplicated: false,
         deliveryModePersist,
+        createdCustomerId,
+        customerId,
       };
     });
   } catch (e: unknown) {
@@ -261,10 +299,35 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+    if (e instanceof CustomerIdentityError) {
+      return NextResponse.json({ error: e.message }, { status: e.message.includes("već postoji") ? 409 : 400 });
+    }
+    if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
+      return NextResponse.json({ error: "Kupac s tim OIB-om već postoji u tvrtki." }, { status: 409 });
+    }
     return NextResponse.json(
       { error: apiErrorMessage(e, "Greška kod kreiranja radnog naloga.") },
       { status: 500 },
     );
+  }
+
+  if (result.createdCustomerId) {
+    const auditMeta = extractAuditMeta(req);
+    await logAudit({
+      companyId: session.companyId,
+      actorId: session.accountUserId,
+      actorType: "ACCOUNT_USER",
+      action: "customer.create",
+      entity: "Customer",
+      entityId: result.createdCustomerId,
+      meta: {
+        name: newCustomerIdentity?.name ?? newCustomerIdentity?.firstName ?? null,
+        oib: presentOib(newCustomerIdentity?.oib),
+        from: "work-order-new",
+      },
+      ip: auditMeta.ip,
+      userAgent: auditMeta.userAgent,
+    });
   }
 
   if (!result.deduplicated) {

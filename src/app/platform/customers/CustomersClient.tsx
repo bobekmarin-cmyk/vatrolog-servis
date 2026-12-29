@@ -8,7 +8,7 @@ type Row = {
   id: string;
   name: string;
   fullName: string;
-  oib: string;
+  oib: string | null;
   email: string | null;
   phone: string | null;
   city: string | null;
@@ -149,7 +149,7 @@ export default function CustomersClient({ companies }: { companies: Company[] })
                     <span className="ml-2 rounded-full bg-[#dadadd] px-2 py-0.5 text-[10px] text-[#1d1d1f]">obrisan</span>
                   )}
                 </td>
-                <td className="px-3 py-2 font-mono text-xs">{r.oib}</td>
+                <td className="px-3 py-2 font-mono text-xs">{r.oib ?? "—"}</td>
                 <td className="px-3 py-2 text-xs">{r.email ?? "—"}</td>
                 <td className="px-3 py-2 text-xs">{r.phone ?? "—"}</td>
                 <td className="px-3 py-2 text-xs">{r.city ?? "—"}</td>

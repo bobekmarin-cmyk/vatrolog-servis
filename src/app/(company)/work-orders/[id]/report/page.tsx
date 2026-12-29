@@ -280,7 +280,7 @@ export default async function WorkOrderReportPage({ params }: { params: Promise<
           <div><span className="text-slate-500">Nalog:</span> <b>{order.orderNumber}</b></div>
           <div><span className="text-slate-500">Status:</span> <b>{order.status}</b></div>
           <div><span className="text-slate-500">Kupac:</span> <b>{customerDisplayName(order.customer)}</b></div>
-          <div><span className="text-slate-500">OIB:</span> {order.customer.oib}</div>
+          <div><span className="text-slate-500">OIB:</span> {order.customer.oib ?? "—"}</div>
           {order.customer.address && <div><span className="text-slate-500">Adresa:</span> {order.customer.address}</div>}
           {order.department?.name && <div><span className="text-slate-500">Odjeljenje:</span> {order.department.name}</div>}
           {order.receivedAt && <div><span className="text-slate-500">Datum naloga:</span> {formatDateDdMmYyyy(order.receivedAt)}</div>}

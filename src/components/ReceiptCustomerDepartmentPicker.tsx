@@ -2,28 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 import CustomerPicker from "@/components/CustomerPicker";
+import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 type Dept = { id: string; name: string };
-type CustomerDTO = {
-  id: string;
-  name: string;
-  shortName?: string | null;
-  oib: string;
-  address: string;
-  contactPerson: string | null;
-  phone: string | null;
-};
 
 export default function ReceiptCustomerDepartmentPicker({
   defaultCustomer,
   defaultDepartmentId = "",
+  inlineCreate = false,
+  onBlockingChange,
 }: {
   defaultCustomer?: CustomerDTO | null;
   defaultDepartmentId?: string;
+  inlineCreate?: boolean;
+  onBlockingChange?: (blocked: boolean) => void;
 }) {
   const [customerId, setCustomerId] = useState<string>(defaultCustomer?.id ?? "");
   const [departments, setDepartments] = useState<Dept[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(customerId));
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [customerBlocked, setCustomerBlocked] = useState(inlineCreate || !customerId);
   const [departmentId, setDepartmentId] = useState(defaultDepartmentId);
   const [showDeptSelect, setShowDeptSelect] = useState(!defaultDepartmentId);
   const prevCustomerId = useRef(customerId);
@@ -33,7 +32,9 @@ export default function ReceiptCustomerDepartmentPicker({
   useEffect(() => {
     let alive = true;
     async function run() {
+      setFailed(false);
       if (!customerId) {
+        setLoading(false);
         setDepartments([]);
         setDepartmentId("");
         setShowDeptSelect(true);
@@ -44,7 +45,8 @@ export default function ReceiptCustomerDepartmentPicker({
         const res = await fetch(`/api/customers/${encodeURIComponent(customerId)}/departments/list`);
         const json = await res.json();
         if (!alive) return;
-        const items = (json.items ?? []) as Dept[];
+        if (!res.ok || !Array.isArray(json.items)) throw new Error();
+        const items = json.items as Dept[];
         setDepartments(items);
 
         // Ako se kupac promijenio, resetiramo odjeljenje.
@@ -63,6 +65,8 @@ export default function ReceiptCustomerDepartmentPicker({
           }
         }
         prevCustomerId.current = customerId;
+      } catch {
+        if (alive) setFailed(true);
       } finally {
         if (alive) setLoading(false);
       }
@@ -71,18 +75,21 @@ export default function ReceiptCustomerDepartmentPicker({
     return () => {
       alive = false;
     };
-  }, [customerId]);
+  }, [customerId, retry]);
 
   const needsDept = departments.length > 0;
-  const showDeptBlock = Boolean(customerId) && (loading || needsDept);
+  const showDeptBlock = Boolean(customerId) && (loading || failed || needsDept);
+  const blocked = customerBlocked || (inlineCreate && showDeptBlock && (loading || failed || !departmentId));
+  useEffect(() => {
+    onBlockingChange?.(blocked);
+  }, [blocked, onBlockingChange]);
 
   return (
     <div className="space-y-3">
       <CustomerPicker
-        name="customerId"
-        required
-        enableQuickCreate
+        inlineCreate={inlineCreate}
         defaultCustomer={defaultCustomer ?? null}
+        onBlockingChange={setCustomerBlocked}
         onChange={(c) => {
           setCustomerId(c?.id ?? "");
         }}
@@ -95,6 +102,11 @@ export default function ReceiptCustomerDepartmentPicker({
           <label className="label">Odjeljenje</label>
           {loading ? (
             <div className="help">Učitavam odjeljenja…</div>
+          ) : failed ? (
+            <p role="alert" className="text-sm text-rose-700">
+              Ne mogu učitati odjeljenja.{" "}
+              <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>Pokušaj ponovno</button>
+            </p>
           ) : departmentId && !showDeptSelect ? (
             <div className="rounded-md bg-white p-3 text-sm">
               <div className="flex items-start justify-between gap-3">

@@ -8,11 +8,13 @@ export default function ReceiptFormClient({
   action,
   formId,
   className = "surface p-4 space-y-4",
+  submitBlocked = false,
   children,
 }: {
   action: string;
   formId?: string;
   className?: string;
+  submitBlocked?: boolean;
   children: React.ReactNode;
 }) {
   const dialog = useDialog();
@@ -30,14 +32,14 @@ export default function ReceiptFormClient({
       `button[form="${CSS.escape(formId)}"][type="submit"]`,
     );
     externals.forEach((b) => {
-      b.disabled = saving;
+      b.disabled = saving || submitBlocked;
       b.setAttribute("aria-busy", saving ? "true" : "false");
     });
-  }, [saving, formId]);
+  }, [saving, formId, submitBlocked]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (inFlight.current) return;
+    if (inFlight.current || submitBlocked) return;
     if (!e.currentTarget.checkValidity()) {
       e.currentTarget.reportValidity();
       return;

@@ -21,6 +21,7 @@ enum UserRole {
 enum CustomerType {
   LEGAL
   PERSON
+  CRAFT
 }
 
 enum WorkOrderStatus {
@@ -450,11 +451,13 @@ model Customer {
   type       CustomerType
   name       String
   shortName  String?
-  oib        String
+  /// Null samo za fizičku osobu bez OIB-a. Prazan string se ne sprema.
+  oib        String?
   street     String?
   postalCode String?
   city       String?
-  address    String
+  /// Null kad adresa nije unesena (fizička osoba). Bez placeholdera.
+  address    String?
 
   contactPerson String?
   phone         String?

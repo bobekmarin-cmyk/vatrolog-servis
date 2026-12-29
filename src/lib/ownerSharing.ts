@@ -11,15 +11,17 @@ import { prisma } from "@/lib/prisma";
 export type ExistingPortalOwner = { ownerId: string; ownerEmail: string };
 
 export async function findExistingPortalOwnerByOib(
-  oib: string,
+  oib: string | null | undefined,
   excludeCompanyId: string,
 ): Promise<ExistingPortalOwner | null> {
+  const present = String(oib ?? "").replace(/\D/g, "");
+  if (!present) return null;
   const link = await prisma.ownerCustomerLink.findFirst({
     where: {
       status: "ACTIVE",
       ownerId: { not: null },
       companyId: { not: excludeCompanyId },
-      customer: { oib },
+      customer: { oib: present },
     },
     select: { ownerId: true, owner: { select: { email: true } } },
     orderBy: { acceptedAt: "asc" },
