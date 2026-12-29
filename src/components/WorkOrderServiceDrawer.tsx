@@ -162,10 +162,12 @@ export function WorkOrderServiceDrawerProvider({
       if (cached && !cached.error) {
         setResult(cached);
         setLoading(false);
-        return;
+      } else {
+        setResult(null);
+        setLoading(true);
       }
-      setResult(null);
-      setLoading(true);
+      // Uvijek osvježi, da prijava servisera nakon prefetcha ne ostavi zastarjeli popis.
+      cacheRef.current.delete(targetItemId);
       void fetchForm(targetItemId).then((value) => {
         if (currentItemIdRef.current !== targetItemId) return;
         setResult(value);

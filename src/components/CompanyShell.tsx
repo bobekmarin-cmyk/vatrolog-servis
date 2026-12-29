@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Menu, Pin, X } from "lucide-react";
 import LogoutButton from "@/components/LogoutButton";
 import NowDateTime from "@/components/NowDateTime";
 import ServicerActivationDropdown from "@/components/ServicerActivationDropdown";
+import ServicerMorningPinModal from "@/components/ServicerMorningPinModal";
 import VatroLogLogo from "@/components/VatroLogLogo";
 import { useShellLayout } from "@/components/ShellLayoutContext";
 import { NavIcon, type NavIconName } from "@/components/navIcons";
@@ -326,6 +327,7 @@ export default function CompanyShell(props: {
             {topBarExtra}
             <ServicerActivationDropdown initialActiveCount={activeServicerCount ?? 0} />
             <LogoutButton className="btn btn-outline" label="Odjava" />
+            <ServicerMorningPinModal />
           </div>
         </div>
       </header>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { resolveDefaultServicerId } from "@/lib/servicerPickerDefault";
 
 export type ServicerPickerEntry = {
   id: string;
@@ -41,10 +42,12 @@ export default function ServicerPickerGrid({
   staleServicerHint,
   compact = false,
 }: Props) {
-  const initialOk =
-    initialServicerId &&
-    servicers.some((s) => s.id === initialServicerId && s.activeToday);
-  const [selectedId, setSelectedId] = useState<string>(initialOk ? initialServicerId : "");
+  const defaultId = resolveDefaultServicerId(servicers, initialServicerId);
+  const [manualId, setManualId] = useState<string | null>(null);
+  const selectedId =
+    manualId && servicers.some((s) => s.id === manualId && s.activeToday)
+      ? manualId
+      : defaultId;
 
   if (servicers.length === 0) {
     return (
@@ -70,7 +73,7 @@ export default function ServicerPickerGrid({
               disabled={!clickable}
               onClick={() => {
                 if (!clickable) return;
-                setSelectedId(s.id);
+                setManualId(s.id);
               }}
               className={[
                 single
