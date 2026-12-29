@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, signSessionToken } from "@/lib/auth";
+import { sessionCookieMaxAgeSec } from "@/lib/servicerStatus";
 
 function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: sessionCookieMaxAgeSec(),
   });
   return res;
 }

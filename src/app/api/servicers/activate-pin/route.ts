@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { checkRateLimit, clientKeyFromRequest } from "@/lib/rateLimit";
 import { logInfo, logWarn } from "@/lib/logger";
+import { activateServicer } from "@/lib/servicerActivation";
 
 /**
  * Jutarnja prijava servisera samo PIN-om.
@@ -65,10 +66,7 @@ export async function POST(req: Request) {
   }
 
   const chosen = matches[0];
-  await prisma.user.update({
-    where: { id: chosen.id },
-    data: { activatedAt: new Date() },
-  });
+  await activateServicer({ companyId: session.companyId, servicerId: chosen.id });
 
   logInfo("pin_activate_success", {
     companyId: session.companyId,

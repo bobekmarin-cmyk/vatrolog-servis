@@ -2,9 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
-import { zagrebTodayKey } from "@/lib/servicerStatus";
-
-const STORAGE_KEY = "vl.servicerMorningPin.shown";
 
 type ServicerStatus = {
   id: string;
@@ -14,22 +11,6 @@ type ServicerStatus = {
 };
 
 type PinMatch = { id: string; fullName: string };
-
-function alreadyShownToday(): boolean {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) === zagrebTodayKey();
-  } catch {
-    return false;
-  }
-}
-
-function markShownToday() {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, zagrebTodayKey());
-  } catch {
-    /* ignore quota / private mode */
-  }
-}
 
 export default function ServicerMorningPinModal() {
   const pinRef = useRef<HTMLInputElement>(null);
@@ -41,7 +22,6 @@ export default function ServicerMorningPinModal() {
   const [hasAnyPin, setHasAnyPin] = useState(true);
 
   useEffect(() => {
-    if (alreadyShownToday()) return;
     let cancelled = false;
 
     void (async () => {
@@ -50,12 +30,8 @@ export default function ServicerMorningPinModal() {
         if (!res.ok) return;
         const list = (await res.json()) as ServicerStatus[];
         if (cancelled) return;
-        if (list.some((s) => s.activeToday)) {
-          markShownToday();
-          return;
-        }
+        if (list.some((s) => s.activeToday)) return;
         setHasAnyPin(list.some((s) => s.hasPin));
-        markShownToday();
         setOpen(true);
       } catch {
         /* ignore */

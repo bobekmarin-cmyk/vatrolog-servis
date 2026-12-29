@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { deactivateServicer } from "@/lib/servicerActivation";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -19,10 +20,7 @@ export async function POST(req: Request) {
 
   if (!user) return NextResponse.json({ error: "Serviser nije pronađen." }, { status: 404 });
 
-  await prisma.user.update({
-    where: { id: servicerId },
-    data: { activatedAt: null },
-  });
+  await deactivateServicer({ companyId: session.companyId, servicerId });
 
   return NextResponse.json({ ok: true });
 }

@@ -11,7 +11,7 @@ import {
 } from "@/lib/partsCatalog";
 
 import { redirectRelative } from "@/lib/httpRedirect";
-import { todayStart } from "@/lib/servicerStatus";
+import { lastMorningLogoutAt } from "@/lib/servicerStatus";
 
 export async function POST(
   req: Request,
@@ -84,7 +84,7 @@ export async function POST(
         companyId: session.companyId,
         active: true,
         role: "SERVISER",
-        activatedAt: { gte: todayStart() },
+        activatedAt: { gte: lastMorningLogoutAt() },
       },
       select: { id: true },
     });
@@ -170,7 +170,7 @@ export async function POST(
       companyId: session.companyId,
       active: true,
       role: "SERVISER",
-      activatedAt: { gte: todayStart() },
+      activatedAt: { gte: lastMorningLogoutAt() },
     },
     select: { id: true },
   });

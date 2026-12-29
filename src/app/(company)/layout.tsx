@@ -8,7 +8,7 @@ import SubscriptionExpiryBadge from "@/components/SubscriptionExpiryBadge";
 import DialogProvider from "@/components/ui/DialogProvider";
 import { ShellLayoutProvider } from "@/components/ShellLayoutContext";
 import { countUnreadForAccount } from "@/lib/notifications";
-import { todayStart } from "@/lib/servicerStatus";
+import { lastMorningLogoutAt } from "@/lib/servicerStatus";
 import { getCompanyCore } from "@/lib/companyCore";
 
 /**
@@ -50,7 +50,7 @@ export default async function CompanyLayout({ children }: { children: React.Reac
         companyId: session.companyId,
         active: true,
         role: "SERVISER",
-        activatedAt: { gte: todayStart() },
+        activatedAt: { gte: lastMorningLogoutAt() },
       },
     }),
   ]);
