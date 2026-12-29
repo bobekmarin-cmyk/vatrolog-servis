@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { DayPicker } from "react-day-picker";
 import { hr } from "date-fns/locale";
@@ -37,6 +37,9 @@ function parseFlexibleDate(value: string): Date | null {
 }
 
 export default function DatePickerInput({
+  id,
+  calendarLabel = "Odaberi datum",
+  fitViewport = false,
   name,
   value,
   onChange,
@@ -45,6 +48,9 @@ export default function DatePickerInput({
   placeholder = "dd.mm.gggg.",
   minDate,
 }: {
+  id?: string;
+  calendarLabel?: string;
+  fitViewport?: boolean;
   name: string;
   value: string;
   onChange: (value: string) => void;
@@ -56,7 +62,6 @@ export default function DatePickerInput({
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
 
   const selected = useMemo(() => parseFlexibleDate(value), [value]);
 
@@ -68,17 +73,27 @@ export default function DatePickerInput({
   }, [minDate]);
 
   const updatePosition = useCallback(() => {
-    if (!triggerRef.current) return;
+    const popover = popoverRef.current;
+    if (!triggerRef.current || !popover) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    setPos({
-      top: rect.bottom + window.scrollY + 4,
-      left: rect.left + window.scrollX,
-    });
-  }, []);
+    let top = rect.bottom + 4;
+    let left = rect.left;
+    if (fitViewport) {
+      const { width, height } = popover.getBoundingClientRect();
+      left = Math.max(8, Math.min(left, document.documentElement.clientWidth - width - 8));
+      if (top + height > window.innerHeight && rect.top > height + 8) {
+        top = rect.top - height - 4;
+      }
+    }
+    popover.style.top = `${top + window.scrollY}px`;
+    popover.style.left = `${left + window.scrollX}px`;
+  }, [fitViewport]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     updatePosition();
+    const observer = new ResizeObserver(updatePosition);
+    if (fitViewport && popoverRef.current) observer.observe(popoverRef.current);
 
     function handleClickOutside(e: MouseEvent) {
       const target = e.target as Node;
@@ -90,23 +105,21 @@ export default function DatePickerInput({
       setOpen(false);
     }
 
-    function handleScroll() {
-      updatePosition();
-    }
-
     document.addEventListener("mousedown", handleClickOutside);
-    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("scroll", updatePosition, true);
     window.addEventListener("resize", updatePosition);
     return () => {
+      observer.disconnect();
       document.removeEventListener("mousedown", handleClickOutside);
-      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("scroll", updatePosition, true);
       window.removeEventListener("resize", updatePosition);
     };
-  }, [open, updatePosition]);
+  }, [open, updatePosition, fitViewport]);
 
   return (
     <div ref={triggerRef} className="relative">
       <input
+        id={id}
         type="text"
         name={name}
         className={`${className} pr-11`}
@@ -124,8 +137,9 @@ export default function DatePickerInput({
       <button
         type="button"
         className="absolute inset-y-0 right-1.5 my-auto inline-flex h-6 w-6 min-h-6 min-w-6 items-center justify-center text-[#55565c]"
-        aria-label="Odaberi datum"
-        title="Odaberi datum"
+        aria-label={calendarLabel}
+        aria-expanded={open}
+        title={calendarLabel}
         onClick={() => setOpen((prev) => !prev)}
       >
         <CalendarDays size={14} strokeWidth={1.75} aria-hidden />
@@ -134,10 +148,15 @@ export default function DatePickerInput({
         createPortal(
           <div
             ref={popoverRef}
-            className="fixed z-[9999] rounded-md border border-[#dadadd] bg-white p-2"
-            style={{ top: pos.top, left: pos.left, position: "absolute" }}
+            className="absolute z-[9999] rounded-md border border-[#dadadd] bg-white p-2"
+            style={{ width: fitViewport ? "max-content" : undefined }}
           >
             <DayPicker
+              style={fitViewport ? {
+                "--rdp-day-width": "min(44px, calc((100vw - 56px) / 7))",
+                "--rdp-day_button-width": "calc(var(--rdp-day-width) - 2px)",
+                "--rdp-accent-color": "var(--brand)",
+              } as React.CSSProperties : undefined}
               mode="single"
               locale={hr}
               weekStartsOn={1}

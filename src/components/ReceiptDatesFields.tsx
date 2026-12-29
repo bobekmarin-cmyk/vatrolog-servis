@@ -46,17 +46,14 @@ function addDays(value: string, days: number): string {
 
 export default function ReceiptDatesFields({
   defaultReceivedAt,
-  defaultDueAt,
 }: {
   defaultReceivedAt: string;
-  defaultDueAt?: string;
 }) {
   const initialReceivedAt = normalizeDotDate(defaultReceivedAt) || toDotDate(new Date());
-  const initialDueAt = (defaultDueAt ?? "").trim() || addDays(initialReceivedAt, 5);
-
   const [receivedDate, setReceivedDate] = useState(initialReceivedAt);
-  const [dueDate, setDueDate] = useState(initialDueAt);
-  const [dueTouched, setDueTouched] = useState(Boolean((defaultDueAt ?? "").trim()));
+  const [manualDueDate, setManualDueDate] = useState<string | null>(null);
+  const suggestedDueDate = addDays(receivedDate, 5);
+  const dueDate = manualDueDate ?? suggestedDueDate;
 
   const dueError = useMemo(() => {
     const r = parseFlexibleDate(receivedDate);
@@ -69,39 +66,42 @@ export default function ReceiptDatesFields({
   }, [receivedDate, dueDate]);
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid gap-4 @min-[26rem]:grid-cols-2">
       <div>
-        <label className="label">Datum primitka</label>
+        <label htmlFor="receivedAt" className="label leading-5">Datum primitka</label>
         <DatePickerInput
+          id="receivedAt"
+          calendarLabel="Odaberi datum primitka"
+          fitViewport
+          className="input h-10"
           name="receivedAt"
           value={receivedDate}
-          onChange={(next) => {
-            setReceivedDate(next);
-            if (!dueTouched) {
-              setDueDate(addDays(next, 5));
-            }
-          }}
+          onChange={setReceivedDate}
           required
         />
       </div>
 
       <div>
-        <label className="label">Željeni datum završetka</label>
+        <div className="flex items-center gap-2">
+          <label htmlFor="dueAt" className="label leading-5">Željeni datum završetka</label>
+          {suggestedDueDate && normalizeDotDate(dueDate) === suggestedDueDate ? (
+            <span className="badge badge-tight badge-neutral whitespace-nowrap">+5 dana</span>
+          ) : null}
+        </div>
         <DatePickerInput
+          id="dueAt"
+          calendarLabel="Odaberi željeni datum završetka"
+          fitViewport
+          className="input h-10"
           name="dueAt"
           value={dueDate}
           onChange={(next) => {
-            setDueTouched(true);
-            setDueDate(next);
+            if (next !== dueDate) setManualDueDate(next);
           }}
           minDate={receivedDate}
           required
         />
-        {dueError ? (
-          <p className="mt-1 text-xs text-red-600">{dueError}</p>
-        ) : (
-          <p className="help">Automatski: +5 dana od primitka (možeš promijeniti).</p>
-        )}
+        {dueError ? <p role="alert" className="mt-1 text-xs text-red-600">{dueError}</p> : null}
       </div>
     </div>
   );

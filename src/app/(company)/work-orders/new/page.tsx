@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Minus, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -86,9 +87,7 @@ export default async function NewWorkOrderPage({
     !!session.serviceLocationId &&
     !pickerLocations.some((l) => l.id === session.serviceLocationId);
 
-  const now = new Date();
-  const defaultReceivedAt = toInputDate(now);
-  const defaultDueAt = toInputDate(new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000));
+  const defaultReceivedAt = toInputDate(new Date());
   const formId = "work-order-form";
 
   return (
@@ -136,28 +135,34 @@ export default async function NewWorkOrderPage({
             </div>
           </div>
 
-          <div className="space-y-4 lg:col-span-2">
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="space-y-4">
-                <WorkOrderLocationDeliveryPicker
-                  locations={pickerLocations}
-                  sessionLocationId={
-                    session.role === "ADMIN" ? null : session.serviceLocationId ?? null
-                  }
-                  isAdmin={isAdmin}
-                  initialLocationId={initialLocationId}
-                />
-                <ReceiptDatesFields defaultReceivedAt={defaultReceivedAt} defaultDueAt={defaultDueAt} />
-              </div>
-              <div className="space-y-4">
-                <ReceiptQuantityField defaultValue={1} min={0} />
-                <div>
-                  <label className="label">Napomena</label>
-                  <textarea name="note" className="textarea min-h-[140px]" rows={6} />
-                </div>
-              </div>
+          <section aria-labelledby="intake-heading" className="@container min-w-0 space-y-4 lg:col-span-2">
+            <h2 id="intake-heading" className="text-base font-semibold">Podaci o zaprimanju</h2>
+            <div className="grid gap-4 @min-[32rem]:grid-cols-[1fr_10rem]">
+              <WorkOrderLocationDeliveryPicker
+                locations={pickerLocations}
+                sessionLocationId={
+                  session.role === "ADMIN" ? null : session.serviceLocationId ?? null
+                }
+                isAdmin={isAdmin}
+                initialLocationId={initialLocationId}
+              />
+              <ReceiptQuantityField defaultValue={1} min={0} />
             </div>
-          </div>
+            <ReceiptDatesFields defaultReceivedAt={defaultReceivedAt} />
+            <details className="group border-t border-(--line) pt-2">
+              <summary className="flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-(--brand) hover:underline [&::-webkit-details-marker]:hidden">
+                <Plus size={16} aria-hidden className="group-open:hidden" />
+                <Minus size={16} aria-hidden className="hidden group-open:block" />
+                <span className="group-open:hidden">
+                  <span className="group-has-[textarea:not(:placeholder-shown)]:hidden">Dodaj</span>
+                  <span className="hidden group-has-[textarea:not(:placeholder-shown)]:inline">Prikaži</span>
+                  {" "}napomenu
+                </span>
+                <span className="hidden group-open:inline">Sakrij napomenu</span>
+              </summary>
+              <textarea name="note" aria-label="Napomena" placeholder="Napomena" className="textarea block" rows={3} />
+            </details>
+          </section>
         </div>
       </WorkOrderCreateForm>
     </main>
