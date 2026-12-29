@@ -79,23 +79,23 @@ export default function ExtinguisherTypeCombobox(props: {
       >
         {selectedParts ? (
           <span className="truncate">
-            <span className="font-medium text-slate-900">{selectedParts.main}</span>
+            <span className="font-medium text-[#1d1d1f]">{selectedParts.main}</span>
             {selectedParts.meta ? (
-              <span className="ml-1 text-slate-400">{selectedParts.meta}</span>
+              <span className="ml-1 text-[#55565c]">{selectedParts.meta}</span>
             ) : null}
           </span>
         ) : (
-          <span className="text-slate-500">{placeholder ?? "-- odaberi --"}</span>
+          <span className="text-[#55565c]">{placeholder ?? "-- odaberi --"}</span>
         )}
-        <span className="text-slate-400 shrink-0">▾</span>
+        <span className="text-[#55565c] shrink-0">▾</span>
       </button>
 
       {open && !disabled && (
         <div
-          className="absolute left-0 right-0 z-20 mt-1 rounded-lg border border-slate-200 bg-white shadow-lg"
+          className="absolute left-0 right-0 z-20 mt-1 rounded-lg border border-[#dadadd] bg-white"
           role="listbox"
         >
-          <div className="p-2 border-b border-slate-100">
+          <div className="p-2 border-b border-[#dadadd]">
             <input
               ref={inputRef}
               type="text"
@@ -127,8 +127,8 @@ export default function ExtinguisherTypeCombobox(props: {
               <button
                 type="button"
                 className={[
-                  "w-full text-left px-3 py-2 hover:bg-slate-50",
-                  !value ? "bg-slate-50" : "",
+                  "w-full text-left px-3 py-2 hover:bg-[#f6f6f5]",
+                  !value ? "bg-[#f6f6f5]" : "",
                 ].join(" ")}
                 onClick={() => {
                   onChange("");
@@ -136,7 +136,7 @@ export default function ExtinguisherTypeCombobox(props: {
                   setQuery("");
                 }}
               >
-                <span className="text-slate-500">-- odaberi --</span>
+                <span className="text-[#55565c]">-- odaberi --</span>
               </button>
             </li>
             {filtered.map((o) => {
@@ -147,8 +147,8 @@ export default function ExtinguisherTypeCombobox(props: {
                   <button
                     type="button"
                     className={[
-                      "w-full text-left px-3 py-2 hover:bg-slate-50",
-                      active ? "bg-indigo-50" : "",
+                      "w-full text-left px-3 py-2 hover:bg-[#f6f6f5]",
+                      active ? "bg-[#fff2f4]" : "",
                     ].join(" ")}
                     onClick={() => {
                       onChange(o.id);
@@ -156,14 +156,14 @@ export default function ExtinguisherTypeCombobox(props: {
                       setQuery("");
                     }}
                   >
-                    <span className="font-medium text-slate-900">{main}</span>
-                    {meta ? <span className="ml-1 text-slate-400">{meta}</span> : null}
+                    <span className="font-medium text-[#1d1d1f]">{main}</span>
+                    {meta ? <span className="ml-1 text-[#55565c]">{meta}</span> : null}
                   </button>
                 </li>
               );
             })}
             {filtered.length === 0 && (
-              <li className="px-3 py-2 text-slate-500">Nema rezultata.</li>
+              <li className="px-3 py-2 text-[#55565c]">Nema rezultata.</li>
             )}
           </ul>
         </div>

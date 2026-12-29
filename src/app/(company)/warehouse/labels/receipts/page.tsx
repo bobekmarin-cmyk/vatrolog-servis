@@ -25,14 +25,14 @@ export default async function LabelReceiptsListPage() {
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-xs uppercase tracking-wide text-slate-500">
+          <div className="text-xs uppercase tracking-wide text-[#55565c]">
             <Link href="/warehouse/labels" className="hover:underline">
               Servisne naljepnice
             </Link>{" "}
             / Primke
           </div>
-          <h1 className="text-3xl font-bold">Primke naljepnica</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Primke naljepnica</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Popis svih ulaznih dokumenata za servisne naljepnice.
           </p>
         </div>
@@ -41,10 +41,10 @@ export default async function LabelReceiptsListPage() {
         </Link>
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <section className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="px-3 py-2">Broj</th>
                 <th className="px-3 py-2">Datum</th>
@@ -59,21 +59,21 @@ export default async function LabelReceiptsListPage() {
               {receipts.map((r) => {
                 const totalQty = r.items.reduce((s, i) => s + i.quantity, 0);
                 return (
-                  <tr key={r.id} className="hover:bg-slate-50">
+                  <tr key={r.id} className="hover:bg-[#f6f6f5]">
                     <td className="px-3 py-2 font-mono text-xs">{r.number}</td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       {formatDateDdMmYyyy(r.receiptDate)}
                     </td>
-                    <td className="px-3 py-2 text-slate-600">{r.reference ?? "—"}</td>
+                    <td className="px-3 py-2 text-[#55565c]">{r.reference ?? "—"}</td>
                     <td className="px-3 py-2 text-right">{r._count.items}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{totalQty}</td>
-                    <td className="px-3 py-2 text-slate-600">
+                    <td className="px-3 py-2 text-[#55565c]">
                       {r.createdBy?.username ?? r.createdBy?.email ?? "—"}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <Link
                         href={`/warehouse/labels/receipts/${r.id}`}
-                        className="text-xs font-medium text-slate-700 hover:underline"
+                        className="text-xs font-medium text-[#1d1d1f] hover:underline"
                       >
                         Otvori →
                       </Link>
@@ -83,7 +83,7 @@ export default async function LabelReceiptsListPage() {
               })}
               {receipts.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-10 text-center text-slate-500">
+                  <td colSpan={7} className="px-3 py-10 text-center text-[#55565c]">
                     Još nema primki naljepnica.
                   </td>
                 </tr>

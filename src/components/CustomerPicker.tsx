@@ -205,15 +205,15 @@ export default function CustomerPicker({
 
           {required && !selected && <p className="help">Tipkaj min 2 slova za pretragu kupca.</p>}
 
-          {loading && <div className="text-sm text-gray-500">Tražim…</div>}
+          {loading && <div className="text-sm text-[#55565c]">Tražim…</div>}
 
           {!loading && items.length > 0 && (
-            <div className="rounded-2xl bg-white shadow-sm divide-y">
+            <div className="rounded-md bg-white divide-y">
               {items.map((c) => (
                 <button
                   key={c.id}
                   type="button"
-                  className="w-full text-left p-3 hover:bg-slate-50"
+                  className="w-full text-left p-3 hover:bg-[#f6f6f5]"
                   onClick={() => {
                     setSelected(c);
                     setQ(`${c.shortName ?? c.name} (${c.oib})`);
@@ -222,11 +222,11 @@ export default function CustomerPicker({
                   }}
                 >
                   <div className="font-medium">{c.shortName ?? c.name}</div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-[#55565c]">
                     {c.oib} · {c.address}
                   </div>
                   {(c.contactPerson || c.phone) && (
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-[#55565c]">
                       {c.contactPerson ?? ""}
                       {c.contactPerson && c.phone ? " · " : ""}
                       {c.phone ?? ""}
@@ -238,8 +238,8 @@ export default function CustomerPicker({
           )}
 
           {enableQuickCreate && !loading && q.trim().length >= 2 && items.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
-              <p className="text-slate-700">Kupac nije pronađen.</p>
+            <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
+              <p className="text-[#1d1d1f]">Kupac nije pronađen.</p>
               <button
                 type="button"
                 className="mt-2 text-xs font-medium underline"
@@ -260,11 +260,11 @@ export default function CustomerPicker({
           ) : null}
 
           {quickCreateSuccess ? (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{quickCreateSuccess}</div>
+            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{quickCreateSuccess}</div>
           ) : null}
 
           {enableQuickCreate && showQuickCreate ? (
-            <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+            <div className="space-y-2 rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="sm:col-span-2 flex gap-2">
                   <input
@@ -363,14 +363,14 @@ export default function CustomerPicker({
           ) : null}
         </>
       ) : (
-        <div className="rounded-2xl bg-white shadow-sm p-3 text-sm">
+        <div className="rounded-md bg-white p-3 text-sm">
           <div className="flex items-start justify-between gap-3">
             <div className="font-medium">
               {selected.shortName ?? selected.name} ({selected.oib})
             </div>
-            <span className="badge badge-tight badge-success whitespace-nowrap">✓ Odabrano</span>
+            <span className="badge badge-tight badge-success whitespace-nowrap">Odabrano</span>
           </div>
-          <div className="text-gray-600">{hint}</div>
+          <div className="text-[#55565c]">{hint}</div>
           <button
             type="button"
             className="mt-2 text-xs underline"

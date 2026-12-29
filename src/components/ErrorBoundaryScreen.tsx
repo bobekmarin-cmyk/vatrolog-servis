@@ -34,12 +34,12 @@ export default function ErrorBoundaryScreen({
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+      <div className="w-full max-w-md rounded-md border border-[#dadadd] bg-white p-6 text-center">
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-xl text-amber-700">
           !
         </div>
-        <h1 className="text-lg font-bold text-slate-900">{title}</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <h1 className="text-lg font-bold text-[#1d1d1f]">{title}</h1>
+        <p className="mt-2 text-sm text-[#55565c]">
           Stranica se nije uspjela učitati. Podaci su sigurni — pokušajte ponovno za koji
           trenutak.
         </p>
@@ -54,7 +54,7 @@ export default function ErrorBoundaryScreen({
         </div>
 
         {error.digest ? (
-          <p className="mt-4 font-mono text-[11px] text-slate-400">Kod: {error.digest}</p>
+          <p className="mt-4 font-mono text-[11px] text-[#55565c]">Kod: {error.digest}</p>
         ) : null}
       </div>
     </div>

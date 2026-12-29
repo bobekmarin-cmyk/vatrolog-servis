@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDialog } from "@/components/ui/useDialog";
 import {
@@ -107,10 +108,10 @@ export default function AuthorizationsTable(props: {
   }, [states, filter]);
 
   function StatusIndicator({ s }: { s: RowStatus }) {
-    if (s === "saving") return <span className="text-xs text-slate-500">spremam…</span>;
+    if (s === "saving") return <span className="text-xs text-[#55565c]">spremam…</span>;
     if (s === "saved") return <span className="text-xs font-medium text-emerald-700">spremljeno</span>;
     if (s === "error") return <span className="text-xs font-medium text-rose-700">greška</span>;
-    return <span className="text-xs text-slate-400">&nbsp;</span>;
+    return <span className="text-xs text-[#55565c]">&nbsp;</span>;
   }
 
   const isPerManu = props.strategy === "PER_MANUFACTURER";
@@ -147,7 +148,7 @@ export default function AuthorizationsTable(props: {
 
       <MinimalTableShell>
         <table className="w-full text-sm">
-          <thead className="border-b border-slate-200 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          <thead className="border-b border-[#dadadd] text-left text-[11px] font-medium uppercase tracking-wide text-[#55565c]">
             <tr>
               <th className={MIN_TABLE_TH + " w-[260px]"}>Proizvođač</th>
               <th className={MIN_TABLE_TH + " w-[120px]"}>Aktivno</th>
@@ -158,22 +159,22 @@ export default function AuthorizationsTable(props: {
               <th className={MIN_TABLE_TH + " w-[110px]"}>Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#dadadd]">
             {visible.map((r) => {
               const expired = r.active && isExpired(r.expiresAt);
               const hasCodes = rowHasCodes(r);
               return (
-                <tr key={r.manufacturerId} className="hover:bg-slate-50/60">
-                  <td className={MIN_TABLE_TD + " font-medium text-slate-900"}>{r.manufacturerName}</td>
+                <tr key={r.manufacturerId} className="hover:bg-[#f6f6f5]">
+                  <td className={MIN_TABLE_TD + " font-medium text-[#1d1d1f]"}>{r.manufacturerName}</td>
                   <td className={MIN_TABLE_TD}>
-                    <div className="inline-flex overflow-hidden rounded-md ring-1 ring-slate-200">
+                    <div className="inline-flex overflow-hidden rounded-md ring-1 ring-[#dadadd]">
                       <button
                         type="button"
                         className={
                           "px-3 py-1.5 text-xs font-semibold transition-colors " +
                           (r.active
                             ? "bg-emerald-600 text-white"
-                            : "bg-white text-slate-500 hover:bg-slate-50")
+                            : "bg-white text-[#55565c] hover:bg-[#f6f6f5]")
                         }
                         aria-pressed={r.active}
                         onClick={() => {
@@ -185,10 +186,10 @@ export default function AuthorizationsTable(props: {
                       <button
                         type="button"
                         className={
-                          "px-3 py-1.5 text-xs font-semibold transition-colors border-l border-slate-200 " +
+                          "px-3 py-1.5 text-xs font-semibold transition-colors border-l border-[#dadadd] " +
                           (!r.active
-                            ? "bg-slate-700 text-white"
-                            : "bg-white text-slate-500 hover:bg-slate-50")
+                            ? "bg-[#1d1d1f] text-white"
+                            : "bg-white text-[#55565c] hover:bg-[#f6f6f5]")
                         }
                         aria-pressed={!r.active}
                         onClick={() => {
@@ -214,11 +215,11 @@ export default function AuthorizationsTable(props: {
                       {r.expiresAt ? (
                         <button
                           type="button"
-                          className="text-xs text-slate-400 hover:text-slate-700"
+                          className="text-xs text-[#55565c] hover:text-[#1d1d1f]"
                           title="Ukloni datum"
                           onClick={() => save(r.manufacturerId, { expiresAt: "" })}
                         >
-                          ✕
+                          <X size={14} strokeWidth={1.75} aria-hidden />
                         </button>
                       ) : null}
                     </div>
@@ -237,7 +238,7 @@ export default function AuthorizationsTable(props: {
                             "inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors " +
                             (hasCodes
                               ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50") +
+                              : "border-[#dadadd] bg-white text-[#1d1d1f] hover:bg-[#f6f6f5]") +
                             (!r.active ? " cursor-not-allowed opacity-50" : "")
                           }
                           title={
@@ -251,11 +252,11 @@ export default function AuthorizationsTable(props: {
                           {hasCodes ? "Uredi šifre" : "Unesi šifre"}
                         </button>
                         {hasCodes ? (
-                          <span className="truncate font-mono text-xs text-slate-600">
+                          <span className="truncate font-mono text-xs text-[#55565c]">
                             {codesSummary(r)}
                           </span>
                         ) : (
-                          <span className="text-xs text-slate-400">— bez šifri —</span>
+                          <span className="text-xs text-[#55565c]">— bez šifri —</span>
                         )}
                       </div>
                     </td>
@@ -268,7 +269,7 @@ export default function AuthorizationsTable(props: {
             })}
             {visible.length === 0 && (
               <tr>
-                <td className="p-6 text-center text-sm text-slate-500" colSpan={isPerManu ? 5 : 4}>
+                <td className="p-6 text-center text-sm text-[#55565c]" colSpan={isPerManu ? 5 : 4}>
                   Nema proizvođača za prikaz.
                 </td>
               </tr>

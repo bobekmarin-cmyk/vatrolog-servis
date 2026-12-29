@@ -8,12 +8,13 @@ import {
   markRead,
   UPDATE_SECTION_LABELS,
 } from "@/lib/notifications";
+import { Star } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 const SECTION_BADGE_CLASSES: Record<string, string> = {
   NEW: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  IMPROVED: "bg-indigo-100 text-indigo-800 border-indigo-200",
+  IMPROVED: "bg-[#fff2f4] text-[#b41238] border-[#dadadd]",
   FIXED: "bg-amber-100 text-amber-800 border-amber-200",
   IMPORTANT: "bg-rose-100 text-rose-800 border-rose-200",
 };
@@ -48,13 +49,13 @@ export default async function NotificationDetailPage({
       <div>
         <Link
           href="/notifications"
-          className="text-sm text-slate-600 hover:text-slate-900 hover:underline"
+          className="text-sm text-[#55565c] hover:text-[#1d1d1f] hover:underline"
         >
           ← Sve obavijesti
         </Link>
       </div>
 
-      <article className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <article className="rounded-lg border border-[#dadadd] bg-white p-5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span
             className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
@@ -63,27 +64,27 @@ export default async function NotificationDetailPage({
               color: n.category.color ?? "#475569",
             }}
           >
-            {n.category.isUpdate ? "★ " : ""}
+            {n.category.isUpdate ? <Star size={11} strokeWidth={1.75} className="mr-0.5 inline" aria-hidden /> : null}
             {n.category.name}
           </span>
-          <span className="text-slate-500">{formatDateDdMmYyyy(date)}</span>
+          <span className="text-[#55565c]">{formatDateDdMmYyyy(date)}</span>
           {n.authorPlatformUser?.username ? (
-            <span className="text-slate-500">· {n.authorPlatformUser.username}</span>
+            <span className="text-[#55565c]">· {n.authorPlatformUser.username}</span>
           ) : null}
           {update?.version ? (
-            <span className="rounded-md border border-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-700">
+            <span className="rounded-md border border-[#dadadd] px-2 py-0.5 font-mono text-[11px] text-[#1d1d1f]">
               v{update.version}
             </span>
           ) : null}
         </div>
 
-        <h1 className="mt-3 text-2xl font-bold text-slate-900">{n.title}</h1>
+        <h1 className="mt-3 text-2xl font-semibold text-[#1d1d1f]">{n.title}</h1>
         {n.summary ? (
-          <p className="mt-1 text-sm text-slate-600">{n.summary}</p>
+          <p className="mt-1 text-sm text-[#55565c]">{n.summary}</p>
         ) : null}
 
         {n.body && n.body.trim().length > 0 ? (
-          <div className="prose prose-sm mt-5 max-w-none whitespace-pre-wrap text-slate-800">
+          <div className="prose prose-sm mt-5 max-w-none whitespace-pre-wrap text-[#1d1d1f]">
             {n.body}
           </div>
         ) : null}
@@ -95,7 +96,7 @@ export default async function NotificationDetailPage({
                 key={idx}
                 className={[
                   "rounded-lg border p-4",
-                  SECTION_BADGE_CLASSES[s.kind] ?? "bg-slate-100 text-slate-800 border-slate-200",
+                  SECTION_BADGE_CLASSES[s.kind] ?? "bg-[#f6f6f5] text-[#1d1d1f] border-[#dadadd]",
                 ].join(" ")}
               >
                 <h2 className="text-sm font-semibold uppercase tracking-wide">

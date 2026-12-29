@@ -10,13 +10,13 @@ export const dynamic = "force-dynamic";
 
 function totalStockQtyClass(totalQty: number): string {
   if (totalQty < 0) return "text-rose-700";
-  return "text-slate-900";
+  return "text-[#1d1d1f]";
 }
 
 function alertLinesClass(low: number, negative: number): string {
   if (negative > 0) return "text-rose-700";
   if (low > 0) return "text-amber-700";
-  return "text-slate-900";
+  return "text-[#1d1d1f]";
 }
 
 export default async function WarehousePartsIndexPage() {
@@ -114,8 +114,8 @@ export default async function WarehousePartsIndexPage() {
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Skladište – dijelovi</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Skladište – dijelovi</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Dijelovi su definirani na platform razini; ovdje vodite stanje vaše tvrtke. Ispod su samo proizvođači
             za koje imate aktivno ovlaštenje (
             <Link href="/admin/settings/authorizations" className="underline">
@@ -135,9 +135,9 @@ export default async function WarehousePartsIndexPage() {
       </div>
 
       {manufacturers.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
+        <div className="rounded-md border border-dashed border-[#dadadd] bg-[#f6f6f5] p-8 text-center text-sm text-[#55565c]">
           Nemate aktivnih ovlaštenja za nijednog proizvođača. Uključite ih u{" "}
-          <Link href="/admin/settings/authorizations" className="font-medium text-slate-900 underline">
+          <Link href="/admin/settings/authorizations" className="font-medium text-[#1d1d1f] underline">
             Postavke → Ovlaštenja
           </Link>
           .
@@ -155,25 +155,25 @@ export default async function WarehousePartsIndexPage() {
               <Link
                 key={m.id}
                 href={`/warehouse/manufacturer/${m.id}`}
-                className="group flex min-h-0 flex-col rounded-md border border-slate-200 bg-white px-2 py-1.5 transition-colors hover:border-slate-400"
+                className="group flex min-h-0 flex-col rounded-md border border-[#dadadd] bg-white px-2 py-1.5 transition-colors hover:border-[#b41238]"
               >
                 <div
-                  className="line-clamp-2 text-xs font-medium leading-snug text-slate-900 group-hover:underline"
+                  className="line-clamp-2 text-xs font-medium leading-snug text-[#1d1d1f] group-hover:underline"
                   title={title}
                 >
                   {title}
                 </div>
-                <div className="mt-1.5 grid grid-cols-3 gap-x-0.5 border-t border-slate-100 pt-1.5">
+                <div className="mt-1.5 grid grid-cols-3 gap-x-0.5 border-t border-[#dadadd] pt-1.5">
                   <div className="min-w-0 text-center">
-                    <div className="text-[9px] font-medium uppercase leading-none tracking-wide text-slate-500">
+                    <div className="text-[9px] font-medium uppercase leading-none tracking-wide text-[#55565c]">
                       Kat.
                     </div>
-                    <div className="mt-0.5 text-lg font-bold tabular-nums leading-none text-slate-900">
+                    <div className="mt-0.5 text-lg font-bold tabular-nums leading-none text-[#1d1d1f]">
                       {catCount}
                     </div>
                   </div>
                   <div className="min-w-0 text-center">
-                    <div className="text-[9px] font-medium uppercase leading-none tracking-wide text-slate-500">
+                    <div className="text-[9px] font-medium uppercase leading-none tracking-wide text-[#55565c]">
                       Kom.
                     </div>
                     <div
@@ -185,7 +185,7 @@ export default async function WarehousePartsIndexPage() {
                     </div>
                   </div>
                   <div className="min-w-0 text-center">
-                    <div className="text-[9px] font-medium uppercase leading-none tracking-wide text-slate-500">
+                    <div className="text-[9px] font-medium uppercase leading-none tracking-wide text-[#55565c]">
                       Upoz.
                     </div>
                     <div
@@ -224,13 +224,18 @@ export default async function WarehousePartsIndexPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Zadnje primke</h2>
-          <Link href="/warehouse/receipts" className="text-sm text-slate-600 hover:underline">
+          <Link href="/warehouse/receipts" className="text-sm text-[#55565c] hover:underline">
             Sve primke →
           </Link>
         </div>
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {recentReceipts.length === 0 ? (
+          <div className="rounded-md border border-[#dadadd] bg-white px-3 py-10 text-center text-sm text-[#55565c]">
+            Još nema primki. Kliknite <strong>Nova primka</strong> da unesete prvu.
+          </div>
+        ) : (
+        <div className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="px-3 py-2">Broj</th>
                 <th className="px-3 py-2">Datum</th>
@@ -245,7 +250,7 @@ export default async function WarehousePartsIndexPage() {
               {recentReceipts.map((r) => {
                 const totalQty = r.items.reduce((s, i) => s + i.quantity, 0);
                 return (
-                  <tr key={r.id} className="hover:bg-slate-50">
+                  <tr key={r.id} className="hover:bg-[#f6f6f5]">
                     <td className="px-3 py-2 font-mono text-xs">
                       <Link href={`/warehouse/receipts/${r.id}`} className="hover:underline">
                         {r.number}
@@ -253,25 +258,19 @@ export default async function WarehousePartsIndexPage() {
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatDateDdMmYyyy(r.receiptDate)}</td>
                     <td className="px-3 py-2">{r.supplierName}</td>
-                    <td className="px-3 py-2 text-slate-600">{r.reference ?? "—"}</td>
+                    <td className="px-3 py-2 text-[#55565c]">{r.reference ?? "—"}</td>
                     <td className="px-3 py-2 text-right">{r._count.items}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{totalQty}</td>
-                    <td className="px-3 py-2 text-slate-600">
+                    <td className="px-3 py-2 text-[#55565c]">
                       {r.createdBy?.username ?? r.createdBy?.email ?? "—"}
                     </td>
                   </tr>
                 );
               })}
-              {recentReceipts.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-10 text-center text-slate-500">
-                    Još nema primki. Kliknite <strong>Nova primka</strong> da unesete prvu.
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </main>
   );

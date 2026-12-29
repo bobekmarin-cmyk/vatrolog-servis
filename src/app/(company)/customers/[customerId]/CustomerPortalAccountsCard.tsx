@@ -9,8 +9,8 @@ const STATUS_LABEL: Record<NonNullable<Status>, { label: string; cls: string }> 
   PENDING_INVITE: { label: "Administrator pozvan", cls: "border-amber-200 bg-amber-50 text-amber-800" },
   REQUESTED: { label: "Zahtjev za pristup", cls: "border-amber-200 bg-amber-50 text-amber-800" },
   ACTIVE: { label: "Moji aparati dijeljeni", cls: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-  DECLINED: { label: "Odbijeno", cls: "border-slate-200 bg-slate-50 text-slate-700" },
-  REVOKED: { label: "Pristup povučen", cls: "border-slate-200 bg-slate-50 text-slate-700" },
+  DECLINED: { label: "Odbijeno", cls: "border-[#dadadd] bg-[#f6f6f5] text-[#1d1d1f]" },
+  REVOKED: { label: "Pristup povučen", cls: "border-[#dadadd] bg-[#f6f6f5] text-[#1d1d1f]" },
 };
 
 export default function CustomerPortalAccountsCard({
@@ -77,13 +77,13 @@ export default function CustomerPortalAccountsCard({
             Portal aktivan
           </span>
         ) : (
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-500">
+          <span className="rounded-full border border-[#dadadd] bg-[#f6f6f5] px-3 py-1 text-xs font-semibold text-[#55565c]">
             Nije aktiviran
           </span>
         )}
       </div>
       <div className="surface-body space-y-4">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-[#55565c]">
           Pošaljite vlasniku pozivnicu za administratora Korisničkog portala (jedan račun). Administrator zatim sam, u
           portalu, dodaje ostale korisničke račune svoje tvrtke i upravlja njihovim ovlastima — vi ne upravljate tuđim
           računima niti vidite njihov popis.
@@ -102,7 +102,7 @@ export default function CustomerPortalAccountsCard({
               </button>
               <button
                 type="button"
-                className="btn h-9 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                className="btn h-9 border border-[#dadadd] bg-white text-[#1d1d1f] hover:bg-[#f6f6f5]"
                 disabled={busy !== null}
                 onClick={() => call("decline")}
               >
@@ -113,9 +113,9 @@ export default function CustomerPortalAccountsCard({
         ) : null}
 
         {existingPortalForOib && linkStatus !== "ACTIVE" && linkStatus !== "REQUESTED" ? (
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-            <div className="text-sm font-semibold text-blue-900">Ovaj vlasnik već koristi Korisnički portal</div>
-            <p className="mt-1 text-sm text-blue-800">
+          <div className="rounded-lg border border-[#dadadd] bg-[#fff2f4] p-3">
+            <div className="text-sm font-semibold text-[#1d1d1f]">Ovaj vlasnik već koristi Korisnički portal</div>
+            <p className="mt-1 text-sm text-[#b41238]">
               Za ovaj OIB portal je već aktiviran. Možete povezati i svoje aparate s vlasnikovim portalom — vlasnik tada
               vidi i vaše aparate. Time dajete privolu da se vaši aparati prikažu vlasniku.
             </p>
@@ -136,7 +136,7 @@ export default function CustomerPortalAccountsCard({
             </p>
             <button
               type="button"
-              className="btn mt-2 h-9 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              className="btn mt-2 h-9 border border-[#dadadd] bg-white text-[#1d1d1f] hover:bg-[#f6f6f5]"
               disabled={busy !== null || !email}
               onClick={async () => {
                 const ok = await call("invite", { email }, "resend");
@@ -177,9 +177,9 @@ export default function CustomerPortalAccountsCard({
         ) : null}
 
         {linkStatus === "ACTIVE" || linkStatus === "PENDING_INVITE" ? (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <div className="text-sm font-semibold text-slate-800">Povuci pristup mojim aparatima</div>
-            <p className="mt-1 text-xs text-slate-600">
+          <div className="rounded-lg border border-[#dadadd] bg-[#f6f6f5] p-3">
+            <div className="text-sm font-semibold text-[#1d1d1f]">Povuci pristup mojim aparatima</div>
+            <p className="mt-1 text-xs text-[#55565c]">
               Vlasnik više neće vidjeti aparate, naloge i dokumente koje servisira <strong>vaš</strong> servis. Aparati
               drugih servisa i korisnički računi ostaju aktivni — ovo utječe samo na vaše podatke.
             </p>

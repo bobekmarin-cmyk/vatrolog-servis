@@ -71,7 +71,7 @@ export default async function NewLabelReceiptPage({
   return (
     <main className="space-y-4">
       <div>
-        <div className="text-xs uppercase tracking-wide text-slate-500">
+        <div className="text-xs uppercase tracking-wide text-[#55565c]">
           <Link href="/warehouse/labels" className="hover:underline">
             Servisne naljepnice
           </Link>{" "}
@@ -81,17 +81,17 @@ export default async function NewLabelReceiptPage({
           </Link>{" "}
           / Nova
         </div>
-        <h1 className="text-3xl font-bold">Nova primka naljepnica</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Nova primka naljepnica</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Unesite stavke primljenih servisnih naljepnica. Dobavljač je uvijek MUP RH. Prikazuju se
           samo proizvođači za koje imate aktivno ovlaštenje. Spremanjem se automatski ažurira stanje.
         </p>
       </div>
 
       {manufacturers.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
+        <div className="rounded-md border border-dashed border-[#dadadd] bg-[#f6f6f5] p-8 text-center text-sm text-[#55565c]">
           Nemate aktivnih ovlaštenja. Aktivirajte ih u{" "}
-          <Link href="/admin/settings/authorizations" className="text-slate-900 underline">
+          <Link href="/admin/settings/authorizations" className="text-[#1d1d1f] underline">
             Postavke → Ovlaštenja
           </Link>{" "}
           kako biste mogli primati naljepnice.

@@ -91,8 +91,8 @@ export default async function NewWorkOrderPage({
     <main className="max-w-none space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Novi radni nalog</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Novi radni nalog</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Kreiraj nalog s kupcem i brojem aparata. Stavke se popunjavaju na detalju naloga.
           </p>
         </div>
@@ -107,14 +107,14 @@ export default async function NewWorkOrderPage({
       </div>
 
       {workshopLocationMissing ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
           Vaša servisna lokacija nije u aktivnoj listi (vjerojatno deaktivirana). Kontaktirajte
           podršku — bez toga radni nalozi za vašu lokaciju nisu dostupni.
         </div>
       ) : null}
 
       {justCreated && defaultCustomer ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Kupac <strong>{defaultCustomer.shortName || defaultCustomer.name}</strong> je uspješno
           kreiran i automatski odabran. Nastavi popunjavati radni nalog.
         </div>
@@ -123,15 +123,15 @@ export default async function NewWorkOrderPage({
       <ReceiptFormClient action="/api/work-orders/create" formId={formId} className="surface p-4">
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-1">
-            <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <div className="rounded-md bg-[#f6f6f5] px-3 py-2">
               <div className="table-muted">Broj naloga</div>
               <div className="table-strong">Generira se nakon spremanja</div>
             </div>
 
-            <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-3">
+            <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="text-sm font-medium text-slate-900">Odabir kupca</div>
+                  <div className="text-sm font-medium text-[#1d1d1f]">Odabir kupca</div>
                   <span className="badge badge-tight badge-info">Obavezno</span>
                 </div>
                 <Link

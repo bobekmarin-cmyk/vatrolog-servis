@@ -242,9 +242,9 @@ function DisplayNameSection({
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <div className="text-sm font-semibold text-slate-700">Naziv pošiljatelja</div>
-      <p className="mt-1 text-xs text-slate-500">
+    <div className="rounded-lg border border-[#dadadd] bg-white p-4">
+      <div className="text-sm font-semibold text-[#1d1d1f]">Naziv pošiljatelja</div>
+      <p className="mt-1 text-xs text-[#55565c]">
         Ime koje primatelji vide u Inboxu uz e-mail adresu (npr. <em>Tomislav Bobek</em> ili
         <em> FOSSLIN servis</em>). Vrijedi za Gmail i SMTP. Ako ostavite prazno, koristi se naziv
         tvrtke.
@@ -266,8 +266,8 @@ function DisplayNameSection({
           {saving ? "Spremam…" : "Spremi"}
         </button>
       </div>
-      <p className="mt-2 text-[11px] text-slate-500">
-        Pretpregled u Inboxu: <span className="font-medium text-slate-700">{effectivePreview}</span>
+      <p className="mt-2 text-[11px] text-[#55565c]">
+        Pretpregled u Inboxu: <span className="font-medium text-[#1d1d1f]">{effectivePreview}</span>
       </p>
     </div>
   );
@@ -288,9 +288,9 @@ function ActiveProviderPicker({
 }) {
   const active = status.activeProvider;
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-      <div className="text-sm font-semibold text-slate-700">Aktivni servis za slanje</div>
-      <p className="mt-1 text-xs text-slate-500">
+    <div className="rounded-lg border border-[#dadadd] bg-[#f6f6f5] p-4">
+      <div className="text-sm font-semibold text-[#1d1d1f]">Aktivni servis za slanje</div>
+      <p className="mt-1 text-xs text-[#55565c]">
         Imate konfigurirana oba servisa. Odaberite koji se koristi za slanje obavijesti kupcima.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -335,7 +335,7 @@ function ActiveOption({
         "flex min-w-[180px] flex-col items-start rounded-md border px-3 py-2 text-left text-sm transition-colors " +
         (selected
           ? "border-emerald-500 bg-emerald-50 text-emerald-900"
-          : "border-slate-300 bg-white hover:border-slate-400")
+          : "border-[#dadadd] bg-white hover:border-[#b41238]")
       }
     >
       <span className="flex items-center gap-2 font-semibold">
@@ -343,8 +343,8 @@ function ActiveOption({
         {label}
         {selected && <span className="text-xs font-medium text-emerald-700">(aktivno)</span>}
       </span>
-      {subLabel && <span className="text-xs text-slate-500">{subLabel}</span>}
-      {loading && <span className="text-xs text-slate-400">Spremam…</span>}
+      {subLabel && <span className="text-xs text-[#55565c]">{subLabel}</span>}
+      {loading && <span className="text-xs text-[#55565c]">Spremam…</span>}
     </button>
   );
 }
@@ -372,9 +372,9 @@ function GmailCard({
         <div>
           <div className="flex items-center gap-2">
             <GmailIcon />
-            <h3 className="text-base font-semibold text-slate-800">Gmail (Google)</h3>
+            <h3 className="text-base font-semibold text-[#1d1d1f]">Gmail (Google)</h3>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#55565c]">
             Povezivanje preko Google OAuth — najjednostavnije ako koristite @gmail.com ili Google Workspace.
           </p>
         </div>
@@ -394,12 +394,12 @@ function GmailCard({
               Poveži Gmail račun
             </a>
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-[11px] leading-relaxed text-[#55565c]">
             Klikom na „Poveži Gmail račun” bit ćete preusmjereni na Googleov ekran za odobrenje pristupa.
             Povezivanjem prihvaćate{" "}
             <a
               href="/legal/privacy#google-api"
-              className="underline hover:text-slate-700"
+              className="underline hover:text-[#1d1d1f]"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -408,7 +408,7 @@ function GmailCard({
             i{" "}
             <a
               href="/legal/google-api"
-              className="underline hover:text-slate-700"
+              className="underline hover:text-[#1d1d1f]"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -437,12 +437,12 @@ function GmailCard({
               {disconnecting ? "Odspajam…" : "Odspoji"}
             </button>
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-[11px] leading-relaxed text-[#55565c]">
             Odspajanjem brišemo OAuth tokene iz baze i opozivamo refresh token kod Googlea. Pristup
             možete dodatno opozvati i izravno na{" "}
             <a
               href="https://myaccount.google.com/permissions"
-              className="underline hover:text-slate-700"
+              className="underline hover:text-[#1d1d1f]"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -458,8 +458,8 @@ function GmailCard({
 
 function GmailDisclosure() {
   return (
-    <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
-      <p className="font-semibold text-slate-800">Što tražimo od Googlea:</p>
+    <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-xs leading-relaxed text-[#1d1d1f]">
+      <p className="font-semibold text-[#1d1d1f]">Što tražimo od Googlea:</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-4">
         <li>
           <code className="rounded bg-white px-1 text-[11px]">gmail.send</code> — slanje e-pošte iz vašeg
@@ -471,13 +471,13 @@ function GmailDisclosure() {
           spojenog računa u sučelju, radi vaše kontrole.
         </li>
       </ul>
-      <p className="mt-2 font-semibold text-slate-800">Ne radimo:</p>
+      <p className="mt-2 font-semibold text-[#1d1d1f]">Ne radimo:</p>
       <p>
         ne čitamo inbox, ne pohranjujemo tijela poruka, ne dijelimo Gmail podatke s trećim stranama, ne
         koristimo ih za oglašavanje ni za treniranje AI/ML modela. Korištenje je sukladno{" "}
         <a
           href="https://developers.google.com/terms/api-services-user-data-policy"
-          className="underline hover:text-slate-900"
+          className="underline hover:text-[#1d1d1f]"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -486,7 +486,7 @@ function GmailDisclosure() {
         i Limited Use zahtjevima. Detalji:{" "}
         <a
           href="/legal/google-api"
-          className="underline hover:text-slate-900"
+          className="underline hover:text-[#1d1d1f]"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -529,9 +529,9 @@ function SmtpCard({
         <div>
           <div className="flex items-center gap-2">
             <SmtpIcon />
-            <h3 className="text-base font-semibold text-slate-800">SMTP (vlastita domena)</h3>
+            <h3 className="text-base font-semibold text-[#1d1d1f]">SMTP (vlastita domena)</h3>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#55565c]">
             Koristite vlastiti SMTP server (npr. <span className="font-medium">info@moj-servis.hr</span>).
             Radi s Zoho, Microsoft 365, cPanel hostingom i sl.
           </p>
@@ -694,7 +694,7 @@ function SmtpForm({
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+    <form onSubmit={handleSave} className="space-y-3 rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3">
       <div>
         <label className="label">Predložak</label>
         <select
@@ -708,7 +708,7 @@ function SmtpForm({
             </option>
           ))}
         </select>
-        {presetHint && <p className="mt-1 text-xs text-slate-500">{presetHint}</p>}
+        {presetHint && <p className="mt-1 text-xs text-[#55565c]">{presetHint}</p>}
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -743,7 +743,7 @@ function SmtpForm({
           checked={secure}
           onChange={(e) => setSecure(e.target.checked)}
         />
-        <label htmlFor="smtp_secure" className="text-sm text-slate-700">
+        <label htmlFor="smtp_secure" className="text-sm text-[#1d1d1f]">
           SSL/TLS (port 465). Za 587 ili 25 ostavite isključeno (STARTTLS).
         </label>
       </div>
@@ -773,7 +773,7 @@ function SmtpForm({
             />
             <button
               type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-slate-700"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[#55565c] hover:text-[#1d1d1f]"
               onClick={() => setShowPassword((s) => !s)}
             >
               {showPassword ? "Sakrij" : "Prikaži"}
@@ -791,7 +791,7 @@ function SmtpForm({
             value={fromEmail}
             onChange={(e) => setFromEmail(e.target.value)}
           />
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#55565c]">
             Adresa koja se prikazuje primatelju. Ako ostavite prazno, koristi se korisničko ime.
           </p>
         </div>
@@ -803,7 +803,7 @@ function SmtpForm({
             value={fromName}
             onChange={(e) => setFromName(e.target.value)}
           />
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#55565c]">
             Ime tvrtke uz e-mail. Ako ostavite prazno, koristi se naziv tvrtke iz postavki.
           </p>
         </div>
@@ -937,8 +937,8 @@ function StatusBadge({ active, showActiveLabel }: { active: boolean; showActiveL
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#f6f6f5] px-2.5 py-0.5 text-xs font-semibold text-[#55565c]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[#dadadd]" />
       Povezano
     </span>
   );

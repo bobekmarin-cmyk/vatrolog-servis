@@ -149,8 +149,8 @@ export default function AdminUsersClient({
       <section className="surface">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Username</th>
                 <th className="p-3">Uloga</th>
                 <th className="p-3">Lokacija</th>
@@ -160,16 +160,16 @@ export default function AdminUsersClient({
                 <th className="p-3">Akcije</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {sorted.map((a) => {
                 const status = statusOf(a.active, a.lastLoginAt);
                 const isCurrent = a.id === currentAccountId;
                 return (
-                  <tr key={a.id} className="hover:bg-gray-50 align-top">
+                  <tr key={a.id} className="hover:bg-[#f6f6f5] align-top">
                     <td className="p-3 font-mono text-xs whitespace-nowrap">
                       {a.username}
                       {isCurrent && (
-                        <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span className="ml-2 rounded bg-[#dadadd] px-1.5 py-0.5 text-[10px] font-semibold text-[#1d1d1f]">
                           vi
                         </span>
                       )}
@@ -191,7 +191,7 @@ export default function AdminUsersClient({
                           />
                         </div>
                       ) : a.role === "ADMIN" ? (
-                        <span className="text-xs text-slate-400">— (svi)</span>
+                        <span className="text-xs text-[#55565c]">— (svi)</span>
                       ) : (
                         <span className="text-xs text-rose-600">bez lokacije</span>
                       )}
@@ -209,24 +209,24 @@ export default function AdminUsersClient({
                           </span>
                         )}
                         {status === "INACTIVE" && (
-                          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                          <span className="rounded-full bg-[#dadadd] px-2 py-0.5 text-xs font-semibold text-[#1d1d1f]">
                             Neaktivan
                           </span>
                         )}
                         {a.activeToken ? (
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-[#55565c]">
                             {tokenLabel(a.activeToken.type)} aktivan · vrijedi do {dt(a.activeToken.expiresAt)}
                           </span>
                         ) : a.latestToken ? (
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-[#55565c]">
                             {tokenLabel(a.latestToken.type)} {relative(a.latestToken.createdAt)}
                             {a.latestToken.used ? " · iskorišten" : ""}
                           </span>
                         ) : null}
                       </div>
                     </td>
-                    <td className="p-3 text-xs text-slate-700">{a.email ?? "—"}</td>
-                    <td className="p-3 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="p-3 text-xs text-[#1d1d1f]">{a.email ?? "—"}</td>
+                    <td className="p-3 text-xs text-[#55565c] whitespace-nowrap">
                       {a.lastLoginAt ? dt(a.lastLoginAt) : "—"}
                     </td>
                     <td className="p-3">
@@ -255,7 +255,7 @@ export default function AdminUsersClient({
               })}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-6 text-center text-slate-500">
+                  <td colSpan={7} className="p-6 text-center text-[#55565c]">
                     Nema računa.
                   </td>
                 </tr>
@@ -274,13 +274,13 @@ export default function AdminUsersClient({
             if (e.target === e.currentTarget) setEditing(null);
           }}
         >
-          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-lg bg-white p-5">
             <div className="mb-3">
-              <h3 className="text-lg font-bold">Promjena lozinke</h3>
-              <p className="mt-1 text-xs text-slate-500">
+              <h3 className="text-lg font-semibold">Promjena lozinke</h3>
+              <p className="mt-1 text-xs text-[#55565c]">
                 Račun: <span className="font-mono">{editing.username}</span>
                 {editing.id === currentAccountId && (
-                  <span className="ml-2 text-slate-400">(vaš račun)</span>
+                  <span className="ml-2 text-[#55565c]">(vaš račun)</span>
                 )}
               </p>
             </div>

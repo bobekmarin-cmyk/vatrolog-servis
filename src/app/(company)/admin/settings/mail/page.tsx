@@ -28,7 +28,7 @@ export default async function MailSettingsPage({
           </div>
           <div className="surface max-w-3xl p-5">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-slate-600">{planUpgradeMessage("MAIL_SENDING")}</p>
+              <p className="text-sm text-[#55565c]">{planUpgradeMessage("MAIL_SENDING")}</p>
               <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 whitespace-nowrap">
                 Standard plan
               </span>
@@ -71,7 +71,7 @@ export default async function MailSettingsPage({
         <MailIntegrationsSection initial={mailStatus} />
       </section>
 
-      <section className="space-y-3 border-t border-slate-200 pt-8">
+      <section className="space-y-3 border-t border-[#dadadd] pt-8">
         <div>
           <h2 className="h1">Predlošci obavijesti</h2>
           <p className="subtle mt-1">

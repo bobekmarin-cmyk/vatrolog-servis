@@ -209,12 +209,12 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">Audit log</h2>
-          <p className="text-sm text-slate-600">
+          <h2 className="text-xl font-semibold">Audit log</h2>
+          <p className="text-sm text-[#55565c]">
             Popis svih osjetljivih akcija u vašoj tvrtki — tko, što, kad i s kojeg IP-a.
           </p>
         </div>
-        <div className="text-sm text-slate-600">
+        <div className="text-sm text-[#55565c]">
           Ukupno zapisa: <strong>{total}</strong>
         </div>
       </div>
@@ -230,8 +230,8 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
               className={[
                 "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                 active
-                  ? "border-slate-900 bg-slate-900 text-white"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
+                  ? "border-[#1d1d1f] bg-[#1d1d1f] text-white"
+                  : "border-[#dadadd] bg-white text-[#1d1d1f] hover:bg-[#f6f6f5]",
               ].join(" ")}
             >
               {q.label}
@@ -243,10 +243,10 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
       {/* Forma pretrage */}
       <form
         method="get"
-        className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4"
+        className="flex flex-wrap items-end gap-3 rounded-md border border-[#dadadd] bg-white p-4"
       >
         <div>
-          <label className="block text-xs font-semibold text-slate-500">Akcija (sadrži)</label>
+          <label className="block text-xs font-semibold text-[#55565c]">Akcija (sadrži)</label>
           <input
             name="action"
             defaultValue={action ?? ""}
@@ -263,7 +263,7 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
           </datalist>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-500">Entitet</label>
+          <label className="block text-xs font-semibold text-[#55565c]">Entitet</label>
           <input
             name="entity"
             defaultValue={entity ?? ""}
@@ -288,18 +288,18 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
       </form>
 
       {/* Pomoćnik: popis akcija */}
-      <details className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-        <summary className="cursor-pointer select-none font-semibold text-slate-800">
+      <details className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-4 text-sm">
+        <summary className="cursor-pointer select-none font-semibold text-[#1d1d1f]">
           Popis akcija koje se mogu pretraživati
         </summary>
         <div className="mt-3 space-y-4">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-[#55565c]">
             Kliknite na akciju da primijenite kao filter. Pretraga radi po <em>sadržaju</em> — npr. upis{" "}
             <code className="rounded bg-white px-1">customer</code> pronalazi sve akcije vezane za kupce.
           </p>
           {ACTION_CATALOG.map((group) => (
             <div key={group.group}>
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#55565c]">
                 {group.group}
               </div>
               <ul className="space-y-1.5">
@@ -307,14 +307,14 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
                   <li key={a.key} className="flex flex-wrap items-baseline gap-2">
                     <Link
                       href={`${basePath}${buildQuery({ action: a.key })}`}
-                      className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-white hover:bg-slate-700"
+                      className="rounded bg-[#1d1d1f] px-1.5 py-0.5 font-mono text-xs text-white hover:bg-[#3a3a3c]"
                     >
                       {a.key}
                     </Link>
-                    <span className="font-medium text-slate-800">{a.label}</span>
-                    <span className="text-slate-600">— {a.description}</span>
+                    <span className="font-medium text-[#1d1d1f]">{a.label}</span>
+                    <span className="text-[#55565c]">— {a.description}</span>
                     {a.entity ? (
-                      <span className="text-xs text-slate-400">(entitet: {a.entity})</span>
+                      <span className="text-xs text-[#55565c]">(entitet: {a.entity})</span>
                     ) : null}
                   </li>
                 ))}
@@ -325,10 +325,10 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
       </details>
 
       {/* Tablica */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <section className="overflow-hidden rounded-md border border-[#dadadd] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="px-3 py-2">Vrijeme</th>
                 <th className="px-3 py-2">Korisnik</th>
@@ -340,13 +340,13 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
             </thead>
             <tbody className="divide-y">
               {items.map((it) => (
-                <tr key={it.id} className="hover:bg-slate-50">
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">
+                <tr key={it.id} className="hover:bg-[#f6f6f5]">
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-[#55565c]">
                     {it.createdAt.toLocaleString("hr-HR")}
                   </td>
                   <td className="px-3 py-2">
-                    {it.actor?.username ?? it.actor?.email ?? <span className="text-slate-400">—</span>}
-                    <span className="ml-1 text-xs text-slate-400">({it.actorType})</span>
+                    {it.actor?.username ?? it.actor?.email ?? <span className="text-[#55565c]">—</span>}
+                    <span className="ml-1 text-xs text-[#55565c]">({it.actorType})</span>
                   </td>
                   <td className="px-3 py-2 font-medium">{it.action}</td>
                   <td className="px-3 py-2">{it.entity ?? "—"}</td>
@@ -356,7 +356,7 @@ export default async function SettingsAuditLogPage({ searchParams }: { searchPar
               ))}
               {items.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-10 text-center text-slate-500">
+                  <td colSpan={6} className="px-3 py-10 text-center text-[#55565c]">
                     Nema zapisa za zadani filter.
                   </td>
                 </tr>

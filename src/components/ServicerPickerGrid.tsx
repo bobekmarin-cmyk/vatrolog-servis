@@ -79,10 +79,10 @@ export default function ServicerPickerGrid({
                     ? "min-h-[2.5rem] w-full rounded-lg border px-2 py-2 text-center text-sm font-medium transition-colors"
                     : "min-h-[2.5rem] w-full rounded-lg border px-2 py-2 text-center text-sm font-medium transition-colors",
                 !clickable
-                  ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                  ? "cursor-not-allowed border-[#dadadd] bg-[#f6f6f5] text-[#55565c]"
                   : selected
                     ? "border-red-500 bg-red-50 text-red-900 ring-2 ring-red-300"
-                    : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50",
+                    : "border-[#dadadd] bg-white text-[#1d1d1f] hover:border-[#dadadd] hover:bg-[#f6f6f5]",
               ].join(" ")}
             >
               <span className="line-clamp-2 break-words">{s.fullName}</span>
@@ -96,7 +96,7 @@ export default function ServicerPickerGrid({
         })}
       </div>
       {staleServicerHint ? (
-        <p className="text-xs text-slate-600">{staleServicerHint}</p>
+        <p className="text-xs text-[#55565c]">{staleServicerHint}</p>
       ) : null}
     </div>
   );

@@ -12,11 +12,11 @@ export default async function SetupRequiredPage() {
           <h1 className="h1">Potrebne su postavke tvrtke</h1>
         </div>
         <div className="surface-body space-y-3">
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-[#1d1d1f]">
             Admin mora unijeti obavezne podatke tvrtke (IBAN, e-mail i kontakt broj) u{" "}
             <span className="font-medium">Postavke → Postavke tvrtke</span>.
           </p>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-[#1d1d1f]">
             Nakon toga ćete moći nastaviti koristiti aplikaciju.
           </p>
 

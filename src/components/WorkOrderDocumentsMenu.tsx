@@ -54,7 +54,7 @@ function MailIcon() {
 function InfoHover({ text }: { text: string }) {
   return (
     <span
-      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-300 text-[10px] font-semibold leading-none text-slate-500"
+      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#dadadd] text-[10px] font-semibold leading-none text-[#55565c]"
       title={text}
       aria-label={text}
     >
@@ -79,7 +79,7 @@ function IconBtn({
   return (
     <button
       type="button"
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dadadd] text-[#55565c] hover:bg-[#f6f6f5] disabled:cursor-not-allowed disabled:opacity-40"
       onClick={onClick}
       disabled={disabled}
       title={title}
@@ -266,7 +266,7 @@ export default function WorkOrderDocumentsMenu({
     const mailDisabled = disabled || !mailConnected;
     return (
       <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-        <span className={`flex items-center gap-1.5 text-sm ${disabled ? "text-slate-400" : "text-slate-800"}`}>
+        <span className={`flex items-center gap-1.5 text-sm ${disabled ? "text-[#55565c]" : "text-[#1d1d1f]"}`}>
           {DOC_LABELS[kind]}
           {infoText ? <InfoHover text={infoText} /> : null}
         </span>
@@ -324,7 +324,7 @@ export default function WorkOrderDocumentsMenu({
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-0 top-full z-30 mt-1 w-72 rounded-lg border border-slate-200 bg-white py-1.5 shadow-lg"
+            className="absolute right-0 top-full z-30 mt-1 w-72 rounded-lg border border-[#dadadd] bg-white py-1.5"
           >
             <div className="pb-1">
               <DocRow
@@ -336,7 +336,7 @@ export default function WorkOrderDocumentsMenu({
               />
 
               {primkaLoading ? (
-                <div className="px-3 pl-8 pb-0.5 text-[11px] text-slate-400">Učitavam…</div>
+                <div className="px-3 pl-8 pb-0.5 text-[11px] text-[#55565c]">Učitavam…</div>
               ) : primkaIssues.length > 0 ? (
                 <div className="space-y-0.5 pb-0.5">
                   {primkaIssues.map((issue) => (
@@ -344,7 +344,7 @@ export default function WorkOrderDocumentsMenu({
                       key={issue.id}
                       className="flex items-center justify-end gap-2 py-0.5 pl-8 pr-3"
                     >
-                      <span className="min-w-0 flex-1 text-right text-[11px] tabular-nums text-slate-400">
+                      <span className="min-w-0 flex-1 text-right text-[11px] tabular-nums text-[#55565c]">
                         #{issue.version}
                         <span className="ml-1.5">{issue.issuedAtLabel}</span>
                       </span>
@@ -375,9 +375,9 @@ export default function WorkOrderDocumentsMenu({
               ) : null}
             </div>
 
-            <div className="my-1.5 h-[2px] bg-slate-200" />
+            <div className="my-1.5 h-[2px] bg-[#dadadd]" />
             <DocRow kind="register" />
-            <div className="my-1.5 h-[2px] bg-slate-200" />
+            <div className="my-1.5 h-[2px] bg-[#dadadd]" />
             <DocRow
               kind="delivery-note"
               disabled={!dnAvailable}
@@ -422,31 +422,31 @@ export default function WorkOrderDocumentsMenu({
 
       {mailKind ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-lg">
+          <div className="w-full max-w-md rounded-md bg-white p-5">
             <h3 className="text-lg font-bold">Slanje — {DOC_LABELS[mailKind]}</h3>
             <div className="mt-3 space-y-2 text-sm">
               <div>
-                <span className="text-slate-500">Nalog:</span>{" "}
+                <span className="text-[#55565c]">Nalog:</span>{" "}
                 <span className="font-medium">{orderNumber}</span>
               </div>
               <div>
-                <span className="text-slate-500">Kupac:</span>{" "}
+                <span className="text-[#55565c]">Kupac:</span>{" "}
                 <span className="font-medium">{customerName}</span>
               </div>
               <div>
-                <label className="text-slate-500">Email:</label>
+                <label className="text-[#55565c]">Email:</label>
                 <input
                   type="text"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="mt-1 w-full rounded-md border border-[#dadadd] px-3 py-1.5 text-sm focus:border-[#b41238] focus:outline-none focus:ring-2 focus:ring-[#fff2f4]"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="email@primjer.hr, drugi@primjer.hr"
                 />
-                <p className="mt-1 text-[11px] text-slate-400">Više adresa odvojite zarezom</p>
+                <p className="mt-1 text-[11px] text-[#55565c]">Više adresa odvojite zarezom</p>
               </div>
             </div>
 
-            <p className="mt-3 text-sm text-slate-600">
+            <p className="mt-3 text-sm text-[#55565c]">
               {DOC_LABELS[mailKind]} će biti poslan kao PDF prilog na navedene adrese.
             </p>
 

@@ -45,8 +45,8 @@ export default async function SubaccountPasswordSetupPage({
   ) {
     return (
       <main className="space-y-4">
-        <h1 className="text-2xl font-bold">Setup link nije važeći</h1>
-        <div className="surface p-4 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Setup link nije važeći</h1>
+        <div className="surface p-4 text-sm text-[#55565c]">
           Setup link je neispravan ili je istekao. Tražite od support tima da pošalje novi.
         </div>
         <Link className="btn btn-outline" href="/admin/users">
@@ -59,8 +59,8 @@ export default async function SubaccountPasswordSetupPage({
   if (record.company.id !== session.companyId || record.accountUser.companyId !== session.companyId) {
     return (
       <main className="space-y-4">
-        <h1 className="text-2xl font-bold">Setup link nije za vašu tvrtku</h1>
-        <div className="surface p-4 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Setup link nije za vašu tvrtku</h1>
+        <div className="surface p-4 text-sm text-[#55565c]">
           Ovaj setup link pripada drugoj tvrtki. Provjerite da ste prijavljeni s odgovarajućim admin
           računom.
         </div>
@@ -74,8 +74,8 @@ export default async function SubaccountPasswordSetupPage({
   return (
     <main className="max-w-xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Postavi lozinku za sub-račun</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Postavi lozinku za sub-račun</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Tvrtka: <strong>{record.company.name}</strong> · Šifra servisa{" "}
           <span className="font-mono">{record.company.serviceCode}</span>
         </p>
@@ -84,7 +84,7 @@ export default async function SubaccountPasswordSetupPage({
       <div className="surface p-4">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <div className="text-xs uppercase tracking-wide text-slate-500">Korisničko ime</div>
+            <div className="text-xs uppercase tracking-wide text-[#55565c]">Korisničko ime</div>
             <div className="font-mono text-lg font-semibold">{record.accountUser.username}</div>
           </div>
           {record.accountUser.active ? (

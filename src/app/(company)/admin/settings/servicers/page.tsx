@@ -78,16 +78,16 @@ export default async function AdminSettingsServicersPage() {
               ) : null}
 
               {activeUsers.length > 0 ? (
-                <tr className="bg-slate-50">
+                <tr className="bg-[#f6f6f5]">
                   <td className="table-cell table-muted font-semibold" colSpan={4}>
                     Aktivni
                   </td>
                 </tr>
               ) : null}
               {activeUsers.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50/60">
+                <tr key={u.id} className="hover:bg-[#f6f6f5]">
                   <td className="table-cell table-strong">
-                    <Link href={`/reports/operations/servicer/${u.id}`} className="hover:underline text-blue-700">
+                    <Link href={`/reports/operations/servicer/${u.id}`} className="hover:underline text-[#b41238]">
                       {u.fullName}
                     </Link>
                   </td>
@@ -110,14 +110,14 @@ export default async function AdminSettingsServicersPage() {
               ))}
 
               {inactiveUsers.length > 0 ? (
-                <tr className="bg-slate-50">
+                <tr className="bg-[#f6f6f5]">
                   <td className="table-cell table-muted font-semibold" colSpan={4}>
                     Neaktivni
                   </td>
                 </tr>
               ) : null}
               {inactiveUsers.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50/60">
+                <tr key={u.id} className="hover:bg-[#f6f6f5]">
                   <td className="table-cell">{u.fullName}</td>
                   <td className="table-cell">
                     <span className="badge badge-tight badge-neutral">Neaktivan</span>

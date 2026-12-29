@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/ui/Modal";
+import { Check, RotateCcw } from "lucide-react";
 
 type ScanStatus = "ok" | "skipped" | "error";
 
@@ -255,7 +256,7 @@ export default function ScanExtinguisherModal({
         }
       >
         <div className="space-y-3">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-[#55565c]">
             Fokusiraj ovo polje i redom skeniraj QR kodove aparata. Svaki skener
             automatski utipka interni broj i pošalje Enter.
           </p>
@@ -334,13 +335,13 @@ export default function ScanExtinguisherModal({
             </div>
           ) : null}
 
-          <div className="max-h-[320px] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50">
+          <div className="max-h-[320px] overflow-y-auto rounded-lg border border-[#dadadd] bg-[#f6f6f5]">
             {entries.length === 0 ? (
-              <div className="px-3 py-6 text-center text-xs text-slate-500">
+              <div className="px-3 py-6 text-center text-xs text-[#55565c]">
                 Skenirani aparati prikazivat će se ovdje.
               </div>
             ) : (
-              <ul className="divide-y divide-slate-200">
+              <ul className="divide-y divide-[#dadadd]">
                 {entries.map((e) => (
                   <li
                     key={e.id}
@@ -357,21 +358,21 @@ export default function ScanExtinguisherModal({
                       }
                       aria-hidden
                     >
-                      {e.status === "ok" ? "✓" : e.status === "skipped" ? "↷" : "!"}
+                      {e.status === "ok" ? <Check size={12} strokeWidth={2} /> : e.status === "skipped" ? <RotateCcw size={12} strokeWidth={2} /> : "!"}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-sm font-semibold text-slate-800">
+                        <span className="font-mono text-sm font-semibold text-[#1d1d1f]">
                           {e.title}
                         </span>
-                        <span className="text-[10px] text-slate-400">{e.at}</span>
+                        <span className="text-[10px] text-[#55565c]">{e.at}</span>
                       </div>
                       {e.subtitle ? (
                         <div
                           className={
                             "text-xs " +
                             (e.status === "ok"
-                              ? "text-slate-600"
+                              ? "text-[#55565c]"
                               : e.status === "skipped"
                               ? "text-amber-700"
                               : "text-rose-700")

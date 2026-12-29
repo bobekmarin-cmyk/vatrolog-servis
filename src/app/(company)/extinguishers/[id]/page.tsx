@@ -69,25 +69,25 @@ function InfoCard({
   tone?: InfoCardTone;
 }) {
   const toneClass: Record<InfoCardTone, string> = {
-    default: "border-slate-200 bg-slate-50/60",
-    highlight: "border-indigo-200 bg-indigo-50/60",
+    default: "border-[#dadadd] bg-[#f6f6f5]",
+    highlight: "border-[#dadadd] bg-[#fff2f4]",
     success: "border-emerald-200 bg-emerald-50",
     warning: "border-amber-300 bg-amber-50",
   };
   const labelToneClass: Record<InfoCardTone, string> = {
-    default: "text-slate-500",
-    highlight: "text-indigo-700",
+    default: "text-[#55565c]",
+    highlight: "text-[#b41238]",
     success: "text-emerald-700",
     warning: "text-amber-800",
   };
   const valueToneClass: Record<InfoCardTone, string> = {
-    default: "text-slate-900",
-    highlight: "text-slate-900",
+    default: "text-[#1d1d1f]",
+    highlight: "text-[#1d1d1f]",
     success: "text-emerald-900",
     warning: "text-amber-900",
   };
   return (
-    <div className={["rounded-xl border p-3", toneClass[tone]].join(" ")}>
+    <div className={["rounded-md border p-3", toneClass[tone]].join(" ")}>
       <div
         className={[
           "text-[11px] font-semibold uppercase tracking-wide",
@@ -110,7 +110,7 @@ function InfoCard({
 }
 
 function ValidUntilBadge({ date }: { date: Date | null }) {
-  if (!date) return <span className="text-gray-400">-</span>;
+  if (!date) return <span className="text-[#55565c]">-</span>;
   const ok = isStillValid(date);
   return (
     <span
@@ -184,8 +184,8 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold">Aparat</h1>
-          <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-base font-semibold text-slate-700">
+          <h1 className="text-2xl font-semibold">Aparat</h1>
+          <span className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-2.5 py-1 font-mono text-base font-semibold text-[#1d1d1f]">
             {extinguisher.internalCode}
           </span>
           <StatusIcon isOk={isOk} />
@@ -211,7 +211,7 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
       </div>
 
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+        <div className="rounded-md bg-white p-5 border border-[#dadadd]">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <InfoCard label="Proizvođač / Tip" tone="highlight">
               {displayManufacturer(extinguisher.manufacturer)}
@@ -228,7 +228,7 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
               tone={validityTone}
             >
               <span className="font-mono">{currentLabelNumber ?? "—"}</span>
-              <span className="px-1 text-slate-500"> / </span>
+              <span className="px-1 text-[#55565c]"> / </span>
               {validUntil ? (
                 <>
                   do <span className="font-mono">{formatValidUntilHR(validUntil)}</span>
@@ -245,8 +245,8 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
           )}
         </div>
 
-        <aside className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 lg:w-[260px]">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <aside className="rounded-md bg-white p-4 border border-[#dadadd] lg:w-[260px]">
+          <div className="text-xs font-semibold uppercase tracking-wide text-[#55565c]">
             QR naljepnica
           </div>
           <div className="mt-3 flex items-center gap-3">
@@ -255,12 +255,12 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
               alt={`QR ${extinguisher.internalCode}`}
               width={88}
               height={88}
-              className="rounded-md border border-slate-200"
+              className="rounded-md border border-[#dadadd]"
               unoptimized
             />
             <div className="min-w-0">
-              <div className="text-xs text-slate-500">Interni broj</div>
-              <div className="font-mono text-base font-semibold text-slate-900">
+              <div className="text-xs text-[#55565c]">Interni broj</div>
+              <div className="font-mono text-base font-semibold text-[#1d1d1f]">
                 {extinguisher.internalCode}
               </div>
             </div>
@@ -289,8 +289,8 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Datum servisa</th>
                 <th className="p-3">Nalog</th>
                 <th className="p-3">Kupac</th>
@@ -300,12 +300,12 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {serviceHistory.map((wi) => {
                 const vu = wi.nextPeriodicDue ?? (wi.servicedAt ? calcValidUntil(wi.servicedAt) : null);
 
                 return (
-                  <tr key={wi.id} className="hover:bg-gray-50">
+                  <tr key={wi.id} className="hover:bg-[#f6f6f5]">
                     <td className="p-3">{fmtDateHR(wi.servicedAt)}</td>
 
                     <td className="p-3">
@@ -336,7 +336,7 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
 
               {serviceHistory.length === 0 && (
                 <tr>
-                  <td className="p-6 text-gray-500" colSpan={6}>
+                  <td className="p-6 text-[#55565c]" colSpan={6}>
                     Nema evidentiranih servisa za ovaj aparat.
                   </td>
                 </tr>
@@ -361,17 +361,17 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Od datuma</th>
                 <th className="p-3">Vlasnik</th>
                 <th className="p-3">Referenca (nalog)</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {ownership.map((o, i) => (
-                <tr key={`${o.customerId}-${o.date.toISOString()}-${i}`} className="hover:bg-gray-50">
+                <tr key={`${o.customerId}-${o.date.toISOString()}-${i}`} className="hover:bg-[#f6f6f5]">
                   <td className="p-3">{fmtDateHR(o.date)}</td>
                   <td className="p-3">{o.customerName}</td>
                   <td className="p-3">
@@ -384,7 +384,7 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
 
               {ownership.length === 0 && (
                 <tr>
-                  <td className="p-6 text-gray-500" colSpan={3}>
+                  <td className="p-6 text-[#55565c]" colSpan={3}>
                     Nema dovoljno podataka za povijest vlasništva (nema servisa).
                   </td>
                 </tr>

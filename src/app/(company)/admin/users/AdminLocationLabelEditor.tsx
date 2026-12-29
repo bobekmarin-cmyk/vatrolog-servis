@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -75,7 +76,7 @@ export default function AdminLocationLabelEditor({ locationId, currentLabel }: P
         type="button"
         onClick={startEdit}
         title={`${currentLabel} — klikni za promjenu labele`}
-        className="group inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs text-slate-700 hover:bg-slate-100"
+        className="group inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs text-[#1d1d1f] hover:bg-[#f6f6f5]"
       >
         <span className="max-w-[12rem] truncate">{currentLabel}</span>
         <svg
@@ -83,7 +84,7 @@ export default function AdminLocationLabelEditor({ locationId, currentLabel }: P
           viewBox="0 0 20 20"
           fill="currentColor"
           aria-hidden="true"
-          className="h-3 w-3 text-slate-400 opacity-0 transition group-hover:opacity-100"
+          className="h-3 w-3 text-[#55565c] opacity-0 transition group-hover:opacity-100"
         >
           <path d="M13.586 3.586a2 2 0 112.828 2.828l-9.9 9.9a2 2 0 01-.878.506l-3.535 1.06a.5.5 0 01-.62-.62l1.06-3.535a2 2 0 01.506-.878l9.9-9.9z" />
         </svg>
@@ -126,7 +127,7 @@ export default function AdminLocationLabelEditor({ locationId, currentLabel }: P
         disabled={busy}
         title="Odustani (Esc)"
       >
-        ✕
+        <X size={14} strokeWidth={1.75} aria-hidden />
       </button>
       {err ? <span className="text-[11px] text-rose-600">{err}</span> : null}
     </div>

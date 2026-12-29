@@ -11,11 +11,12 @@ import ExtinguisherStatusIcon from "@/components/ExtinguisherStatusIcon";
 import { resolveExtStatus } from "@/lib/extinguisherStatus";
 import Pagination from "@/components/Pagination";
 import EmptyState from "@/components/EmptyState";
+import { Check, FireExtinguisher, RotateCcw, Search, X } from "lucide-react";
 
 const PAGE_SIZE = 100;
 
 function ValidUntilBadge({ date }: { date: Date | null }) {
-  if (!date) return <span className="text-gray-400">-</span>;
+  if (!date) return <span className="text-[#55565c]">-</span>;
 
   const ok = isStillValid(date);
   return (
@@ -110,7 +111,7 @@ export default async function ExtinguishersPage({
   return (
     <main className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold">Aparati</h1>
+        <h1 className="text-2xl font-semibold">Aparati</h1>
 
         <Link className="btn btn-outline px-4" href="/work-orders">
           ← Nalozi
@@ -163,10 +164,10 @@ export default async function ExtinguishersPage({
               title="Primijeni filter"
               aria-label="Primijeni filter"
             >
-              ✓
+              <Check size={16} strokeWidth={1.75} aria-hidden />
             </button>
             <Link className="btn btn-outline h-9 w-9 p-0 text-base leading-none" href="/extinguishers" title="Reset filtera" aria-label="Reset filtera">
-              ↺
+              <RotateCcw size={16} strokeWidth={1.75} aria-hidden />
             </Link>
           </form>
 
@@ -183,7 +184,7 @@ export default async function ExtinguishersPage({
               className="input h-9 w-[200px] sm:w-[250px] lg:w-[300px] text-xs"
             />
             <button className="btn btn-primary h-9 w-9 p-0 text-base leading-none" type="submit" title="Traži" aria-label="Traži">
-              🔍
+              <Search size={16} strokeWidth={1.75} aria-hidden />
             </button>
             <Link
               className="btn btn-outline h-9 w-9 p-0 text-base leading-none"
@@ -193,7 +194,7 @@ export default async function ExtinguishersPage({
               title="Očisti pretragu"
               aria-label="Očisti pretragu"
             >
-              ✕
+              <X size={16} strokeWidth={1.75} aria-hidden />
             </Link>
           </form>
         </div>
@@ -201,6 +202,22 @@ export default async function ExtinguishersPage({
 
       {/* TABLICA */}
       <section className="surface">
+        {extinguishers.length === 0 && !(internalCode || serialNumber || owner || yearRaw) ? (
+          <EmptyState
+            icon={FireExtinguisher}
+            title="Još nema aparata u evidenciji."
+            description="Aparati se najlakše dodaju kroz prvi radni nalog — sustav automatski dodjeljuje internu šifru i veže ih za kupca."
+            actions={[
+              {
+                href: "/work-orders/new",
+                label: "Otvori prvi radni nalog",
+                primary: true,
+              },
+              { href: "/customers", label: "Pregledaj kupce" },
+            ]}
+          />
+        ) : (
+          <>
         <Pagination
           basePath="/extinguishers"
           params={paginationParams}
@@ -224,7 +241,7 @@ export default async function ExtinguishersPage({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {extinguishers.map((ex) => {
                 const last = ex.workItems?.[0] ?? null;
                 const currentOwner = last?.workOrder?.customer ? customerDisplayName(last.workOrder.customer) : "-";
@@ -236,7 +253,7 @@ export default async function ExtinguishersPage({
                 const extStatus = resolveExtStatus(isScrapped, ppExpired);
 
                 return (
-                  <tr key={ex.id} className="hover:bg-slate-50">
+                  <tr key={ex.id} className="hover:bg-[#f6f6f5]">
                     <td className="table-cell">
                       <ExtinguisherStatusIcon status={extStatus} />
                     </td>
@@ -286,25 +303,9 @@ export default async function ExtinguishersPage({
               {extinguishers.length === 0 && (
                 <tr>
                   <td className="p-0" colSpan={9}>
-                    {(internalCode || serialNumber || owner || yearRaw) ? (
-                      <div className="px-4 py-6 text-center text-sm text-slate-500">
-                        Nema rezultata za zadane filtere.
-                      </div>
-                    ) : (
-                      <EmptyState
-                        icon="🧯"
-                        title="Još nema aparata u evidenciji."
-                        description="Aparati se najlakše dodaju kroz prvi radni nalog — sustav automatski dodjeljuje internu šifru i veže ih za kupca."
-                        actions={[
-                          {
-                            href: "/work-orders/new",
-                            label: "Otvori prvi radni nalog",
-                            primary: true,
-                          },
-                          { href: "/customers", label: "Pregledaj kupce" },
-                        ]}
-                      />
-                    )}
+                    <div className="px-4 py-6 text-center text-sm text-[#55565c]">
+                      Nema rezultata za zadane filtere.
+                    </div>
                   </td>
                 </tr>
               )}
@@ -318,6 +319,8 @@ export default async function ExtinguishersPage({
           pageSize={PAGE_SIZE}
           total={total}
         />
+          </>
+        )}
       </section>
     </main>
   );

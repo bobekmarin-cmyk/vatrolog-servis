@@ -47,7 +47,7 @@ export default function SendNotificationButton({
 
   if (!gmailConnected) {
     return (
-      <span className="text-xs text-slate-400" title="Povežite Gmail u postavkama">
+      <span className="text-xs text-[#55565c]" title="Povežite Gmail u postavkama">
         Gmail nije povezan
       </span>
     );
@@ -55,7 +55,7 @@ export default function SendNotificationButton({
 
   if (!customerEmail) {
     return (
-      <span className="text-xs text-slate-400" title="Kupac nema email adresu">
+      <span className="text-xs text-[#55565c]" title="Kupac nema email adresu">
         Nema emaila
       </span>
     );
@@ -113,7 +113,7 @@ export default function SendNotificationButton({
       >
         {sending ? (
           <span className="inline-flex items-center gap-1">
-            <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
+            <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#dadadd] border-t-[#55565c]" />
             Šaljem...
           </span>
         ) : (

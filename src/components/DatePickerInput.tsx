@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { DayPicker } from "react-day-picker";
 import { hr } from "date-fns/locale";
+import { CalendarDays } from "lucide-react";
 import "react-day-picker/style.css";
 
 function pad(n: number) {
@@ -122,18 +123,18 @@ export default function DatePickerInput({
       />
       <button
         type="button"
-        className="absolute inset-y-0 right-1.5 my-auto inline-flex h-6 w-6 min-h-6 min-w-6 items-center justify-center text-slate-600"
+        className="absolute inset-y-0 right-1.5 my-auto inline-flex h-6 w-6 min-h-6 min-w-6 items-center justify-center text-[#55565c]"
         aria-label="Odaberi datum"
         title="Odaberi datum"
         onClick={() => setOpen((prev) => !prev)}
       >
-        📅
+        <CalendarDays size={14} strokeWidth={1.75} aria-hidden />
       </button>
       {open &&
         createPortal(
           <div
             ref={popoverRef}
-            className="fixed z-[9999] rounded-xl border border-slate-200 bg-white p-2 shadow-xl"
+            className="fixed z-[9999] rounded-md border border-[#dadadd] bg-white p-2"
             style={{ top: pos.top, left: pos.left, position: "absolute" }}
           >
             <DayPicker

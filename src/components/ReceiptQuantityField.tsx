@@ -46,7 +46,7 @@ export default function ReceiptQuantityField({
   return (
     <div className="w-full">
       <label className="label font-semibold">Količina (kom)</label>
-      <div className="mt-1 flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
+      <div className="mt-1 flex w-full items-center gap-2 rounded-md border border-[#dadadd] bg-white p-2">
         <button
           type="button"
           className="btn btn-outline h-9 w-9 p-0 text-lg leading-none"

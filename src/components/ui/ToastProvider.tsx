@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 
 type ToastVariant = "info" | "success" | "warning" | "error";
 
@@ -17,17 +18,17 @@ type ToastContextValue = {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const VARIANT_STYLES: Record<ToastVariant, string> = {
-  info: "border-blue-200 bg-blue-50 text-blue-900",
+  info: "border-[#dadadd] bg-[#fff2f4] text-[#1d1d1f]",
   success: "border-emerald-200 bg-emerald-50 text-emerald-900",
   warning: "border-amber-200 bg-amber-50 text-amber-900",
   error: "border-rose-200 bg-rose-50 text-rose-900",
 };
 
-const VARIANT_ICONS: Record<ToastVariant, string> = {
-  info: "ℹ",
-  success: "✓",
-  warning: "⚠",
-  error: "✕",
+const VARIANT_ICONS: Record<ToastVariant, typeof Info> = {
+  info: Info,
+  success: CircleCheck,
+  warning: TriangleAlert,
+  error: CircleAlert,
 };
 
 const DEFAULT_TIMEOUT_MS = 4500;
@@ -81,11 +82,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-md ${VARIANT_STYLES[t.variant]}`}
+            className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-md border px-4 py-3 text-sm ${VARIANT_STYLES[t.variant]}`}
             role={t.variant === "error" ? "alert" : "status"}
           >
-            <span aria-hidden className="mt-0.5 text-base font-bold">
-              {VARIANT_ICONS[t.variant]}
+            <span aria-hidden className="mt-0.5">
+              {(() => {
+                const Icon = VARIANT_ICONS[t.variant];
+                return <Icon size={16} strokeWidth={1.75} />;
+              })()}
             </span>
             <span className="flex-1 leading-snug">{t.message}</span>
             <button
@@ -94,7 +98,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               className="opacity-60 transition hover:opacity-100"
               aria-label="Zatvori obavijest"
             >
-              ✕
+              <X size={14} strokeWidth={1.75} aria-hidden />
             </button>
           </div>
         ))}

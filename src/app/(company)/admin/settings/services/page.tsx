@@ -104,7 +104,7 @@ export default async function ServicesCatalogPage() {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch md:gap-8">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3">
-          <h2 className="text-base font-semibold text-slate-900">Šifre po varijanti aparata</h2>
+          <h2 className="text-base font-semibold text-[#1d1d1f]">Šifre po varijanti aparata</h2>
           <div className="subtle text-pretty min-h-[7rem]">
             Ovdje upišite šifre za svaku moguću uslugu (Periodični i Unutarnji pregled) po varijanti
             aparata. Varijanta = izvedba + sredstvo punjenja + kapacitet, pa isti tip aparata (npr. P9
@@ -116,8 +116,8 @@ export default async function ServicesCatalogPage() {
           <ServiceCatalogTable rows={rows} />
         </section>
 
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3 border-t border-slate-200 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
-          <h2 className="text-base font-semibold text-slate-900">Vlastite usluge</h2>
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3 border-t border-[#dadadd] pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
+          <h2 className="text-base font-semibold text-[#1d1d1f]">Vlastite usluge</h2>
           <div className="subtle text-pretty min-h-[7rem]">
             Slobodne usluge koje sami definirate i možete dodati na bilo koju servisnu stavku iz boxa
             „Dodatne usluge“. Naziv mora biti jedinstven unutar vaše tvrtke (druge tvrtke mogu imati

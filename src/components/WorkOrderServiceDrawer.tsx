@@ -259,7 +259,7 @@ export function WorkOrderServiceDrawerProvider({
               className={[
                 "btn px-5",
                 !data || submitting
-                  ? "cursor-not-allowed bg-slate-200 text-slate-500"
+                  ? "cursor-not-allowed bg-[#dadadd] text-[#55565c]"
                   : scrapMode
                     ? "bg-rose-600 text-white hover:bg-rose-700"
                     : "btn-primary",
@@ -273,12 +273,12 @@ export function WorkOrderServiceDrawerProvider({
       >
         {loading && !data ? (
           <div className="space-y-3" aria-busy="true">
-            <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
-            <div className="h-40 animate-pulse rounded-xl bg-slate-100" />
-            <div className="h-32 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-20 animate-pulse rounded-md bg-[#f6f6f5]" />
+            <div className="h-40 animate-pulse rounded-md bg-[#f6f6f5]" />
+            <div className="h-32 animate-pulse rounded-md bg-[#f6f6f5]" />
           </div>
         ) : errorText ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
+          <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
             {errorText}
           </div>
         ) : data ? (
@@ -316,8 +316,8 @@ export function WorkOrderServiceDrawerButton({
       <button
         type="button"
         className={[
-          "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200",
-          serviced ? "text-gray-700 hover:bg-gray-50" : "text-green-700 hover:bg-green-50",
+          "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#dadadd]",
+          serviced ? "text-[#1d1d1f] hover:bg-[#f6f6f5]" : "text-green-700 hover:bg-green-50",
         ].join(" ")}
         onClick={() => (serviced ? setConfirmOpen(true) : openService(itemId))}
         onMouseEnter={warm}
@@ -349,7 +349,7 @@ export function WorkOrderServiceDrawerButton({
           <>
             <button
               type="button"
-              className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
               onClick={() => setConfirmOpen(false)}
             >
               Odustani

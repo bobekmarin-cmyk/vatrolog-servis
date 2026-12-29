@@ -23,7 +23,7 @@ export default async function IntegrationsSettingsPage() {
           </div>
           <div className="surface max-w-3xl p-5">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-slate-600">{planUpgradeMessage("INVOICING_INTEGRATIONS")}</p>
+              <p className="text-sm text-[#55565c]">{planUpgradeMessage("INVOICING_INTEGRATIONS")}</p>
               <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 whitespace-nowrap">
                 Premium plan
               </span>

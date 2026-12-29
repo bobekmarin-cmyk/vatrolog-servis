@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/ui/Modal";
+import { Star } from "lucide-react";
 import { useDialog } from "@/components/ui/useDialog";
 
 export type ManufacturerSettingRow = {
@@ -150,13 +151,13 @@ export default function PartsCatalogTabs(props: {
       <section className="flex flex-col gap-2 md:max-w-sm">
         <label
           htmlFor="parts-manufacturer-select"
-          className="text-xs font-semibold uppercase tracking-wide text-slate-500"
+          className="text-xs font-semibold uppercase tracking-wide text-[#55565c]"
         >
           Proizvođač
         </label>
         <select
           id="parts-manufacturer-select"
-          className="h-10 w-full rounded-md border-2 border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 shadow-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200"
+          className="h-10 w-full rounded-md border-2 border-[#dadadd] bg-white px-3 text-sm font-medium text-[#1d1d1f] focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200"
           value={selectedManuId ?? ""}
           onChange={(e) => setSelectedManuId(e.target.value || null)}
         >
@@ -170,7 +171,7 @@ export default function PartsCatalogTabs(props: {
       </section>
 
       {!selectedManu ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
+        <div className="rounded-md border border-dashed border-[#dadadd] bg-[#f6f6f5] p-8 text-center text-sm text-[#55565c]">
           Odaberite proizvođača iznad za prikaz dijelova proizvođača i vlastitih dijelova.
         </div>
       ) : (
@@ -184,7 +185,7 @@ export default function PartsCatalogTabs(props: {
             }
             actions={
               selectedManu.platformPartsCount === 0 ? (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                <span className="rounded-full bg-[#f6f6f5] px-2 py-0.5 text-xs text-[#55565c]">
                   Nema dijelova
                 </span>
               ) : (
@@ -212,7 +213,7 @@ export default function PartsCatalogTabs(props: {
             }
           >
             {selectedManu.platformPartsCount === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">
+              <div className="rounded-md border border-dashed border-[#dadadd] bg-[#f6f6f5] p-6 text-center text-sm text-[#55565c]">
                 Za ovog proizvođača još nema dijelova u katalogu proizvođača.
               </div>
             ) : (
@@ -310,7 +311,7 @@ function CatalogSection({
       >
         <h2
           className={
-            "text-base font-semibold " + (isDanger ? "text-rose-900" : "text-slate-900")
+            "text-base font-semibold " + (isDanger ? "text-rose-900" : "text-[#1d1d1f]")
           }
         >
           {title}
@@ -343,7 +344,7 @@ function ToggleSwitch({
       onClick={() => onChange(!checked)}
       className={
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-slate-400 " +
+        "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#dadadd] " +
         "disabled:cursor-not-allowed disabled:opacity-50 " +
         (checked
           ? "bg-emerald-500 focus-visible:ring-emerald-400"
@@ -387,11 +388,11 @@ function FavoriteStar({
         "inline-flex h-8 w-8 items-center justify-center rounded-md text-base leading-none transition " +
         (active
           ? "text-amber-500 hover:bg-amber-50 hover:text-amber-600"
-          : "text-slate-300 hover:bg-slate-100 hover:text-slate-500") +
+          : "text-[#55565c] hover:bg-[#f6f6f5] hover:text-[#55565c]") +
         (disabled ? " cursor-not-allowed opacity-40" : "")
       }
     >
-      <span aria-hidden>{active ? "★" : "☆"}</span>
+      <Star size={14} strokeWidth={1.75} fill={active ? "currentColor" : "none"} aria-hidden />
     </button>
   );
 }
@@ -408,7 +409,7 @@ function SearchInput({
   return (
     <input
       type="search"
-      className="h-9 w-full max-w-md rounded-md border border-slate-200 bg-white px-3 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-200"
+      className="h-9 w-full max-w-md rounded-md border border-[#dadadd] bg-white px-3 text-sm placeholder:text-[#55565c] focus:outline-none focus:ring-2 focus:ring-red-200"
       placeholder={placeholder}
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -427,14 +428,14 @@ function StatusDot({
     kind === "ok"
       ? "bg-emerald-500"
       : kind === "off"
-        ? "bg-slate-300"
-        : "bg-slate-400";
+        ? "bg-[#dadadd]"
+        : "bg-[#dadadd]";
   const text =
     kind === "ok"
       ? "text-emerald-700"
       : kind === "off"
-        ? "text-slate-500"
-        : "text-slate-500";
+        ? "text-[#55565c]"
+        : "text-[#55565c]";
   return (
     <span className={"inline-flex items-center gap-1.5 text-xs font-medium " + text}>
       <span className={"inline-block h-1.5 w-1.5 rounded-full " + dot} aria-hidden />
@@ -459,8 +460,8 @@ function RowAction({
   const color = danger
     ? "text-rose-700 hover:text-rose-900"
     : primary
-      ? "text-slate-900 font-medium hover:text-black"
-      : "text-slate-600 hover:text-slate-900";
+      ? "text-[#1d1d1f] font-medium hover:text-black"
+      : "text-[#55565c] hover:text-[#1d1d1f]";
   return (
     <button
       type="button"
@@ -630,15 +631,15 @@ function PlatformPartsTable({
       />
       <div
         className={
-          "overflow-x-auto rounded-lg border border-slate-200 " +
-          (disabled ? "bg-slate-50" : "bg-white")
+          "overflow-x-auto rounded-lg border border-[#dadadd] " +
+          (disabled ? "bg-[#f6f6f5]" : "bg-white")
         }
       >
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-[#dadadd] text-left text-[11px] font-medium uppercase tracking-wide text-[#55565c]">
               <th className={MIN_TH + " w-10 text-center"} title="Uobičajen">
-                ★
+                <Star size={12} strokeWidth={1.75} aria-hidden />
               </th>
               <th className={MIN_TH}>Šifra proizvođača</th>
               <th className={MIN_TH}>Vaša šifra</th>
@@ -649,7 +650,7 @@ function PlatformPartsTable({
               <th className={MIN_TH + " text-right"}>Akcije</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#dadadd]">
             {pageRows.map((r) => {
               const busy = busyPartId === r.partId;
               const isEdit = editing?.partId === r.partId;
@@ -657,7 +658,7 @@ function PlatformPartsTable({
               return (
                 <tr
                   key={r.partId}
-                  className={"hover:bg-slate-50/60 " + (inactive ? "opacity-60" : "")}
+                  className={"hover:bg-[#f6f6f5] " + (inactive ? "opacity-60" : "")}
                 >
                   <td className={MIN_TD + " text-center"}>
                     <FavoriteStar
@@ -671,13 +672,13 @@ function PlatformPartsTable({
                       }
                     />
                   </td>
-                  <td className={MIN_TD + " font-mono text-xs text-slate-900"}>
-                    {r.manufacturerCode || <span className="text-slate-400">—</span>}
+                  <td className={MIN_TD + " font-mono text-xs text-[#1d1d1f]"}>
+                    {r.manufacturerCode || <span className="text-[#55565c]">—</span>}
                   </td>
                   <td className={MIN_TD + " font-mono text-xs"}>
                     {isEdit ? (
                       <input
-                        className="h-8 w-32 rounded-md border border-slate-300 px-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-200"
+                        className="h-8 w-32 rounded-md border border-[#dadadd] px-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-200"
                         value={editing!.code}
                         onChange={(e) => setEditing({ ...editing!, code: e.target.value })}
                         maxLength={60}
@@ -685,17 +686,17 @@ function PlatformPartsTable({
                     ) : r.tenantCode ? (
                       r.tenantCode
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-[#55565c]">—</span>
                     )}
                   </td>
-                  <td className={MIN_TD + " text-slate-900"}>{r.name}</td>
-                  <td className={MIN_TD + " text-right tabular-nums text-slate-500"}>
+                  <td className={MIN_TD + " text-[#1d1d1f]"}>{r.name}</td>
+                  <td className={MIN_TD + " text-right tabular-nums text-[#55565c]"}>
                     {fmtHrPrice(r.defaultPrice)}
                   </td>
                   <td className={MIN_TD + " text-right tabular-nums"}>
                     {isEdit ? (
                       <input
-                        className="h-8 w-24 rounded-md border border-slate-300 px-2 text-right text-xs focus:outline-none focus:ring-2 focus:ring-red-200"
+                        className="h-8 w-24 rounded-md border border-[#dadadd] px-2 text-right text-xs focus:outline-none focus:ring-2 focus:ring-red-200"
                         value={editing!.price}
                         onChange={(e) => setEditing({ ...editing!, price: e.target.value })}
                         inputMode="decimal"
@@ -757,7 +758,7 @@ function PlatformPartsTable({
             })}
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-6 text-center text-sm text-slate-500">
+                <td colSpan={8} className="p-6 text-center text-sm text-[#55565c]">
                   Nema dijelova koji odgovaraju pretrazi.
                 </td>
               </tr>
@@ -805,16 +806,16 @@ function Pagination({
   const canPrev = page > 1;
   const canNext = page < totalPages;
   return (
-    <div className="flex flex-col items-start justify-between gap-2 px-1 text-xs text-slate-600 sm:flex-row sm:items-center">
+    <div className="flex flex-col items-start justify-between gap-2 px-1 text-xs text-[#55565c] sm:flex-row sm:items-center">
       <div>
         Prikazano <b className="tabular-nums">{rangeFrom}–{rangeTo}</b> od{" "}
         <b className="tabular-nums">{total}</b>
       </div>
       <div className="flex items-center gap-2">
         <label className="inline-flex items-center gap-1">
-          <span className="text-slate-500">Po stranici:</span>
+          <span className="text-[#55565c]">Po stranici:</span>
           <select
-            className="h-7 rounded-md border border-slate-200 bg-white px-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-200"
+            className="h-7 rounded-md border border-[#dadadd] bg-white px-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-200"
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
           >
@@ -830,7 +831,7 @@ function Pagination({
             type="button"
             disabled={!canPrev}
             onClick={() => onPageChange(page - 1)}
-            className="h-7 rounded-md border border-slate-200 bg-white px-2 text-xs hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-7 rounded-md border border-[#dadadd] bg-white px-2 text-xs hover:bg-[#f6f6f5] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Prethodna stranica"
           >
             ‹
@@ -842,7 +843,7 @@ function Pagination({
             type="button"
             disabled={!canNext}
             onClick={() => onPageChange(page + 1)}
-            className="h-7 rounded-md border border-slate-200 bg-white px-2 text-xs hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-7 rounded-md border border-[#dadadd] bg-white px-2 text-xs hover:bg-[#f6f6f5] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Sljedeća stranica"
           >
             ›
@@ -954,12 +955,12 @@ function CustomPartsTable({
   return (
     <div className="space-y-2">
       <SearchInput value={filter} onChange={setFilter} />
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-lg border border-[#dadadd] bg-white">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-[#dadadd] text-left text-[11px] font-medium uppercase tracking-wide text-[#55565c]">
               <th className={MIN_TH + " w-10 text-center"} title="Uobičajen">
-                ★
+                <Star size={12} strokeWidth={1.75} aria-hidden />
               </th>
               <th className={MIN_TH}>Šifra</th>
               <th className={MIN_TH}>Naziv</th>
@@ -969,13 +970,13 @@ function CustomPartsTable({
               <th className={MIN_TH + " text-right"}>Akcije</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#dadadd]">
             {visible.map((r) => {
               const busy = busyPartId === r.partId;
               return (
                 <tr
                   key={r.partId}
-                  className={"hover:bg-slate-50/60 " + (!r.active ? "opacity-60" : "")}
+                  className={"hover:bg-[#f6f6f5] " + (!r.active ? "opacity-60" : "")}
                 >
                   <td className={MIN_TD + " text-center"}>
                     <FavoriteStar
@@ -990,15 +991,15 @@ function CustomPartsTable({
                     />
                   </td>
                   <td className={MIN_TD + " font-mono text-xs"}>{r.code}</td>
-                  <td className={MIN_TD + " text-slate-900"}>{r.name}</td>
-                  <td className={MIN_TD + " text-xs text-slate-600"}>
+                  <td className={MIN_TD + " text-[#1d1d1f]"}>{r.name}</td>
+                  <td className={MIN_TD + " text-xs text-[#55565c]"}>
                     {r.typeIds.length === 0
                       ? "—"
                       : r.typeIds.length === types.length
                         ? "Svi aparati"
                         : r.typeIds.map((id) => typeMap.get(id) ?? id).join(", ")}
                   </td>
-                  <td className={MIN_TD + " text-right tabular-nums text-slate-700"}>
+                  <td className={MIN_TD + " text-right tabular-nums text-[#1d1d1f]"}>
                     {fmtHrPrice(r.price)}
                   </td>
                   <td className={MIN_TD}>
@@ -1025,7 +1026,7 @@ function CustomPartsTable({
             })}
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-sm text-slate-500">
+                <td colSpan={7} className="p-6 text-center text-sm text-[#55565c]">
                   {rows.length === 0
                     ? "Još nemate vlastitih dijelova za ovog proizvođača."
                     : "Nema dijelova koji odgovaraju pretrazi."}
@@ -1255,10 +1256,10 @@ function CustomPartFormModal(props: {
             </select>
           </div>
           <div className="md:col-span-2 flex items-end">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-800">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#1d1d1f]">
               <input
                 type="checkbox"
-                className="h-4 w-4 rounded border-slate-300"
+                className="h-4 w-4 rounded border-[#dadadd]"
                 checked={active}
                 onChange={(e) => setActive(e.target.checked)}
                 disabled={saving}
@@ -1268,7 +1269,7 @@ function CustomPartFormModal(props: {
           </div>
         </div>
         <div className="space-y-2">
-          <div className="text-sm font-medium text-slate-700">
+          <div className="text-sm font-medium text-[#1d1d1f]">
             Vrijedi za tipove aparata <span className="text-red-600">*</span>
           </div>
 
@@ -1279,22 +1280,22 @@ function CustomPartFormModal(props: {
           ) : (
             <>
               <div className="flex flex-col gap-1.5 sm:flex-row sm:gap-6">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-800">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#1d1d1f]">
                   <input
                     type="radio"
                     name="cp-scope"
-                    className="h-4 w-4 border-slate-300 text-red-600 focus:ring-red-200"
+                    className="h-4 w-4 border-[#dadadd] text-red-600 focus:ring-red-200"
                     checked={scope === "all"}
                     onChange={() => setScope("all")}
                     disabled={saving}
                   />
                   Vrijedi za sve aparate
                 </label>
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-800">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#1d1d1f]">
                   <input
                     type="radio"
                     name="cp-scope"
-                    className="h-4 w-4 border-slate-300 text-red-600 focus:ring-red-200"
+                    className="h-4 w-4 border-[#dadadd] text-red-600 focus:ring-red-200"
                     checked={scope === "specific"}
                     onChange={() => setScope("specific")}
                     disabled={saving}
@@ -1304,23 +1305,23 @@ function CustomPartFormModal(props: {
               </div>
 
               {scope === "specific" ? (
-                <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <div className="space-y-3 rounded-lg border border-[#dadadd] bg-[#f6f6f5] p-3">
                   {groupedTypes.map((g) => (
                     <div key={g.label}>
-                      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#55565c]">
                         {g.label}
                       </div>
                       <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
                         {g.items.map((t) => (
                           <label
                             key={t.id}
-                            className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-2 py-1 text-sm hover:bg-slate-100"
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-2 py-1 text-sm hover:bg-[#f6f6f5]"
                           >
                             <input
                               type="checkbox"
                               checked={typeIds.includes(t.id)}
                               onChange={() => toggleType(t.id)}
-                              className="h-4 w-4 rounded border-slate-300"
+                              className="h-4 w-4 rounded border-[#dadadd]"
                               disabled={saving}
                             />
                             {t.label}

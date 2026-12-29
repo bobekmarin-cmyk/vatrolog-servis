@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ServiceLabelKind } from "@prisma/client";
 
@@ -135,16 +136,16 @@ export default function LabelReceiptForm({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-md border border-[#dadadd] bg-white p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-semibold">Podaci primke</h2>
-          <span className="text-xs text-slate-500">
-            Dobavljač: <strong className="font-semibold text-slate-700">MUP RH</strong>
+          <span className="text-xs text-[#55565c]">
+            Dobavljač: <strong className="font-semibold text-[#1d1d1f]">MUP RH</strong>
           </span>
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Datum primke *</label>
+            <label className="mb-1 block text-sm font-medium text-[#1d1d1f]">Datum primke *</label>
             <input
               type="date"
               value={receiptDate}
@@ -154,7 +155,7 @@ export default function LabelReceiptForm({
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Referenca</label>
+            <label className="mb-1 block text-sm font-medium text-[#1d1d1f]">Referenca</label>
             <input
               type="text"
               value={reference}
@@ -165,7 +166,7 @@ export default function LabelReceiptForm({
             />
           </div>
           <div className="md:col-span-2">
-            <label className="mb-1 block text-sm font-medium text-slate-700">Napomena</label>
+            <label className="mb-1 block text-sm font-medium text-[#1d1d1f]">Napomena</label>
             <input
               type="text"
               value={note}
@@ -177,10 +178,10 @@ export default function LabelReceiptForm({
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-md border border-[#dadadd] bg-white p-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">Stavke</h2>
-          <div className="text-sm text-slate-600">
+          <div className="text-sm text-[#55565c]">
             Ukupno komada: <strong className="tabular-nums">{totalQty}</strong>
           </div>
         </div>
@@ -192,10 +193,10 @@ export default function LabelReceiptForm({
             return (
               <div
                 key={it.key}
-                className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 md:grid-cols-12"
+                className="grid grid-cols-1 gap-2 rounded-lg border border-[#dadadd] bg-[#f6f6f5] p-3 md:grid-cols-12"
               >
                 <div className="md:col-span-4">
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                  <label className="mb-1 block text-xs font-medium text-[#55565c]">
                     #{idx + 1} Proizvođač
                   </label>
                   <select
@@ -215,7 +216,7 @@ export default function LabelReceiptForm({
                   </select>
                 </div>
                 <div className="md:col-span-5">
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                  <label className="mb-1 block text-xs font-medium text-[#55565c]">
                     Tip naljepnice
                   </label>
                   <select
@@ -235,7 +236,7 @@ export default function LabelReceiptForm({
                   </select>
                 </div>
                 <div className="md:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-slate-600">Količina *</label>
+                  <label className="mb-1 block text-xs font-medium text-[#55565c]">Količina *</label>
                   <input
                     type="number"
                     min={1}
@@ -254,7 +255,7 @@ export default function LabelReceiptForm({
                     className="h-9 w-full rounded-md border border-rose-200 bg-white text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-40"
                     title="Ukloni stavku"
                   >
-                    ✕
+                    <X size={16} strokeWidth={1.75} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -266,7 +267,7 @@ export default function LabelReceiptForm({
           type="button"
           onClick={addItem}
           disabled={saving}
-          className="mt-3 rounded-md border border-dashed border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="mt-3 rounded-md border border-dashed border-[#dadadd] bg-white px-3 py-2 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
         >
           + Dodaj red
         </button>

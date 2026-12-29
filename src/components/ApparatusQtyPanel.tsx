@@ -267,10 +267,10 @@ export default function ApparatusQtyPanel({
     <>
       <form className="flex w-full flex-col items-center gap-1.5 text-center" onSubmit={handleAddPlaceholders}>
         <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5">
-          <div className="text-sm font-semibold text-slate-900">Količina aparata</div>
+          <div className="text-sm font-semibold text-[#1d1d1f]">Količina aparata</div>
           {totalQty > 0 ? (
-            <div className="text-[11px] tabular-nums text-slate-500">
-              Ukupno: <span className="font-semibold text-slate-700">{totalQty}</span> kom
+            <div className="text-[11px] tabular-nums text-[#55565c]">
+              Ukupno: <span className="font-semibold text-[#1d1d1f]">{totalQty}</span> kom
             </div>
           ) : null}
         </div>
@@ -319,7 +319,7 @@ export default function ApparatusQtyPanel({
         }
       >
         <div className="space-y-3 text-sm">
-          <p className="text-slate-600">
+          <p className="text-[#55565c]">
             Prvi red je datum otvaranja naloga (ne može se obrisati). Ukupna količina ne smije biti
             manja od broja aparata već unesenih u nalog
             {itemCount > 0 ? (
@@ -332,20 +332,20 @@ export default function ApparatusQtyPanel({
           </p>
 
           {loadingBatches ? (
-            <div className="py-6 text-center text-slate-500">Učitavam…</div>
+            <div className="py-6 text-center text-[#55565c]">Učitavam…</div>
           ) : (
             <div className="space-y-2">
               {rows.map((row, idx) => (
                 <div
                   key={row.id ?? `new-${idx}`}
-                  className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2"
+                  className="flex flex-wrap items-end gap-2 rounded-lg border border-[#dadadd] bg-[#f6f6f5] p-2"
                 >
                   <div className="min-w-[9.5rem] flex-1">
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#55565c]">
                       {row.isInitial ? "Datum otvaranja" : "Datum dostave"}
                     </div>
                     {row.isInitial ? (
-                      <div className="input flex h-9 items-center bg-white text-slate-800">
+                      <div className="input flex h-9 items-center bg-white text-[#1d1d1f]">
                         {row.receivedAtLabel ?? isoToDot(row.receivedAt)}
                       </div>
                     ) : (
@@ -360,7 +360,7 @@ export default function ApparatusQtyPanel({
                     )}
                   </div>
                   <div>
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#55565c]">
                       Količina
                     </div>
                     <QtyStepper
@@ -379,15 +379,15 @@ export default function ApparatusQtyPanel({
                       Obriši
                     </button>
                   ) : (
-                    <span className="h-9 px-2 text-[11px] leading-9 text-slate-400">Početni</span>
+                    <span className="h-9 px-2 text-[11px] leading-9 text-[#55565c]">Početni</span>
                   )}
                 </div>
               ))}
               <button type="button" className="btn btn-outline w-full text-sm" onClick={addRow}>
                 + Dodaj datum i količinu
               </button>
-              <div className="text-right text-xs text-slate-500">
-                Zbroj: <span className="font-semibold tabular-nums text-slate-800">{sumQty}</span> kom
+              <div className="text-right text-xs text-[#55565c]">
+                Zbroj: <span className="font-semibold tabular-nums text-[#1d1d1f]">{sumQty}</span> kom
                 {sumQty < itemCount ? (
                   <span className="ml-2 text-red-600">— premali u odnosu na unesene aparate</span>
                 ) : null}

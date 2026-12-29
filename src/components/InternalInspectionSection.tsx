@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check } from "lucide-react";
 
 type Props = {
   agentCode: string | null;
@@ -32,10 +33,10 @@ function Header({ ruleLabel }: { ruleLabel: string }) {
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <div className="text-sm font-semibold text-slate-900">Unutarnji pregled (UP)</div>
+      <div className="text-sm font-semibold text-[#1d1d1f]">Unutarnji pregled (UP)</div>
       <button
         type="button"
-        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-white text-[10px] font-bold leading-none text-indigo-700 hover:bg-indigo-50"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#dadadd] bg-white text-[10px] font-bold leading-none text-[#b41238] hover:bg-[#fff2f4]"
         title={info}
         aria-label={info}
       >
@@ -53,24 +54,24 @@ type LockedSummaryProps = {
 
 function LockedSummary({ internalDone, year, onEdit }: LockedSummaryProps) {
   return (
-    <div className="flex h-full items-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-3 py-2">
+    <div className="flex h-full items-center gap-2 rounded-md border border-[#dadadd] bg-white/70 px-3 py-2">
       <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <div className="flex items-center gap-2">
-          <span className="text-xs uppercase tracking-wide text-slate-500">
+          <span className="text-xs uppercase tracking-wide text-[#55565c]">
             UP u ovom servisu:
           </span>
           <span
             className={
               "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold " +
-              (internalDone ? "bg-indigo-100 text-indigo-800" : "bg-slate-100 text-slate-700")
+              (internalDone ? "bg-[#fff2f4] text-[#b41238]" : "bg-[#f6f6f5] text-[#1d1d1f]")
             }
           >
             {internalDone ? "DA" : "NE"}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs uppercase tracking-wide text-slate-500">Idući UP:</span>
-          <span className="font-mono text-sm font-bold tabular-nums text-slate-900">
+          <span className="text-xs uppercase tracking-wide text-[#55565c]">Idući UP:</span>
+          <span className="font-mono text-sm font-bold tabular-nums text-[#1d1d1f]">
             {year}.
           </span>
         </div>
@@ -78,7 +79,7 @@ function LockedSummary({ internalDone, year, onEdit }: LockedSummaryProps) {
       <button
         type="button"
         onClick={onEdit}
-        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+        className="inline-flex items-center gap-1 rounded-md border border-[#dadadd] bg-white px-2.5 py-1 text-xs font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
         title="Uredi unos UP-a"
       >
         Uredi
@@ -111,16 +112,16 @@ function EditRow(p: EditRowProps) {
       }
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs uppercase tracking-wide text-slate-600">UP u ovom servisu:</span>
-        <div className="inline-flex rounded-lg bg-white p-1 shadow-sm ring-1 ring-black/5">
+        <span className="text-xs uppercase tracking-wide text-[#55565c]">UP u ovom servisu:</span>
+        <div className="inline-flex rounded-lg bg-white p-1 border border-[#dadadd]">
           <button
             type="button"
             onClick={() => p.onPickDone(true)}
             className={
               "px-3 py-1 text-xs font-semibold rounded-md transition " +
               (p.internalDone === true
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "text-slate-700 hover:bg-slate-50")
+                ? "bg-[#b41238] text-white"
+                : "text-[#1d1d1f] hover:bg-[#f6f6f5]")
             }
           >
             DA
@@ -131,8 +132,8 @@ function EditRow(p: EditRowProps) {
             className={
               "px-3 py-1 text-xs font-semibold rounded-md transition " +
               (p.internalDone === false
-                ? "bg-slate-900 text-white shadow-sm"
-                : "text-slate-700 hover:bg-slate-50")
+                ? "bg-[#1d1d1f] text-white"
+                : "text-[#1d1d1f] hover:bg-[#f6f6f5]")
             }
           >
             NE
@@ -141,7 +142,7 @@ function EditRow(p: EditRowProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs uppercase tracking-wide text-slate-600">Idući UP (god.):</label>
+        <label className="text-xs uppercase tracking-wide text-[#55565c]">Idući UP (god.):</label>
         <input
           inputMode="numeric"
           pattern="[0-9]{4}"
@@ -150,7 +151,7 @@ function EditRow(p: EditRowProps) {
           disabled={yearInputDisabled}
           className={
             "input h-9 w-24 font-mono tabular-nums " +
-            (yearInputDisabled ? "bg-slate-100 text-slate-500 cursor-not-allowed" : "")
+            (yearInputDisabled ? "bg-[#f6f6f5] text-[#55565c] cursor-not-allowed" : "")
           }
           title={yearInputDisabled ? "Automatski izračun jer je UP odrađen ovim servisom" : ""}
           value={p.yearValue}
@@ -165,10 +166,10 @@ function EditRow(p: EditRowProps) {
         disabled={!p.canConfirm}
         className={
           (p.compact ? "w-full " : "ml-auto ") +
-          "inline-flex items-center justify-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold shadow-sm transition " +
+          "inline-flex items-center justify-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold transition " +
           (p.canConfirm
-            ? "bg-indigo-600 text-white hover:bg-indigo-700"
-            : "bg-slate-200 text-slate-500 cursor-not-allowed")
+            ? "bg-[#b41238] text-white hover:bg-[#c21b43]"
+            : "bg-[#dadadd] text-[#55565c] cursor-not-allowed")
         }
       >
         {p.confirmLabel}
@@ -234,10 +235,10 @@ function KnownUpPanel(props: Props) {
       : (props.existingNextInternalYear ?? props.computedFirstUpYear);
 
   const statusBox = internalDone ? (
-    <div className="rounded-xl border border-indigo-200 bg-white px-3 py-2.5 h-full">
-      <div className="flex items-start gap-2 text-sm text-indigo-950">
-        <span aria-hidden className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-xs text-white">
-          ✓
+    <div className="rounded-md border border-[#dadadd] bg-white px-3 py-2.5 h-full">
+      <div className="flex items-start gap-2 text-sm text-[#1d1d1f]">
+        <span aria-hidden className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#b41238] text-xs text-white">
+          <Check size={12} strokeWidth={2} />
         </span>
         <div>
           <div className="font-semibold">UP unos potvrđen</div>
@@ -245,7 +246,7 @@ function KnownUpPanel(props: Props) {
       </div>
     </div>
   ) : props.serviceYear >= submittedYear ? (
-    <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 h-full">
+    <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 h-full">
       <div className="flex items-center gap-2 text-sm font-semibold text-amber-900">
         <span aria-hidden className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-xs text-white">
           !
@@ -258,10 +259,10 @@ function KnownUpPanel(props: Props) {
       </div>
     </div>
   ) : (
-    <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 h-full">
+    <div className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2.5 h-full">
       <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
         <span aria-hidden className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-xs text-white">
-          ✓
+          <Check size={12} strokeWidth={2} />
         </span>
         UP ne treba ove godine
       </div>
@@ -272,7 +273,7 @@ function KnownUpPanel(props: Props) {
   );
 
   const actionBox = editing ? (
-    <div className="rounded-xl border border-amber-300 bg-amber-50/40 px-3 py-2.5 h-full">
+    <div className="rounded-md border border-amber-300 bg-amber-50/40 px-3 py-2.5 h-full">
       <EditRow
         internalDone={internalDone}
         yearValue={yearValue}
@@ -377,13 +378,13 @@ function FirstEntryPanel(props: Props) {
   const hiddenYearValue = confirmed ? String(yearNum) : "";
 
   const statusBox = confirmed ? (
-    <div className="rounded-xl border border-indigo-200 bg-white px-3 py-2.5">
-      <div className="flex items-start gap-2 text-sm text-indigo-950">
+    <div className="rounded-md border border-[#dadadd] bg-white px-3 py-2.5">
+      <div className="flex items-start gap-2 text-sm text-[#1d1d1f]">
         <span
           aria-hidden
-          className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-xs text-white"
+          className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#b41238] text-xs text-white"
         >
-          ✓
+          <Check size={12} strokeWidth={2} />
         </span>
         <div>
           <div className="font-semibold">UP unos potvrđen</div>
@@ -391,7 +392,7 @@ function FirstEntryPanel(props: Props) {
       </div>
     </div>
   ) : (
-    <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 h-full">
+    <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 h-full">
       <div className="flex items-center gap-2 text-sm font-semibold text-amber-900">
         <span
           aria-hidden
@@ -414,7 +415,7 @@ function FirstEntryPanel(props: Props) {
       onEdit={() => setConfirmed(false)}
     />
   ) : (
-    <div className="rounded-xl border border-amber-300 bg-amber-50/40 px-3 py-2.5 h-full">
+    <div className="rounded-md border border-amber-300 bg-amber-50/40 px-3 py-2.5 h-full">
       <EditRow
         internalDone={internalDone}
         yearValue={yearValue}

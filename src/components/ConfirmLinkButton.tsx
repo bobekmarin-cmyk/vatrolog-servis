@@ -57,8 +57,8 @@ export default function ConfirmLinkButton({
         className={[
           "inline-flex h-9 w-9 items-center justify-center rounded-lg border",
           disabled
-            ? "cursor-not-allowed border-gray-200 text-gray-300"
-            : "border-gray-200 text-gray-700 hover:bg-gray-50",
+            ? "cursor-not-allowed border-[#dadadd] text-[#dadadd]"
+            : "border-[#dadadd] text-[#1d1d1f] hover:bg-[#f6f6f5]",
         ].join(" ")}
         onClick={onClick}
       >
@@ -76,7 +76,7 @@ export default function ConfirmLinkButton({
           <>
             <button
               type="button"
-              className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+              className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5] disabled:opacity-60"
               onClick={() => setOpen(false)}
               disabled={navigating}
             >
@@ -88,7 +88,7 @@ export default function ConfirmLinkButton({
               className={
                 danger
                   ? "rounded-md bg-rose-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-70"
-                  : "rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
+                  : "rounded-md bg-[#b41238] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#c21b43] disabled:opacity-70"
               }
               onClick={onConfirm}
               disabled={navigating}

@@ -113,14 +113,14 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-sm font-semibold text-slate-900">Status integracije</div>
-          <div className="mt-0.5 text-xs text-slate-500">
+          <div className="text-sm font-semibold text-[#1d1d1f]">Status integracije</div>
+          <div className="mt-0.5 text-xs text-[#55565c]">
             {initial.enabled
               ? `Aktivna${initial.lastTestOkAt ? ` — zadnja uspješna provjera ${new Date(initial.lastTestOkAt).toLocaleString("hr-HR")}` : ""}`
               : "Nije aktivna"}
           </div>
         </div>
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-[#1d1d1f]">
           <input
             type="checkbox"
             checked={enabled}
@@ -131,15 +131,15 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
         </label>
       </div>
 
-      <div className="border-t border-slate-200 pt-4">
-        <div className="text-sm font-semibold text-slate-900">API pristup</div>
-        <p className="mt-0.5 text-xs text-slate-500">
+      <div className="border-t border-[#dadadd] pt-4">
+        <div className="text-sm font-semibold text-[#1d1d1f]">API pristup</div>
+        <p className="mt-0.5 text-xs text-[#55565c]">
           Podatke nađete u e-računima: Postavke → Moje postavke → Aktivacija API pristupa. Lozinka i
           token spremaju se šifrirano; pri izmjeni ostavite prazno da zadržite postojeće.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Korisničko ime</span>
+            <span className="mb-1 block text-xs font-medium text-[#55565c]">Korisničko ime</span>
             <input
               className="input w-full"
               value={apiUsername}
@@ -148,7 +148,7 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">API lozinka (secretKey)</span>
+            <span className="mb-1 block text-xs font-medium text-[#55565c]">API lozinka (secretKey)</span>
             <input
               className="input w-full"
               type="password"
@@ -159,7 +159,7 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Token organizacije</span>
+            <span className="mb-1 block text-xs font-medium text-[#55565c]">Token organizacije</span>
             <input
               className="input w-full"
               type="password"
@@ -172,11 +172,11 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
         </div>
       </div>
 
-      <div className="border-t border-slate-200 pt-4">
-        <div className="text-sm font-semibold text-slate-900">Zadane postavke računa</div>
+      <div className="border-t border-[#dadadd] pt-4">
+        <div className="text-sm font-semibold text-[#1d1d1f]">Zadane postavke računa</div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Način plaćanja</span>
+            <span className="mb-1 block text-xs font-medium text-[#55565c]">Način plaćanja</span>
             <select
               className="input w-full"
               value={paymentMethod}
@@ -190,7 +190,7 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Rok plaćanja (dana)</span>
+            <span className="mb-1 block text-xs font-medium text-[#55565c]">Rok plaćanja (dana)</span>
             <input
               className="input w-full"
               type="number"
@@ -203,15 +203,15 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
         </div>
       </div>
 
-      <div className="border-t border-slate-200 pt-4">
-        <div className="text-sm font-semibold text-slate-900">Naljepnice na računu</div>
-        <p className="mt-0.5 text-xs text-slate-500">
+      <div className="border-t border-[#dadadd] pt-4">
+        <div className="text-sm font-semibold text-[#1d1d1f]">Naljepnice na računu</div>
+        <p className="mt-0.5 text-xs text-[#55565c]">
           Na račun ide jedna stavka po svakom pregledanom aparatu (npr. „Komplet naljepnica”, šifra
           3860). Šifra mora postojati i u e-računima.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Šifra artikla</span>
+            <span className="mb-1 block text-xs font-medium text-[#55565c]">Šifra artikla</span>
             <input
               className="input w-full"
               value={labelKompletCode}
@@ -220,7 +220,7 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Naziv stavke</span>
+            <span className="mb-1 block text-xs font-medium text-[#55565c]">Naziv stavke</span>
             <input
               className="input w-full"
               value={labelKompletName}
@@ -228,7 +228,7 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Cijena bez PDV-a (€)</span>
+            <span className="mb-1 block text-xs font-medium text-[#55565c]">Cijena bez PDV-a (€)</span>
             <input
               className="input w-full"
               type="number"
@@ -242,7 +242,7 @@ export default function ERacuniSettingsSection({ initial }: { initial: Initial }
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+      <div className="flex items-center justify-between border-t border-[#dadadd] pt-4">
         <button
           type="button"
           className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50"

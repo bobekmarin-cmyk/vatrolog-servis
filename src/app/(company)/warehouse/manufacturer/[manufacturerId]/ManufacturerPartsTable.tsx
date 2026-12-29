@@ -18,13 +18,13 @@ type Row = {
 
 function statusFor(r: Row): { label: string; className: string } {
   if (!r.partActive || !r.active) {
-    return { label: "Neaktivan", className: "bg-slate-200 text-slate-600" };
+    return { label: "Neaktivan", className: "bg-[#dadadd] text-[#55565c]" };
   }
   if (r.stockQty < 0) return { label: "U minusu", className: "bg-rose-100 text-rose-900" };
   if (r.minStockQty > 0 && r.stockQty <= r.minStockQty) {
     return { label: "Ispod min.", className: "bg-amber-100 text-amber-900" };
   }
-  if (r.stockQty === 0) return { label: "Prazno", className: "bg-slate-100 text-slate-600" };
+  if (r.stockQty === 0) return { label: "Prazno", className: "bg-[#f6f6f5] text-[#55565c]" };
   return { label: "OK", className: "bg-emerald-100 text-emerald-900" };
 }
 
@@ -69,12 +69,12 @@ export default function ManufacturerPartsTable({
           placeholder="Pretraži šifru ili naziv…"
           className="input h-9 w-full max-w-md flex-1"
         />
-        <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+        <label className="inline-flex items-center gap-2 text-sm text-[#1d1d1f]">
           <input
             type="checkbox"
             checked={showInactive}
             onChange={(e) => setShowInactive(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300"
+            className="h-4 w-4 rounded border-[#dadadd]"
           />
           Prikaži neaktivne{inactiveCount > 0 ? ` (${inactiveCount})` : ""}
         </label>
@@ -83,10 +83,10 @@ export default function ManufacturerPartsTable({
         </Link>
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <section className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="px-3 py-2">Izvor</th>
                 <th className="px-3 py-2">Šifra</th>
@@ -103,23 +103,23 @@ export default function ManufacturerPartsTable({
                 const st = statusFor(r);
                 const inactive = !r.partActive || !r.active;
                 return (
-                  <tr key={r.partId} className={`hover:bg-slate-50 ${inactive ? "opacity-60" : ""}`}>
+                  <tr key={r.partId} className={`hover:bg-[#f6f6f5] ${inactive ? "opacity-60" : ""}`}>
                     <td className="px-3 py-2">
                       {r.isCustom ? (
-                        <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
+                        <span className="rounded-full bg-[#fff2f4] px-2 py-0.5 text-[10px] font-semibold text-[#b41238]">
                           Vlastiti
                         </span>
                       ) : (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span className="rounded-full bg-[#f6f6f5] px-2 py-0.5 text-[10px] font-semibold text-[#1d1d1f]">
                           Dijelovi proizvođača
                         </span>
                       )}
                     </td>
                     <td className="px-3 py-2 font-mono text-xs">
-                      {r.displayCode || <span className="text-slate-400">—</span>}
+                      {r.displayCode || <span className="text-[#55565c]">—</span>}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs text-slate-600">
-                      {r.manufacturerCode ? r.manufacturerCode : <span className="text-slate-300">—</span>}
+                    <td className="px-3 py-2 font-mono text-xs text-[#55565c]">
+                      {r.manufacturerCode ? r.manufacturerCode : <span className="text-[#55565c]">—</span>}
                     </td>
                     <td className="px-3 py-2">
                       <Link href={`/warehouse/parts/${r.partId}`} className="hover:underline">
@@ -133,7 +133,7 @@ export default function ManufacturerPartsTable({
                     >
                       {r.stockQty}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-slate-500">
+                    <td className="px-3 py-2 text-right tabular-nums text-[#55565c]">
                       {r.minStockQty}
                     </td>
                     <td className="px-3 py-2">
@@ -144,7 +144,7 @@ export default function ManufacturerPartsTable({
                     <td className="px-3 py-2 text-right">
                       <Link
                         href={`/warehouse/parts/${r.partId}`}
-                        className="text-xs font-medium text-slate-700 hover:underline"
+                        className="text-xs font-medium text-[#1d1d1f] hover:underline"
                       >
                         Kartica →
                       </Link>
@@ -154,7 +154,7 @@ export default function ManufacturerPartsTable({
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-3 py-10 text-center text-slate-500">
+                  <td colSpan={8} className="px-3 py-10 text-center text-[#55565c]">
                     Nema dijelova za prikaz.
                   </td>
                 </tr>

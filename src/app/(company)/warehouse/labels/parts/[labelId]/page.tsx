@@ -152,14 +152,14 @@ export default async function LabelStockCardPage({
       <div>
         <Link
           href={`/warehouse/labels/manufacturer/${label.manufacturer.id}`}
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-900 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-[#1d1d1f] hover:text-[#1d1d1f] hover:underline"
         >
           ← Natrag na proizvođača
         </Link>
       </div>
 
       <div>
-        <div className="text-xs uppercase tracking-wide text-slate-500">
+        <div className="text-xs uppercase tracking-wide text-[#55565c]">
           <Link href="/warehouse/labels" className="hover:underline">
             Servisne naljepnice
           </Link>{" "}
@@ -172,10 +172,10 @@ export default async function LabelStockCardPage({
           </Link>{" "}
           / Kartica stanja
         </div>
-        <h1 className="text-3xl font-bold">
+        <h1 className="text-2xl font-semibold">
           {serviceLabelKindLabel(label.kind as ServiceLabelKind)}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-[#55565c]">
           Šifra: <span className="font-mono">{code ?? "—"}</span> · Proizvođač:{" "}
           {displayManufacturer(label.manufacturer)}
         </p>
@@ -183,18 +183,18 @@ export default async function LabelStockCardPage({
 
       <section className="grid gap-4 md:grid-cols-3">
         <div
-          className={`rounded-xl border p-5 ${
+          className={`rounded-md border p-5 ${
             isNegative
               ? "border-rose-200 bg-rose-50"
               : isLow
               ? "border-amber-200 bg-amber-50"
-              : "border-slate-200 bg-white"
+              : "border-[#dadadd] bg-white"
           }`}
         >
-          <div className="text-xs uppercase tracking-wide text-slate-500">Trenutno stanje</div>
+          <div className="text-xs uppercase tracking-wide text-[#55565c]">Trenutno stanje</div>
           <div
             className={`mt-1 text-4xl font-bold tabular-nums ${
-              isNegative ? "text-rose-700" : isLow ? "text-amber-700" : "text-slate-900"
+              isNegative ? "text-rose-700" : isLow ? "text-amber-700" : "text-[#1d1d1f]"
             }`}
           >
             {stockQty}
@@ -205,14 +205,14 @@ export default async function LabelStockCardPage({
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="text-xs uppercase tracking-wide text-slate-500">Minimalna zaliha</div>
+        <div className="rounded-md border border-[#dadadd] bg-white p-5">
+          <div className="text-xs uppercase tracking-wide text-[#55565c]">Minimalna zaliha</div>
           <LabelMinStockEditor serviceLabelId={label.id} initial={minStockQty} />
-          <div className="mt-2 text-xs text-slate-500">Postavite 0 za „bez upozorenja“.</div>
+          <div className="mt-2 text-xs text-[#55565c]">Postavite 0 za „bez upozorenja“.</div>
         </div>
 
-        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-5">
-          <div className="text-xs uppercase tracking-wide text-slate-500">Akcije</div>
+        <div className="flex flex-col gap-2 rounded-md border border-[#dadadd] bg-[#f6f6f5] p-5">
+          <div className="text-xs uppercase tracking-wide text-[#55565c]">Akcije</div>
           <AdjustLabelStockButton serviceLabelId={label.id} />
           <Link
             href={`/warehouse/labels/receipts/new?labelId=${label.id}`}
@@ -225,12 +225,12 @@ export default async function LabelStockCardPage({
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Povijest</h2>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#55565c]">
           Primke, ručne korekcije i potrošnja pri zaključavanju radnih naloga.
         </p>
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="px-3 py-2">Datum</th>
                 <th className="px-3 py-2">Tip</th>
@@ -243,7 +243,7 @@ export default async function LabelStockCardPage({
             </thead>
             <tbody className="divide-y">
               {history.map((h) => (
-                <tr key={`${h.type}-${h.id}`} className="hover:bg-slate-50">
+                <tr key={`${h.type}-${h.id}`} className="hover:bg-[#f6f6f5]">
                   <td className="px-3 py-2 whitespace-nowrap">{formatDateDdMmYyyy(h.date)}</td>
                   <td className="px-3 py-2">
                     <span
@@ -270,7 +270,7 @@ export default async function LabelStockCardPage({
                     {h.delta > 0 ? `+${h.delta}` : h.delta}
                   </td>
                   <td className="px-3 py-2">{h.label}</td>
-                  <td className="px-3 py-2 text-slate-600">{h.reference ?? "—"}</td>
+                  <td className="px-3 py-2 text-[#55565c]">{h.reference ?? "—"}</td>
                   <td className="px-3 py-2 font-mono text-xs">
                     {h.receiptId ? (
                       <Link
@@ -287,12 +287,12 @@ export default async function LabelStockCardPage({
                       "—"
                     )}
                   </td>
-                  <td className="px-3 py-2 text-slate-600">{h.actor ?? "—"}</td>
+                  <td className="px-3 py-2 text-[#55565c]">{h.actor ?? "—"}</td>
                 </tr>
               ))}
               {history.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-10 text-center text-slate-500">
+                  <td colSpan={7} className="px-3 py-10 text-center text-[#55565c]">
                     Još nema ulaza za ovu naljepnicu.
                   </td>
                 </tr>

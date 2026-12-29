@@ -138,7 +138,7 @@ export default function Drawer({
   const drawer = (
     <div className="fixed inset-0 z-[9998]" role="presentation">
       <div
-        className={`absolute inset-0 bg-slate-900/40 transition-opacity duration-200 ${
+        className={`absolute inset-0 bg-black/40 transition-opacity duration-200 ${
           shown ? "opacity-100" : "opacity-0"
         }`}
         onClick={() => {
@@ -154,18 +154,18 @@ export default function Drawer({
         tabIndex={-1}
         onKeyDown={onKeyDown}
         style={{ width }}
-        className={`absolute inset-y-0 right-0 flex max-w-full flex-col bg-white shadow-2xl outline-none transition-transform duration-200 ease-out ${
+        className={`absolute inset-y-0 right-0 flex max-w-full flex-col border-l border-[#dadadd] bg-white outline-none transition-transform duration-200 ease-out ${
           shown ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4">
+        <div className="flex items-start gap-3 border-b border-[#dadadd] bg-white px-5 py-4">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-base font-semibold text-slate-900">{title}</h2>
-            {subtitle ? <div className="mt-0.5 text-xs text-slate-500">{subtitle}</div> : null}
+            <h2 className="truncate text-base font-semibold text-[#1d1d1f]">{title}</h2>
+            {subtitle ? <div className="mt-0.5 text-xs text-[#55565c]">{subtitle}</div> : null}
           </div>
           <button
             type="button"
-            className="-mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            className="-mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#55565c] hover:bg-[#f6f6f5] hover:text-[#1d1d1f]"
             onClick={onClose}
             title="Zatvori"
             aria-label="Zatvori"
@@ -186,12 +186,12 @@ export default function Drawer({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 text-sm text-slate-800">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 text-sm text-[#1d1d1f]">
           {children}
         </div>
 
         {footer ? (
-          <div className="border-t border-slate-200 bg-slate-50 px-5 py-3">{footer}</div>
+          <div className="border-t border-[#dadadd] bg-[#f6f6f5] px-5 py-3">{footer}</div>
         ) : null}
       </div>
     </div>

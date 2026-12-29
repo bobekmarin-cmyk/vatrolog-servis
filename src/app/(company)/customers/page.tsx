@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Pagination from "@/components/Pagination";
 import EmptyState from "@/components/EmptyState";
+import { Building2, Search, X } from "lucide-react";
 
 const PAGE_SIZE = 100;
 
@@ -62,7 +63,7 @@ export default async function CustomersPage({
   return (
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Kupci</h1>
+        <h1 className="text-2xl font-semibold text-[#1d1d1f]">Kupci</h1>
         <Link className="btn btn-primary px-4" href="/customers/new">
           + Novi kupac
         </Link>
@@ -77,7 +78,7 @@ export default async function CustomersPage({
           autoComplete="off"
         />
         <button type="submit" className="btn btn-primary h-9 w-9 p-0 text-base leading-none" title="Traži" aria-label="Traži">
-          🔍
+          <Search size={16} strokeWidth={1.75} aria-hidden />
         </button>
         <Link
           href="/customers"
@@ -85,12 +86,12 @@ export default async function CustomersPage({
           title="Očisti"
           aria-label="Očisti"
         >
-          ✕
+          <X size={16} strokeWidth={1.75} aria-hidden />
         </Link>
       </form>
 
       {created ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Kupac uspješno spremljen.
         </div>
       ) : null}
@@ -105,7 +106,7 @@ export default async function CustomersPage({
         />
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-          <thead className="bg-gray-50">
+          <thead className="bg-[#f6f6f5]">
             <tr className="text-left">
               <th className="px-2 py-2">Naziv</th>
               <th className="px-2 py-2">OIB</th>
@@ -118,7 +119,7 @@ export default async function CustomersPage({
           </thead>
           <tbody className="divide-y">
             {customers.map((c) => (
-              <tr key={c.id} className="whitespace-nowrap hover:bg-gray-50">
+              <tr key={c.id} className="whitespace-nowrap hover:bg-[#f6f6f5]">
                 <td className="max-w-[180px] truncate px-2 py-2 font-medium" title={c.shortName ?? c.name}>
                   {c.shortName ?? c.name}
                 </td>
@@ -138,19 +139,19 @@ export default async function CustomersPage({
                   ) : externalPortalOibs.has(c.oib) ? (
                     <Link
                       href={`/customers/${c.id}`}
-                      className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800 hover:bg-blue-200"
+                      className="rounded-full bg-[#fff2f4] px-2 py-0.5 text-[10px] font-semibold text-[#b41238] hover:bg-[#fff2f4]"
                       title="Ovaj kupac već koristi portal kod drugog servisa — možete podijeliti svoje aparate."
                     >
                       Dostupno
                     </Link>
                   ) : (
-                    <span className="text-slate-400">—</span>
+                    <span className="text-[#55565c]">—</span>
                   )}
                 </td>
                 <td className="px-2 py-2 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Link
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dadadd] text-[#55565c] transition-colors hover:border-[#b41238] hover:bg-[#fff2f4] hover:text-[#b41238]"
                       href={`/customers/${c.id}/analytics`}
                       title="Analitika"
                     >
@@ -159,7 +160,7 @@ export default async function CustomersPage({
                       </svg>
                     </Link>
                     <Link
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dadadd] text-[#55565c] transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
                       href={`/reports/email-log?customerId=${c.id}`}
                       title="Poslana pošta"
                     >
@@ -168,7 +169,7 @@ export default async function CustomersPage({
                       </svg>
                     </Link>
                     <Link
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dadadd] text-[#55565c] transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                       href={`/customers/${c.id}`}
                       title="Uredi"
                     >
@@ -185,16 +186,16 @@ export default async function CustomersPage({
               <tr>
                 <td className="p-0" colSpan={7}>
                   {query ? (
-                    <div className="px-4 py-6 text-center text-sm text-slate-500">
+                    <div className="px-4 py-6 text-center text-sm text-[#55565c]">
                       Nema kupaca koji odgovaraju pretrazi <b>{query}</b>.{" "}
-                      <Link href="/customers" className="text-blue-600 hover:underline">
+                      <Link href="/customers" className="text-[#b41238] hover:underline">
                         Očisti filter
                       </Link>
                       .
                     </div>
                   ) : (
                     <EmptyState
-                      icon="🏢"
+                      icon={Building2}
                       title="Još nema kupaca."
                       description="Dodajte prvog kupca da biste mogli otvoriti radne naloge i voditi evidenciju aparata."
                       actions={[

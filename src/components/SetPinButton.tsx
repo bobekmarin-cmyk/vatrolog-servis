@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export default function SetPinButton({ servicerId, hasPin }: { servicerId: string; hasPin: boolean }) {
@@ -48,7 +49,7 @@ export default function SetPinButton({ servicerId, hasPin }: { servicerId: strin
     return (
       <button
         type="button"
-        className={`text-xs px-2 py-0.5 rounded-md font-medium ${effectiveHasPin ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-amber-50 text-amber-700 hover:bg-amber-100"}`}
+        className={`text-xs px-2 py-0.5 rounded-md font-medium ${effectiveHasPin ? "bg-[#f6f6f5] text-[#55565c] hover:bg-[#dadadd]" : "bg-amber-50 text-amber-700 hover:bg-amber-100"}`}
         onClick={() => setOpen(true)}
       >
         {effectiveHasPin ? "Promijeni PIN" : "Postavi PIN"}
@@ -79,10 +80,10 @@ export default function SetPinButton({ servicerId, hasPin }: { servicerId: strin
       </button>
       <button
         type="button"
-        className="text-xs text-slate-400 hover:text-slate-600"
+        className="text-xs text-[#55565c] hover:text-[#55565c]"
         onClick={() => { setOpen(false); setPin(""); setMsg(null); }}
       >
-        ✕
+        <X size={14} strokeWidth={1.75} aria-hidden />
       </button>
       {msg && <span className={`text-[11px] ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
     </div>

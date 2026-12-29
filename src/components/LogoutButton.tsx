@@ -6,7 +6,7 @@ export default function LogoutButton(props: { className?: string; label?: string
     <form action="/api/auth/logout" method="post">
       <button
         type="submit"
-        className={className ?? "w-full rounded border px-3 py-2 text-sm hover:bg-gray-50"}
+        className={className ?? "w-full rounded border px-3 py-2 text-sm hover:bg-[#f6f6f5]"}
         title="Odjava"
       >
         {label}

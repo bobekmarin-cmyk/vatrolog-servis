@@ -140,12 +140,12 @@ export default function PdfActionButton({
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-0 top-full z-30 mt-1 min-w-[200px] rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg"
+            className="absolute right-0 top-full z-30 mt-1 min-w-[200px] rounded-lg border border-[#dadadd] bg-white py-1 text-sm"
           >
             <button
               type="button"
               role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-50"
+              className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#f6f6f5]"
               onClick={openPdf}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -160,7 +160,7 @@ export default function PdfActionButton({
               role="menuitem"
               disabled={mailDisabled}
               title={mailTitle}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent"
+              className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#f6f6f5] disabled:cursor-not-allowed disabled:text-[#55565c] disabled:hover:bg-transparent"
               onClick={openMailModal}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -175,31 +175,31 @@ export default function PdfActionButton({
 
       {mailOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-lg">
+          <div className="w-full max-w-md rounded-md bg-white p-5">
             <h3 className="text-lg font-bold">Slanje — {label}</h3>
             <div className="mt-3 space-y-2 text-sm">
               <div>
-                <span className="text-slate-500">Nalog:</span>{" "}
+                <span className="text-[#55565c]">Nalog:</span>{" "}
                 <span className="font-medium">{orderNumber}</span>
               </div>
               <div>
-                <span className="text-slate-500">Kupac:</span>{" "}
+                <span className="text-[#55565c]">Kupac:</span>{" "}
                 <span className="font-medium">{customerName}</span>
               </div>
               <div>
-                <label className="text-slate-500">Email:</label>
+                <label className="text-[#55565c]">Email:</label>
                 <input
                   type="text"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="mt-1 w-full rounded-md border border-[#dadadd] px-3 py-1.5 text-sm focus:border-[#b41238] focus:outline-none focus:ring-2 focus:ring-[#fff2f4]"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="email@primjer.hr, drugi@primjer.hr"
                 />
-                <p className="mt-1 text-[11px] text-slate-400">Više adresa odvojite zarezom</p>
+                <p className="mt-1 text-[11px] text-[#55565c]">Više adresa odvojite zarezom</p>
               </div>
             </div>
 
-            <p className="mt-3 text-sm text-slate-600">
+            <p className="mt-3 text-sm text-[#55565c]">
               {label} će biti poslan kao PDF prilog na navedene adrese.
             </p>
 

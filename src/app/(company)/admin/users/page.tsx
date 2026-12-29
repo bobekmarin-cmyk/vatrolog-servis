@@ -108,8 +108,8 @@ export default async function AdminUsersPage() {
   return (
     <main className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Korisnici</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Korisnici</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Pregled svih korisničkih računa za vašu tvrtku. Možete promijeniti lozinke ili poslati
           setup link novim sub-računima.
         </p>

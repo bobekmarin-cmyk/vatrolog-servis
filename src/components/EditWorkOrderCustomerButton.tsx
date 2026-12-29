@@ -75,7 +75,7 @@ export default function EditWorkOrderCustomerButton({
     <>
       <button
         type="button"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-indigo-700"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#dadadd] bg-white text-[#55565c] hover:bg-[#f6f6f5] hover:text-[#b41238]"
         onClick={openModal}
         title="Promijeni kupca / odjeljenje / napomenu"
         aria-label="Promijeni kupca / odjeljenje / napomenu"

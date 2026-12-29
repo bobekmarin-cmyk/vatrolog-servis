@@ -43,7 +43,7 @@ export default function Pagination({
 
   if (totalPages <= 1) {
     return (
-      <div className="flex items-center justify-between px-3 py-2 text-xs text-slate-600">
+      <div className="flex items-center justify-between px-3 py-2 text-xs text-[#55565c]">
         <span>Ukupno: {total}</span>
       </div>
     );
@@ -67,7 +67,7 @@ export default function Pagination({
   const nextHref = buildHref(basePath, pageParam, Math.min(totalPages, current + 1), params);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-slate-600">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-[#55565c]">
       <span>
         Prikaz {from}–{to} od {total}
       </span>
@@ -78,15 +78,15 @@ export default function Pagination({
           className={[
             "inline-flex h-7 items-center rounded-md border px-2 leading-none",
             current <= 1
-              ? "pointer-events-none border-slate-200 text-slate-300"
-              : "border-slate-200 text-slate-600 hover:bg-slate-50",
+              ? "pointer-events-none border-[#dadadd] text-[#55565c]"
+              : "border-[#dadadd] text-[#55565c] hover:bg-[#f6f6f5]",
           ].join(" ")}
         >
           ← Prethodna
         </Link>
         {rendered.map((p, idx) =>
           p === "..." ? (
-            <span key={`e${idx}`} className="px-1 text-slate-400">
+            <span key={`e${idx}`} className="px-1 text-[#55565c]">
               …
             </span>
           ) : (
@@ -96,8 +96,8 @@ export default function Pagination({
               className={[
                 "inline-flex h-7 min-w-[28px] items-center justify-center rounded-md border px-2 leading-none",
                 p === current
-                  ? "border-indigo-600 bg-indigo-600 text-white"
-                  : "border-slate-200 text-slate-600 hover:bg-slate-50",
+                  ? "border-[#b41238] bg-[#b41238] text-white"
+                  : "border-[#dadadd] text-[#55565c] hover:bg-[#f6f6f5]",
               ].join(" ")}
               aria-current={p === current ? "page" : undefined}
             >
@@ -111,8 +111,8 @@ export default function Pagination({
           className={[
             "inline-flex h-7 items-center rounded-md border px-2 leading-none",
             current >= totalPages
-              ? "pointer-events-none border-slate-200 text-slate-300"
-              : "border-slate-200 text-slate-600 hover:bg-slate-50",
+              ? "pointer-events-none border-[#dadadd] text-[#55565c]"
+              : "border-[#dadadd] text-[#55565c] hover:bg-[#f6f6f5]",
           ].join(" ")}
         >
           Sljedeća →

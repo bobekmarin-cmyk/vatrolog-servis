@@ -18,7 +18,7 @@ const KIND_COMPACT: Record<string, string> = {
 function qtyTextClass(qty: number, min: number): string {
   if (qty < 0) return "text-rose-700";
   if (min > 0 && qty <= min) return "text-amber-700";
-  return "text-slate-900";
+  return "text-[#1d1d1f]";
 }
 
 export default async function ServiceLabelsWarehousePage() {
@@ -73,8 +73,8 @@ export default async function ServiceLabelsWarehousePage() {
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Skladište – naljepnice</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Skladište – naljepnice</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Stanja servisnih naljepnica po proizvođaču. Prikazuju se samo proizvođači za koje imate
             aktivno ovlaštenje. Ovlaštenja i interne šifre uređuju se u{" "}
             <Link href="/admin/settings/authorizations" className="underline">
@@ -94,9 +94,9 @@ export default async function ServiceLabelsWarehousePage() {
       </div>
 
       {sortedAuths.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
+        <div className="rounded-md border border-dashed border-[#dadadd] bg-[#f6f6f5] p-8 text-center text-sm text-[#55565c]">
           Trenutno nemate aktivnih ovlaštenja. Aktivirajte ih u{" "}
-          <Link href="/admin/settings/authorizations" className="text-slate-900 underline">
+          <Link href="/admin/settings/authorizations" className="text-[#1d1d1f] underline">
             Postavke → Ovlaštenja
           </Link>{" "}
           kako biste vidjeli odgovarajuće naljepnice.
@@ -122,23 +122,23 @@ export default async function ServiceLabelsWarehousePage() {
               <Link
                 key={auth.manufacturerId}
                 href={`/warehouse/labels/manufacturer/${auth.manufacturerId}`}
-                className="group flex min-h-0 flex-col rounded-md border border-slate-200 bg-white px-2 py-1.5 transition-colors hover:border-slate-400"
+                className="group flex min-h-0 flex-col rounded-md border border-[#dadadd] bg-white px-2 py-1.5 transition-colors hover:border-[#b41238]"
               >
                 <div
-                  className="line-clamp-2 text-xs font-medium leading-snug text-slate-900 group-hover:underline"
+                  className="line-clamp-2 text-xs font-medium leading-snug text-[#1d1d1f] group-hover:underline"
                   title={title}
                 >
                   {title}
                 </div>
                 {auth.expiresAt && (
-                  <div className="mt-0.5 truncate text-[10px] text-slate-500">
+                  <div className="mt-0.5 truncate text-[10px] text-[#55565c]">
                     do {formatDateDdMmYyyy(auth.expiresAt)}
                   </div>
                 )}
-                <div className="mt-1.5 grid grid-cols-3 gap-x-0.5 border-t border-slate-100 pt-1.5">
+                <div className="mt-1.5 grid grid-cols-3 gap-x-0.5 border-t border-[#dadadd] pt-1.5">
                   {kindCells.map((c) => (
                     <div key={c.kind} className="min-w-0 text-center">
-                      <div className="text-[9px] font-medium uppercase leading-none tracking-wide text-slate-500">
+                      <div className="text-[9px] font-medium uppercase leading-none tracking-wide text-[#55565c]">
                         {c.abbr}
                       </div>
                       <div
@@ -176,13 +176,18 @@ export default async function ServiceLabelsWarehousePage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Zadnje primke</h2>
-          <Link href="/warehouse/labels/receipts" className="text-sm text-slate-600 hover:underline">
+          <Link href="/warehouse/labels/receipts" className="text-sm text-[#55565c] hover:underline">
             Sve primke →
           </Link>
         </div>
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {recentReceipts.length === 0 ? (
+          <div className="rounded-md border border-[#dadadd] bg-white px-3 py-10 text-center text-sm text-[#55565c]">
+            Još nema primki naljepnica. Kliknite <strong>Nova primka</strong> za prvu.
+          </div>
+        ) : (
+        <div className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="px-3 py-2">Broj</th>
                 <th className="px-3 py-2">Datum</th>
@@ -196,7 +201,7 @@ export default async function ServiceLabelsWarehousePage() {
               {recentReceipts.map((r) => {
                 const totalQty = r.items.reduce((s, i) => s + i.quantity, 0);
                 return (
-                  <tr key={r.id} className="hover:bg-slate-50">
+                  <tr key={r.id} className="hover:bg-[#f6f6f5]">
                     <td className="px-3 py-2 font-mono text-xs">
                       <Link href={`/warehouse/labels/receipts/${r.id}`} className="hover:underline">
                         {r.number}
@@ -205,25 +210,19 @@ export default async function ServiceLabelsWarehousePage() {
                     <td className="px-3 py-2 whitespace-nowrap">
                       {formatDateDdMmYyyy(r.receiptDate)}
                     </td>
-                    <td className="px-3 py-2 text-slate-600">{r.reference ?? "—"}</td>
+                    <td className="px-3 py-2 text-[#55565c]">{r.reference ?? "—"}</td>
                     <td className="px-3 py-2 text-right">{r._count.items}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{totalQty}</td>
-                    <td className="px-3 py-2 text-slate-600">
+                    <td className="px-3 py-2 text-[#55565c]">
                       {r.createdBy?.username ?? r.createdBy?.email ?? "—"}
                     </td>
                   </tr>
                 );
               })}
-              {recentReceipts.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-3 py-10 text-center text-slate-500">
-                    Još nema primki naljepnica. Kliknite <strong>Nova primka</strong> za prvu.
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </main>
   );

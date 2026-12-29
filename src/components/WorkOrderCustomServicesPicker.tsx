@@ -94,7 +94,7 @@ export default function WorkOrderCustomServicesPicker(props: {
   }
 
   return (
-    <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/5">
+    <div className="rounded-md bg-white p-3 border border-[#dadadd]">
       {Array.from(selectedIds).map((id) => (
         <input key={id} type="hidden" name="customServiceIds" value={id} />
       ))}
@@ -102,10 +102,10 @@ export default function WorkOrderCustomServicesPicker(props: {
       <div className="flex items-start justify-between gap-3">
         <div>
           <span className="inline-flex items-center gap-2">
-            <span className="text-sm font-semibold text-slate-900">Dodatne usluge</span>
+            <span className="text-sm font-semibold text-[#1d1d1f]">Dodatne usluge</span>
             <button
               type="button"
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-bold leading-none text-slate-600 hover:bg-slate-100"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#dadadd] bg-[#f6f6f5] text-[10px] font-bold leading-none text-[#55565c] hover:bg-[#f6f6f5]"
               title="Slobodne usluge tenanta dodaju se po stavki, količina je 1 kom. Na otpremnici se ispisuju u tablici Izvršene usluge s računovodstvenom šifrom. Vlastite usluge dodaju se u Postavke → Usluge → Vlastite usluge."
               aria-label="Informacija o dodatnim uslugama."
             >
@@ -128,29 +128,29 @@ export default function WorkOrderCustomServicesPicker(props: {
       </div>
 
       {selected.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">Nema odabranih dodatnih usluga.</p>
+        <p className="mt-4 text-sm text-[#55565c]">Nema odabranih dodatnih usluga.</p>
       ) : (
-        <div className="mt-3 max-h-[200px] overflow-auto rounded-xl border border-slate-200 bg-white">
+        <div className="mt-3 max-h-[200px] overflow-auto rounded-md border border-[#dadadd] bg-white">
           <table className="w-full border-collapse text-sm">
-            <thead className="bg-white text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="bg-white text-xs font-semibold uppercase tracking-wide text-[#55565c]">
               <tr>
-                <th className="border-b border-slate-200 px-3 py-2 text-left">Naziv</th>
-                <th className="border-b border-slate-200 px-3 py-2 text-left whitespace-nowrap">Šifra</th>
-                <th className="border-b border-slate-200 px-3 py-2 text-left whitespace-nowrap">Količina</th>
-                <th className="border-b border-slate-200 px-3 py-2 text-left whitespace-nowrap">Cijena</th>
-                <th className="border-b border-slate-200 px-3 py-2 text-right">Akcije</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left">Naziv</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Šifra</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Količina</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Cijena</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-right">Akcije</th>
               </tr>
             </thead>
             <tbody>
               {selected.map((s) => (
-                <tr key={s.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
-                  <td className="px-3 py-2 text-slate-900">{s.name}</td>
-                  <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-slate-600">
+                <tr key={s.id} className="border-b border-[#dadadd] last:border-0 hover:bg-[#f6f6f5]">
+                  <td className="px-3 py-2 text-[#1d1d1f]">{s.name}</td>
+                  <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-[#55565c]">
                     {s.code ?? "—"}
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-slate-700">
-                    <span className="font-medium text-slate-900">1</span>{" "}
-                    <span className="text-xs text-slate-500">kom</span>
+                  <td className="px-3 py-2 whitespace-nowrap text-[#1d1d1f]">
+                    <span className="font-medium text-[#1d1d1f]">1</span>{" "}
+                    <span className="text-xs text-[#55565c]">kom</span>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
                     {s.price !== null ? `${s.price.toFixed(2)} €` : "—"}
@@ -158,7 +158,7 @@ export default function WorkOrderCustomServicesPicker(props: {
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
                       type="button"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#55565c] hover:bg-red-50 hover:text-red-700"
                       onClick={() => remove(s.id)}
                       aria-label={`Ukloni ${s.name}`}
                       title="Ukloni"
@@ -247,14 +247,14 @@ function ServicesSelectionModal(props: {
         <>
           <button
             type="button"
-            className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
             onClick={onClose}
           >
             Odustani
           </button>
           <button
             type="button"
-            className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="rounded-md bg-[#b41238] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#c21b43]"
             onClick={() => onSave(new Set(draft))}
           >
             Spremi odabir ({draft.size})
@@ -279,7 +279,7 @@ function ServicesSelectionModal(props: {
             </button>
           </div>
         ) : null}
-        <div className="max-h-[60vh] overflow-auto rounded-xl bg-white shadow-sm ring-1 ring-black/5">
+        <div className="max-h-[60vh] overflow-auto rounded-md bg-white border border-[#dadadd]">
           <table className="table">
             <thead className="table-head sticky top-0 bg-white">
               <tr>
@@ -294,14 +294,14 @@ function ServicesSelectionModal(props: {
               {filtered.map((s) => {
                 const already = draft.has(s.id);
                 return (
-                  <tr key={s.id} className="hover:bg-slate-50">
+                  <tr key={s.id} className="hover:bg-[#f6f6f5]">
                     <td className="table-cell">{s.name}</td>
                     <td className="table-cell font-mono text-xs whitespace-nowrap">
                       {s.code ?? "—"}
                     </td>
                     <td className="table-cell whitespace-nowrap">
-                      <span className="font-medium text-slate-900">1</span>{" "}
-                      <span className="text-xs text-slate-500">kom</span>
+                      <span className="font-medium text-[#1d1d1f]">1</span>{" "}
+                      <span className="text-xs text-[#55565c]">kom</span>
                     </td>
                     <td className="table-cell whitespace-nowrap">
                       {s.price !== null ? `${s.price.toFixed(2)} €` : "—"}
@@ -332,7 +332,7 @@ function ServicesSelectionModal(props: {
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td className="p-4 text-slate-500" colSpan={5}>
+                  <td className="p-4 text-[#55565c]" colSpan={5}>
                     {loading ? "Učitavam popis usluga…" : "Nema rezultata."}
                   </td>
                 </tr>

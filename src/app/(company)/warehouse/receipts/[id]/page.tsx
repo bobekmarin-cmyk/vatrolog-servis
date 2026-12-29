@@ -48,20 +48,20 @@ export default async function ReceiptDetailPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/warehouse/receipts"
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-900 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-[#1d1d1f] hover:text-[#1d1d1f] hover:underline"
         >
           ← Natrag na popis primki
         </Link>
         <Link
           href="/warehouse/parts"
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-900 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-[#55565c] hover:text-[#1d1d1f] hover:underline"
         >
           Skladište dijelova →
         </Link>
       </div>
 
       <div>
-        <div className="text-xs uppercase tracking-wide text-slate-500">
+        <div className="text-xs uppercase tracking-wide text-[#55565c]">
           <Link href="/warehouse/parts" className="hover:underline">
             Skladište dijelova
           </Link>{" "}
@@ -71,7 +71,7 @@ export default async function ReceiptDetailPage({
           </Link>{" "}
           / Detalj
         </div>
-        <h1 className="text-3xl font-bold">Primka {receipt.number}</h1>
+        <h1 className="text-2xl font-semibold">Primka {receipt.number}</h1>
       </div>
 
       <div className="grid gap-3 md:grid-cols-4">
@@ -82,19 +82,19 @@ export default async function ReceiptDetailPage({
       </div>
 
       {receipt.note && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
-          <div className="mb-1 text-xs uppercase tracking-wide text-slate-500">Napomena</div>
+        <div className="rounded-md border border-[#dadadd] bg-white p-4 text-sm text-[#1d1d1f]">
+          <div className="mb-1 text-xs uppercase tracking-wide text-[#55565c]">Napomena</div>
           <div className="whitespace-pre-wrap">{receipt.note}</div>
         </div>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold">
+      <section className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
+        <div className="border-b border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-sm font-semibold">
           Stavke ({receipt.items.length})
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="px-3 py-2">Proizvođač</th>
                 <th className="px-3 py-2">Šifra</th>
@@ -118,7 +118,7 @@ export default async function ReceiptDetailPage({
                       </Link>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{i.quantity}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                    <td className="px-3 py-2 text-right tabular-nums text-[#55565c]">
                       {unit != null ? unit.toFixed(2) : "—"}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
@@ -128,7 +128,7 @@ export default async function ReceiptDetailPage({
                 );
               })}
             </tbody>
-            <tfoot className="bg-slate-50">
+            <tfoot className="bg-[#f6f6f5]">
               <tr className="font-semibold">
                 <td colSpan={3} className="px-3 py-2 text-right">
                   Ukupno
@@ -149,9 +149,9 @@ export default async function ReceiptDetailPage({
 
 function InfoBox({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3">
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="mt-1 text-sm font-medium text-slate-900">{value}</div>
+    <div className="rounded-md border border-[#dadadd] bg-white p-3">
+      <div className="text-xs uppercase tracking-wide text-[#55565c]">{label}</div>
+      <div className="mt-1 text-sm font-medium text-[#1d1d1f]">{value}</div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { useDialog } from "@/components/ui/useDialog";
 
 type Codes = {
@@ -82,27 +83,27 @@ export default function PerManufacturerCodesModal(props: {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) props.onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
+      <div className="w-full max-w-md rounded-md bg-white p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-base font-semibold text-slate-900">Šifre naljepnica</div>
-            <div className="text-xs text-slate-500">
+            <div className="text-base font-semibold text-[#1d1d1f]">Šifre naljepnica</div>
+            <div className="text-xs text-[#55565c]">
               {props.manufacturerName}
             </div>
           </div>
           <button
             type="button"
             onClick={() => !saving && props.onClose()}
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-md p-1 text-[#55565c] hover:bg-[#f6f6f5] hover:text-[#1d1d1f]"
             aria-label="Zatvori"
             disabled={saving}
           >
-            ✕
+            <X size={16} strokeWidth={1.75} aria-hidden />
           </button>
         </div>
 
@@ -147,7 +148,7 @@ export default function PerManufacturerCodesModal(props: {
             type="button"
             onClick={clearAll}
             disabled={saving}
-            className="text-xs text-slate-500 hover:text-rose-700 disabled:opacity-50"
+            className="text-xs text-[#55565c] hover:text-rose-700 disabled:opacity-50"
           >
             Obriši sve šifre
           </button>
@@ -156,7 +157,7 @@ export default function PerManufacturerCodesModal(props: {
               type="button"
               onClick={() => props.onClose()}
               disabled={saving}
-              className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-md border border-[#dadadd] bg-white px-3 py-1.5 text-sm text-[#1d1d1f] hover:bg-[#f6f6f5] disabled:opacity-50"
             >
               Odustani
             </button>
@@ -164,7 +165,7 @@ export default function PerManufacturerCodesModal(props: {
               type="button"
               onClick={save}
               disabled={saving || !dirty}
-              className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-md bg-[#b41238] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#c21b43] disabled:opacity-50"
             >
               {saving ? "Spremam…" : "Spremi"}
             </button>
@@ -184,12 +185,12 @@ function Field(props: {
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-slate-700">{props.label}</span>
+      <span className="text-xs font-medium text-[#1d1d1f]">{props.label}</span>
       <input
         type="text"
         className={
           "input h-9 font-mono text-sm " +
-          (props.disabled ? "cursor-not-allowed bg-slate-50 text-slate-500" : "")
+          (props.disabled ? "cursor-not-allowed bg-[#f6f6f5] text-[#55565c]" : "")
         }
         value={props.value}
         placeholder={props.placeholder ?? "—"}

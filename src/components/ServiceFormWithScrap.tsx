@@ -229,7 +229,7 @@ export default function ServiceFormWithScrap(props: {
             <>
               <button
                 type="button"
-                className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
                 onClick={closeScrapModal}
               >
                 Odustani
@@ -246,7 +246,7 @@ export default function ServiceFormWithScrap(props: {
             </>
           }
         >
-          <p className="text-slate-700">
+          <p className="text-[#1d1d1f]">
             Ovime pripremate <span className="font-semibold">rashod</span> ovog aparata na ovom nalogu. Nakon
             spremanja aparat se označava rashodovanim — akcija se ne može poništiti. Ostaju dostupni samo{" "}
             <span className="font-medium">serviser</span> i <span className="font-medium">lokacija/napomena</span>;
@@ -347,10 +347,10 @@ export default function ServiceFormWithScrap(props: {
           )}
           <div className="ml-auto flex flex-wrap justify-end gap-2">
             {scrap ? (
-              <div className="max-w-md rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm">
+              <div className="max-w-md rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm">
                 <p className="font-semibold text-rose-900">Rashod je pripremljen</p>
-                <p className="text-slate-700">
-                  <span className="font-medium text-slate-800">Razlog: </span>
+                <p className="text-[#1d1d1f]">
+                  <span className="font-medium text-[#1d1d1f]">Razlog: </span>
                   <span className="whitespace-pre-wrap">{scrapReason}</span>
                 </p>
                 <button

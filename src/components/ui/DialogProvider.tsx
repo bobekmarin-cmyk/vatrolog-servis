@@ -104,7 +104,7 @@ function AlertModal({ req, onClose }: { req: AlertRequest; onClose: () => void }
         <button
           type="button"
           autoFocus
-          className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
+          className="rounded-md bg-[#1d1d1f] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#3a3a3c]"
           onClick={onClose}
         >
           {okLabel}
@@ -133,7 +133,7 @@ function ConfirmModal({
 
   const confirmClass = danger
     ? "rounded-md bg-rose-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-rose-700"
-    : "rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700";
+    : "rounded-md bg-[#b41238] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#c21b43]";
 
   return (
     <Modal
@@ -145,7 +145,7 @@ function ConfirmModal({
         <>
           <button
             type="button"
-            className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
             onClick={onCancel}
           >
             {cancelLabel}
