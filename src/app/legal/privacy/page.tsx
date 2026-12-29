@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <article>
       <h1>Politika privatnosti</h1>
-      <p className="text-sm text-slate-500">Zadnje ažuriranje: 13. svibnja 2026.</p>
+      <p className="vl-doc-meta">Zadnje ažuriranje: 13. svibnja 2026.</p>
 
       <p>
         Ova Politika privatnosti opisuje kako platforma <strong>VatroLog</strong> (u daljnjem tekstu: „Usluga”) prikuplja, koristi, pohranjuje i štiti

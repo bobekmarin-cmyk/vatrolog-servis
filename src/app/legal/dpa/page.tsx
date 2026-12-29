@@ -7,7 +7,7 @@ export default function DpaPage() {
   return (
     <article>
       <h1>Ugovor o obradi osobnih podataka (DPA)</h1>
-      <p className="text-sm text-slate-500">Sastavni dio Uvjeta korištenja. Zadnje ažuriranje: 13. svibnja 2026.</p>
+      <p className="vl-doc-meta">Sastavni dio Uvjeta korištenja. Zadnje ažuriranje: 13. svibnja 2026.</p>
 
       <p>
         Ovim Ugovorom o obradi podataka (u daljnjem tekstu: „DPA”) uređuje se odnos između <strong>Kupca</strong> kao voditelja obrade
@@ -41,19 +41,21 @@ export default function DpaPage() {
 
       <h2>5. Podizvršitelji</h2>
       <p>Kupac ovim DPA-om daje opće odobrenje za angažman sljedećih podizvršitelja:</p>
-      <table className="not-prose w-full text-sm border border-slate-200">
-        <thead className="bg-slate-100">
-          <tr><th className="p-2 text-left border-b">Podizvršitelj</th><th className="p-2 text-left border-b">Svrha</th><th className="p-2 text-left border-b">Lokacija</th></tr>
-        </thead>
-        <tbody>
-          <tr><td className="p-2 border-b">Vercel Inc.</td><td className="p-2 border-b">Hosting aplikacije</td><td className="p-2 border-b">EU (Frankfurt)</td></tr>
-          <tr><td className="p-2 border-b">Cloudflare Inc.</td><td className="p-2 border-b">CDN i R2 object storage</td><td className="p-2 border-b">EU / globalno</td></tr>
-          <tr><td className="p-2 border-b">Stripe Inc.</td><td className="p-2 border-b">Naplata pretplate</td><td className="p-2 border-b">Irska / SAD (SCC)</td></tr>
-          <tr><td className="p-2 border-b">Sentry</td><td className="p-2 border-b">Error tracking</td><td className="p-2 border-b">EU</td></tr>
-          <tr><td className="p-2 border-b">Upstash</td><td className="p-2 border-b">Redis rate limiting</td><td className="p-2 border-b">EU</td></tr>
-          <tr><td className="p-2">Google LLC (Gmail API)</td><td className="p-2">Slanje servisnih i transakcijskih e-mailova iz korisničkog Gmail računa (opcionalna integracija); pristup samo putem scopeova <code>gmail.send</code> i <code>userinfo.email</code></td><td className="p-2">SAD (SCC)</td></tr>
-        </tbody>
-      </table>
+      <div className="vl-doc-table-wrap">
+        <table className="vl-doc-table">
+          <thead>
+            <tr><th>Podizvršitelj</th><th>Svrha</th><th>Lokacija</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Vercel Inc.</td><td>Hosting aplikacije</td><td>EU (Frankfurt)</td></tr>
+            <tr><td>Cloudflare Inc.</td><td>CDN i R2 object storage</td><td>EU / globalno</td></tr>
+            <tr><td>Stripe Inc.</td><td>Naplata pretplate</td><td>Irska / SAD (SCC)</td></tr>
+            <tr><td>Sentry</td><td>Error tracking</td><td>EU</td></tr>
+            <tr><td>Upstash</td><td>Redis rate limiting</td><td>EU</td></tr>
+            <tr><td>Google LLC (Gmail API)</td><td>Slanje servisnih i transakcijskih e-mailova iz korisničkog Gmail računa (opcionalna integracija); pristup samo putem scopeova <code>gmail.send</code> i <code>userinfo.email</code></td><td>SAD (SCC)</td></tr>
+          </tbody>
+        </table>
+      </div>
       <p>O promjenama podizvršitelja obavještavamo Kupca najmanje 30 dana unaprijed uz pravo prigovora.</p>
 
       <h2>6. Prijenos u treće zemlje</h2>
