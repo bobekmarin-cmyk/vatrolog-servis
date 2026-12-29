@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import InlineNewCustomerFields from "@/components/InlineNewCustomerFields";
+import SudregSearchLink from "@/components/SudregSearchLink";
 
 type CustomerDTO = {
   id: string;
@@ -29,6 +31,8 @@ export type CustomerPickerProps = {
   required?: boolean;
   onChange?: (customer: CustomerDTO | null) => void;
   enableQuickCreate?: boolean;
+  /** Novi radni nalog: nepostojeći kupac proširi istu formu, bez odlaska na drugu stranicu. */
+  inlineCreate?: boolean;
 };
 
 export default function CustomerPicker({
@@ -38,10 +42,12 @@ export default function CustomerPicker({
   required = true,
   onChange,
   enableQuickCreate = false,
+  inlineCreate = false,
 }: CustomerPickerProps) {
   const [q, setQ] = useState("");
   const [items, setItems] = useState<CustomerDTO[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [selected, setSelected] = useState<CustomerDTO | null>(defaultCustomer);
   const [showQuickCreate, setShowQuickCreate] = useState(false);
   const [quickCreateLoading, setQuickCreateLoading] = useState(false);
@@ -75,6 +81,7 @@ export default function CustomerPicker({
       const term = q.trim();
       if (term.length < 2) {
         setItems([]);
+        setSearched(false);
         return;
       }
       setLoading(true);
@@ -83,6 +90,11 @@ export default function CustomerPicker({
         const json = await res.json();
         if (!alive) return;
         setItems(json.items ?? []);
+        setSearched(true);
+      } catch {
+        if (!alive) return;
+        setItems([]);
+        setSearched(true);
       } finally {
         if (alive) setLoading(false);
       }
@@ -237,7 +249,11 @@ export default function CustomerPicker({
             </div>
           )}
 
-          {enableQuickCreate && !loading && q.trim().length >= 2 && items.length === 0 ? (
+          {inlineCreate && !loading && searched && q.trim().length >= 2 && items.length === 0 ? (
+            <InlineNewCustomerFields seedQuery={q} />
+          ) : null}
+
+          {enableQuickCreate && !inlineCreate && !loading && q.trim().length >= 2 && items.length === 0 ? (
             <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
               <p className="text-[#1d1d1f]">Kupac nije pronađen.</p>
               <button
@@ -263,7 +279,7 @@ export default function CustomerPicker({
             <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{quickCreateSuccess}</div>
           ) : null}
 
-          {enableQuickCreate && showQuickCreate ? (
+          {enableQuickCreate && !inlineCreate && showQuickCreate ? (
             <div className="space-y-2 rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="sm:col-span-2 flex gap-2">
@@ -282,6 +298,9 @@ export default function CustomerPicker({
                   >
                     {quickLookupLoading ? "Dohvaćam..." : "Dohvati OIB"}
                   </button>
+                </div>
+                <div className="sm:col-span-2">
+                  <SudregSearchLink oib={quickForm.oib} />
                 </div>
                 <input
                   className="input text-sm"

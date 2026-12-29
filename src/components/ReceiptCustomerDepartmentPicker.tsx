@@ -17,9 +17,11 @@ type CustomerDTO = {
 export default function ReceiptCustomerDepartmentPicker({
   defaultCustomer,
   defaultDepartmentId = "",
+  inlineCreate = false,
 }: {
   defaultCustomer?: CustomerDTO | null;
   defaultDepartmentId?: string;
+  inlineCreate?: boolean;
 }) {
   const [customerId, setCustomerId] = useState<string>(defaultCustomer?.id ?? "");
   const [departments, setDepartments] = useState<Dept[]>([]);
@@ -81,7 +83,8 @@ export default function ReceiptCustomerDepartmentPicker({
       <CustomerPicker
         name="customerId"
         required
-        enableQuickCreate
+        enableQuickCreate={!inlineCreate}
+        inlineCreate={inlineCreate}
         defaultCustomer={defaultCustomer ?? null}
         onChange={(c) => {
           setCustomerId(c?.id ?? "");

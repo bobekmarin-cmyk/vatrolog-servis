@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useDialog } from "@/components/ui/useDialog";
+import SudregSearchLink from "@/components/SudregSearchLink";
 
 type RegistryResponse = {
   oib: string;
@@ -216,7 +217,10 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
             {loading ? "Dohvaćam..." : "Dohvati podatke"}
           </button>
         </div>
-        <p className="help">OIB je zaključan. Po njemu možeš osvježiti naziv i adresu prema registru.</p>
+        <p className="help">
+          OIB je zaključan. Po njemu možeš osvježiti naziv i adresu prema registru.{" "}
+          <SudregSearchLink oib={cleanedOib} />
+        </p>
       </div>
       {lastLookupAt ? <p className="help">Zadnje osvježeno iz registra: {lastLookupAt.toLocaleString("hr-HR")}</p> : null}
 

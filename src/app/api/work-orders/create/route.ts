@@ -5,6 +5,7 @@ import { makeOrderNumber, ymKey } from "@/lib/numbers";
 import { ReceiptDeliveryMode } from "@prisma/client";
 import { apiErrorMessage } from "@/lib/apiErrors";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
+import { isValidCroatianOib } from "@/schemas/common";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 function parseDate(value: string | null) {
@@ -28,7 +29,8 @@ export async function POST(req: Request) {
 
   const form = await req.formData();
 
-  const customerId = String(form.get("customerId") ?? "").trim();
+  const customerIdRaw = String(form.get("customerId") ?? "").trim();
+  const createCustomer = String(form.get("createCustomer") ?? "").trim() === "1";
   const departmentId = String(form.get("departmentId") ?? "").trim();
   const deliveryModeStr = String(form.get("deliveryMode") ?? "").trim();
   const serviceLocationId = String(form.get("serviceLocationId") ?? "").trim();
@@ -37,8 +39,30 @@ export async function POST(req: Request) {
   const countStr = String(form.get("count") ?? form.get("baseReceivedQty") ?? form.get("receivedQty") ?? "");
   const note = String(form.get("note") ?? "").trim();
 
-  if (!customerId) {
+  if (!customerIdRaw && !createCustomer) {
     return NextResponse.json({ error: "Kupac je obavezan." }, { status: 400 });
+  }
+
+  const newCustomerName = String(form.get("newCustomerName") ?? "").trim();
+  const newCustomerShortName = String(form.get("newCustomerShortName") ?? "").trim();
+  const newCustomerOib = String(form.get("newCustomerOib") ?? "").replace(/\D/g, "");
+  const newCustomerStreet = String(form.get("newCustomerStreet") ?? "").trim();
+  const newCustomerPostalCode = String(form.get("newCustomerPostalCode") ?? "").trim();
+  const newCustomerCity = String(form.get("newCustomerCity") ?? "").trim();
+  const newCustomerContactPerson = String(form.get("newCustomerContactPerson") ?? "").trim();
+  const newCustomerPhone = String(form.get("newCustomerPhone") ?? "").trim();
+  const newCustomerEmail = String(form.get("newCustomerEmail") ?? "").trim();
+
+  if (!customerIdRaw && createCustomer) {
+    if (!newCustomerName || !newCustomerOib || !newCustomerStreet || !newCustomerCity) {
+      return NextResponse.json(
+        { error: "Nedostaju obavezna polja (naziv, OIB, ulica i broj, grad)." },
+        { status: 400 },
+      );
+    }
+    if (!isValidCroatianOib(newCustomerOib)) {
+      return NextResponse.json({ error: "OIB nije valjan." }, { status: 400 });
+    }
   }
   if (!serviceLocationId) {
     return NextResponse.json({ error: "Servisna lokacija je obavezna." }, { status: 400 });
@@ -68,6 +92,8 @@ export async function POST(req: Request) {
     orderNumber: string;
     deduplicated: boolean;
     deliveryModePersist: ReceiptDeliveryMode | null;
+    createdCustomerId: string | null;
+    customerId: string;
   };
   try {
     result = await prisma.$transaction(async (tx) => {
@@ -104,6 +130,43 @@ export async function POST(req: Request) {
             : ReceiptDeliveryMode.CUSTOMER;
       } else {
         deliveryModePersist = null;
+      }
+
+      let customerId = customerIdRaw;
+      let createdCustomerId: string | null = null;
+
+      if (!customerId && createCustomer) {
+        const existingByOib = await tx.customer.findFirst({
+          where: { companyId: session.companyId, oib: newCustomerOib, deletedAt: null },
+          select: { id: true },
+        });
+        if (existingByOib) {
+          customerId = existingByOib.id;
+        } else {
+          const address = [newCustomerStreet, [newCustomerPostalCode, newCustomerCity].filter(Boolean).join(" ")]
+            .filter(Boolean)
+            .join(", ")
+            .trim();
+          const created = await tx.customer.create({
+            data: {
+              companyId: session.companyId,
+              type: "LEGAL",
+              name: newCustomerName,
+              shortName: newCustomerShortName || null,
+              oib: newCustomerOib,
+              street: newCustomerStreet,
+              postalCode: newCustomerPostalCode || null,
+              city: newCustomerCity,
+              address,
+              contactPerson: newCustomerContactPerson || null,
+              phone: newCustomerPhone || null,
+              email: newCustomerEmail || null,
+            },
+            select: { id: true },
+          });
+          customerId = created.id;
+          createdCustomerId = created.id;
+        }
       }
 
       const customer = await tx.customer.findFirst({
@@ -146,6 +209,8 @@ export async function POST(req: Request) {
           orderNumber: recentDuplicate.orderNumber,
           deduplicated: true,
           deliveryModePersist,
+          createdCustomerId,
+          customerId,
         };
       }
 
@@ -212,6 +277,8 @@ export async function POST(req: Request) {
         orderNumber: workOrder.orderNumber,
         deduplicated: false,
         deliveryModePersist,
+        createdCustomerId,
+        customerId,
       };
     });
   } catch (e: unknown) {
@@ -261,10 +328,28 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+    if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
+      return NextResponse.json({ error: "Kupac s tim OIB-om već postoji u tvrtki." }, { status: 409 });
+    }
     return NextResponse.json(
       { error: apiErrorMessage(e, "Greška kod kreiranja radnog naloga.") },
       { status: 500 },
     );
+  }
+
+  if (result.createdCustomerId) {
+    const auditMeta = extractAuditMeta(req);
+    await logAudit({
+      companyId: session.companyId,
+      actorId: session.accountUserId,
+      actorType: "ACCOUNT_USER",
+      action: "customer.create",
+      entity: "Customer",
+      entityId: result.createdCustomerId,
+      meta: { name: newCustomerName, oib: newCustomerOib, from: "work-order-new" },
+      ip: auditMeta.ip,
+      userAgent: auditMeta.userAgent,
+    });
   }
 
   if (!result.deduplicated) {

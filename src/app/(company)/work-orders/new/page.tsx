@@ -134,14 +134,8 @@ export default async function NewWorkOrderPage({
                   <div className="text-sm font-medium text-[#1d1d1f]">Odabir kupca</div>
                   <span className="badge badge-tight badge-info">Obavezno</span>
                 </div>
-                <Link
-                  className="btn btn-outline px-3 py-1 text-xs"
-                  href="/customers/new?from=work-order-new"
-                >
-                  + Novi kupac
-                </Link>
               </div>
-              <ReceiptCustomerDepartmentPicker defaultCustomer={defaultCustomer} />
+              <ReceiptCustomerDepartmentPicker defaultCustomer={defaultCustomer} inlineCreate />
             </div>
           </div>
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import CustomerDepartmentsFields from "@/components/CustomerDepartmentsFields";
+import SudregSearchLink from "@/components/SudregSearchLink";
 import { useDialog } from "@/components/ui/useDialog";
 import LoadingOverlay from "@/components/LoadingOverlay";
 
@@ -300,7 +301,10 @@ export default function NewCustomerFromOibForm({
             {loading ? "Dohvaćam..." : "Dohvati podatke"}
           </button>
         </div>
-        <p className="help">Sustav prvo pokušava dohvat iz Sudskog registra. Ako OIB nije tvrtka, podatke unosiš ručno.</p>
+        <p className="help">
+          Sustav prvo pokušava dohvat iz Sudskog registra. Ako OIB nije tvrtka, podatke unosiš ručno.{" "}
+          <SudregSearchLink oib={cleanedOib} />
+        </p>
       </div>
       {validationErrors.oib ? <p className="text-xs text-rose-600">{validationErrors.oib}</p> : null}
       {oibCheckStatus === "checking" ? <p className="help">Provjeravam OIB…</p> : null}

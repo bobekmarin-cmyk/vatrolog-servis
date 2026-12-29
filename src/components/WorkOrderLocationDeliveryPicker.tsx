@@ -30,6 +30,7 @@ export default function WorkOrderLocationDeliveryPicker({
   const isStationary = selected?.kind === "STATIONARY";
 
   const [deliveryMode, setDeliveryMode] = useState<DeliveryChoice>("CUSTOMER");
+  const showLocationSelector = locations.length > 1;
 
   function lockedForAccount(locId: string): boolean {
     if (isAdmin) return false;
@@ -56,7 +57,7 @@ export default function WorkOrderLocationDeliveryPicker({
 
   return (
     <div className="space-y-3">
-      <label className="label">Servisna lokacija</label>
+      {showLocationSelector ? <label className="label">Servisna lokacija</label> : null}
       <input type="hidden" name="serviceLocationId" value={locationId} />
       <input
         type="hidden"
@@ -64,43 +65,45 @@ export default function WorkOrderLocationDeliveryPicker({
         value={isStationary ? deliveryMode : ""}
       />
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {locations.map((loc) => {
-          const active = locationId === loc.id;
-          const disabled = lockedForAccount(loc.id);
-          const tooltip = disabled
-            ? "Ovaj servis vidite samo sa svoje lokacije. Prijavite se odgovarajućim korisnikom."
-            : loc.label;
-          return (
-            <button
-              key={loc.id}
-              type="button"
-              title={tooltip}
-              aria-disabled={disabled}
-              disabled={disabled}
-              className={[
-                "btn h-10 w-full min-w-0 px-2 flex items-center justify-start gap-1.5",
-                active ? "btn-primary" : "btn-outline",
-                disabled ? "opacity-40 cursor-not-allowed" : "",
-              ].join(" ")}
-              onClick={() => {
-                if (!disabled) setLocationId(loc.id);
-              }}
-            >
-              <span
-                className={`badge badge-tight shrink-0 ${loc.kind === "STATIONARY" ? "badge-info" : "badge-success"}`}
+      {showLocationSelector ? (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {locations.map((loc) => {
+            const active = locationId === loc.id;
+            const disabled = lockedForAccount(loc.id);
+            const tooltip = disabled
+              ? "Ovaj servis vidite samo sa svoje lokacije. Prijavite se odgovarajućim korisnikom."
+              : loc.label;
+            return (
+              <button
+                key={loc.id}
+                type="button"
+                title={tooltip}
+                aria-disabled={disabled}
+                disabled={disabled}
+                className={[
+                  "btn h-10 w-full min-w-0 px-2 flex items-center justify-start gap-1.5",
+                  active ? "btn-primary" : "btn-outline",
+                  disabled ? "opacity-40 cursor-not-allowed" : "",
+                ].join(" ")}
+                onClick={() => {
+                  if (!disabled) setLocationId(loc.id);
+                }}
               >
-                {loc.kind === "STATIONARY" ? "S" : "V"}
-              </span>
-              <span
-                className={`font-medium leading-tight truncate ${labelFontClass(loc.label)}`}
-              >
-                {loc.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <span
+                  className={`badge badge-tight shrink-0 ${loc.kind === "STATIONARY" ? "badge-info" : "badge-success"}`}
+                >
+                  {loc.kind === "STATIONARY" ? "S" : "V"}
+                </span>
+                <span
+                  className={`font-medium leading-tight truncate ${labelFontClass(loc.label)}`}
+                >
+                  {loc.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       {isStationary ? (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
