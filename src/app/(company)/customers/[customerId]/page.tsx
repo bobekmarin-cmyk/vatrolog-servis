@@ -8,6 +8,7 @@ import { findExistingPortalOwnerByOib } from "@/lib/ownerSharing";
 import { getCustomerPortalStatus } from "@/lib/customerPortalAccounts";
 import { companyPlanAllows, planUpgradeMessage } from "@/lib/subscriptionPlan";
 import { getCompanyFeatures, isFeatureEnabledForRole, FEATURE_KEYS } from "@/lib/companyFeatures";
+import { customerKindLabel, customerOibLabel } from "@/lib/customerIdentity";
 
 export default async function CustomerEditPage({
   params,
@@ -56,7 +57,7 @@ export default async function CustomerEditPage({
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold">{customer.shortName ?? customer.name}</h1>
           <p className="mt-1 text-sm text-[#55565c]">
-            OIB: <span className="font-mono">{customer.oib}</span>
+            {customerKindLabel(customer.type)} · OIB: <span className="font-mono">{customerOibLabel(customer.oib)}</span>
           </p>
         </div>
         <div className="flex gap-2">
@@ -86,6 +87,7 @@ export default async function CustomerEditPage({
           <EditCustomerFormWithLookup
             customerId={customer.id}
             initial={{
+              type: customer.type,
               name: customer.name,
               shortName: customer.shortName,
               oib: customer.oib,

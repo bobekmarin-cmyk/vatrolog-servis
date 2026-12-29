@@ -5,7 +5,8 @@ import { makeOrderNumber, ymKey } from "@/lib/numbers";
 import { ReceiptDeliveryMode } from "@prisma/client";
 import { apiErrorMessage } from "@/lib/apiErrors";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
-import { isValidCroatianOib } from "@/schemas/common";
+import { CustomerIdentityError, presentOib } from "@/lib/customerIdentity";
+import { createTenantCustomer, findCustomerByPresentOib, identityFromForm } from "@/lib/customerWrite";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 function parseDate(value: string | null) {
@@ -43,25 +44,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Kupac je obavezan." }, { status: 400 });
   }
 
-  const newCustomerName = String(form.get("newCustomerName") ?? "").trim();
-  const newCustomerShortName = String(form.get("newCustomerShortName") ?? "").trim();
-  const newCustomerOib = String(form.get("newCustomerOib") ?? "").replace(/\D/g, "");
-  const newCustomerStreet = String(form.get("newCustomerStreet") ?? "").trim();
-  const newCustomerPostalCode = String(form.get("newCustomerPostalCode") ?? "").trim();
-  const newCustomerCity = String(form.get("newCustomerCity") ?? "").trim();
-  const newCustomerContactPerson = String(form.get("newCustomerContactPerson") ?? "").trim();
-  const newCustomerPhone = String(form.get("newCustomerPhone") ?? "").trim();
-  const newCustomerEmail = String(form.get("newCustomerEmail") ?? "").trim();
-
-  if (!customerIdRaw && createCustomer) {
-    if (!newCustomerName || !newCustomerOib || !newCustomerStreet || !newCustomerCity) {
-      return NextResponse.json(
-        { error: "Nedostaju obavezna polja (naziv, OIB, ulica i broj, grad)." },
-        { status: 400 },
-      );
-    }
-    if (!isValidCroatianOib(newCustomerOib)) {
-      return NextResponse.json({ error: "OIB nije valjan." }, { status: 400 });
+  let newCustomerIdentity: ReturnType<typeof identityFromForm> | null = null;
+  if (createCustomer) {
+    try {
+      newCustomerIdentity = identityFromForm(form, "newCustomer");
+    } catch (e: unknown) {
+      if (e instanceof CustomerIdentityError) {
+        return NextResponse.json({ error: e.message }, { status: 400 });
+      }
+      throw e;
     }
   }
   if (!serviceLocationId) {
@@ -135,35 +126,15 @@ export async function POST(req: Request) {
       let customerId = customerIdRaw;
       let createdCustomerId: string | null = null;
 
-      if (!customerId && createCustomer) {
-        const existingByOib = await tx.customer.findFirst({
-          where: { companyId: session.companyId, oib: newCustomerOib, deletedAt: null },
-          select: { id: true },
-        });
+      if (!customerId && createCustomer && newCustomerIdentity) {
+        const present = presentOib(newCustomerIdentity.oib);
+        const existingByOib = present
+          ? await findCustomerByPresentOib(tx, session.companyId, present)
+          : null;
         if (existingByOib) {
           customerId = existingByOib.id;
         } else {
-          const address = [newCustomerStreet, [newCustomerPostalCode, newCustomerCity].filter(Boolean).join(" ")]
-            .filter(Boolean)
-            .join(", ")
-            .trim();
-          const created = await tx.customer.create({
-            data: {
-              companyId: session.companyId,
-              type: "LEGAL",
-              name: newCustomerName,
-              shortName: newCustomerShortName || null,
-              oib: newCustomerOib,
-              street: newCustomerStreet,
-              postalCode: newCustomerPostalCode || null,
-              city: newCustomerCity,
-              address,
-              contactPerson: newCustomerContactPerson || null,
-              phone: newCustomerPhone || null,
-              email: newCustomerEmail || null,
-            },
-            select: { id: true },
-          });
+          const created = await createTenantCustomer(tx, session.companyId, newCustomerIdentity);
           customerId = created.id;
           createdCustomerId = created.id;
         }
@@ -328,6 +299,9 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+    if (e instanceof CustomerIdentityError) {
+      return NextResponse.json({ error: e.message }, { status: e.message.includes("već postoji") ? 409 : 400 });
+    }
     if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
       return NextResponse.json({ error: "Kupac s tim OIB-om već postoji u tvrtki." }, { status: 409 });
     }
@@ -346,7 +320,11 @@ export async function POST(req: Request) {
       action: "customer.create",
       entity: "Customer",
       entityId: result.createdCustomerId,
-      meta: { name: newCustomerName, oib: newCustomerOib, from: "work-order-new" },
+      meta: {
+        name: newCustomerIdentity?.name ?? newCustomerIdentity?.firstName ?? null,
+        oib: presentOib(newCustomerIdentity?.oib),
+        from: "work-order-new",
+      },
       ip: auditMeta.ip,
       userAgent: auditMeta.userAgent,
     });

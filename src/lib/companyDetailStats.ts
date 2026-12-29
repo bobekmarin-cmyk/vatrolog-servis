@@ -241,7 +241,7 @@ export type InventoryStats = {
     name: string;
     type: string;
     city: string | null;
-    oib: string;
+    oib: string | null;
     createdAt: Date;
   }[];
 };

@@ -4,6 +4,7 @@ import type { WorkOrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requirePlatformSession } from "@/lib/platformAuth";
 import { customerDisplayName } from "@/lib/customerDisplay";
+import { customerAddressLabel, customerKindLabel, customerOibLabel, presentOib } from "@/lib/customerIdentity";
 import WorkOrderStatusBadge from "@/components/WorkOrderStatusBadge";
 
 export const dynamic = "force-dynamic";
@@ -51,27 +52,31 @@ export default async function PlatformCustomerDetailPage({
     }),
     // Isti OIB kod drugih servisera — zapisi ostaju odvojeni (kontakti/odjeli),
     // ali vendor treba vidjeti da postoje povezani zapisi.
-    prisma.customer.findMany({
-      where: {
-        oib: c.oib,
-        id: { not: c.id },
-        deletedAt: null,
-      },
-      orderBy: [{ company: { serviceCode: "asc" } }, { name: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        shortName: true,
-        deletedAt: true,
-        company: { select: { id: true, name: true, serviceCode: true } },
-        ownerLink: { select: { status: true, hiddenByVendorAt: true } },
-        _count: { select: { workOrders: true } },
-      },
-    }),
-    prisma.ownerOrg.findUnique({
-      where: { oib: c.oib },
-      select: { id: true, name: true },
-    }),
+    presentOib(c.oib)
+      ? prisma.customer.findMany({
+          where: {
+            oib: presentOib(c.oib)!,
+            id: { not: c.id },
+            deletedAt: null,
+          },
+          orderBy: [{ company: { serviceCode: "asc" } }, { name: "asc" }],
+          select: {
+            id: true,
+            name: true,
+            shortName: true,
+            deletedAt: true,
+            company: { select: { id: true, name: true, serviceCode: true } },
+            ownerLink: { select: { status: true, hiddenByVendorAt: true } },
+            _count: { select: { workOrders: true } },
+          },
+        })
+      : Promise.resolve([]),
+    presentOib(c.oib)
+      ? prisma.ownerOrg.findUnique({
+          where: { oib: presentOib(c.oib)! },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve(null),
   ]);
   const extinguisherCount = distinctExtinguishers.filter((x) => !!x.extinguisherId).length;
 
@@ -112,7 +117,7 @@ export default async function PlatformCustomerDetailPage({
               </div>
               <p className="mt-1 text-xs text-amber-900/80">
                 Zapisi kupaca ostaju odvojeni po serviseru (kontakti, odjeli, nalozi). Ovo je samo
-                informacija da isti vlasnik (OIB {c.oib}) postoji i drugdje.
+                informacija da isti vlasnik (OIB {customerOibLabel(c.oib)}) postoji i drugdje.
               </p>
             </div>
             {ownerOrg ? (
@@ -164,9 +169,9 @@ export default async function PlatformCustomerDetailPage({
       <section className="surface grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
         <Field label="Pun naziv" value={c.name} />
         <Field label="Skraćeni naziv" value={c.shortName ?? "—"} />
-        <Field label="OIB" value={c.oib} mono />
-        <Field label="Tip" value={c.type} />
-        <Field label="Adresa" value={c.address || "—"} />
+        <Field label="OIB" value={customerOibLabel(c.oib)} mono />
+        <Field label="Tip" value={customerKindLabel(c.type)} />
+        <Field label="Adresa" value={customerAddressLabel(c.address)} />
         <Field label="Grad" value={[c.postalCode, c.city].filter(Boolean).join(" ") || "—"} />
         <Field label="Email" value={c.email ?? "—"} />
         <Field label="Telefon" value={c.phone ?? "—"} />

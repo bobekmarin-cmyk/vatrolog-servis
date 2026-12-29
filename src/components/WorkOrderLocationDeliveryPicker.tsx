@@ -95,7 +95,7 @@ export default function WorkOrderLocationDeliveryPicker({
                   {loc.kind === "STATIONARY" ? "S" : "V"}
                 </span>
                 <span
-                  className={`font-medium leading-tight truncate ${labelFontClass(loc.label)}`}
+                  className={`font-medium leading-tight whitespace-normal break-words ${labelFontClass(loc.label)}`}
                 >
                   {loc.label}
                 </span>

@@ -2,38 +2,35 @@
 
 import { useEffect, useMemo, useState } from "react";
 import InlineNewCustomerFields from "@/components/InlineNewCustomerFields";
-import SudregSearchLink from "@/components/SudregSearchLink";
+import CustomerIdentityForm from "@/components/CustomerIdentityForm";
+import { customerAddressLabel, customerOibLabel } from "@/lib/customerIdentity";
 
-type CustomerDTO = {
+export type CustomerDTO = {
   id: string;
   name: string;
   shortName?: string | null;
-  oib: string;
-  address: string;
+  oib: string | null;
+  address: string | null;
   contactPerson: string | null;
   phone: string | null;
 };
 
-type RegistryResponse = {
-  oib: string;
-  name: string;
-  shortName: string | null;
-  street: string | null;
-  postalCode: string | null;
-  city: string | null;
-  email: string | null;
-};
-
 export type CustomerPickerProps = {
-  name?: string;              // ime hidden inputa u formi (npr. customerId)
-  defaultCustomerId?: string; // ako ikad bude edit
+  name?: string;
+  defaultCustomerId?: string;
   defaultCustomer?: CustomerDTO | null;
   required?: boolean;
   onChange?: (customer: CustomerDTO | null) => void;
   enableQuickCreate?: boolean;
-  /** Novi radni nalog: nepostojeći kupac proširi istu formu, bez odlaska na drugu stranicu. */
   inlineCreate?: boolean;
 };
+
+function selectedLabel(customer: CustomerDTO) {
+  const oib = customerOibLabel(customer.oib);
+  return oib === "—"
+    ? `${customer.shortName ?? customer.name}`
+    : `${customer.shortName ?? customer.name} (${oib})`;
+}
 
 export default function CustomerPicker({
   name = "customerId",
@@ -53,12 +50,12 @@ export default function CustomerPicker({
   const [quickCreateLoading, setQuickCreateLoading] = useState(false);
   const [quickCreateError, setQuickCreateError] = useState<string | null>(null);
   const [quickCreateSuccess, setQuickCreateSuccess] = useState<string | null>(null);
-  const [quickLookupLoading, setQuickLookupLoading] = useState(false);
-  const [quickLookupSuccess, setQuickLookupSuccess] = useState<string | null>(null);
-  const [quickLookupError, setQuickLookupError] = useState<string | null>(null);
-  const [quickForm, setQuickForm] = useState({
+  const [quickValue, setQuickValue] = useState({
+    type: "",
     oib: "",
     name: "",
+    firstName: "",
+    lastName: "",
     shortName: "",
     street: "",
     postalCode: "",
@@ -70,8 +67,7 @@ export default function CustomerPicker({
 
   useEffect(() => {
     if (!defaultCustomer) return;
-    // prikazujemo odabrani blok; q nam ne treba, ali ostavimo uredno
-    setQ(`${defaultCustomer.shortName ?? defaultCustomer.name} (${defaultCustomer.oib})`);
+    setQ(selectedLabel(defaultCustomer));
   }, [defaultCustomer]);
 
   useEffect(() => {
@@ -79,7 +75,7 @@ export default function CustomerPicker({
 
     async function run() {
       const term = q.trim();
-      if (term.length < 2) {
+      if (selected || term.length < 2) {
         setItems([]);
         setSearched(false);
         return;
@@ -105,41 +101,26 @@ export default function CustomerPicker({
       alive = false;
       clearTimeout(t);
     };
-  }, [q]);
+  }, [q, selected]);
 
   const hint = useMemo(() => {
     if (!selected) return "";
-    return `${selected.address}${selected.contactPerson ? ` · ${selected.contactPerson}` : ""}${
+    return `${customerAddressLabel(selected.address)}${selected.contactPerson ? ` · ${selected.contactPerson}` : ""}${
       selected.phone ? ` · ${selected.phone}` : ""
     }`;
   }, [selected]);
 
-  function updateQuickField(name: keyof typeof quickForm, value: string) {
-    setQuickForm((prev) => ({ ...prev, [name]: value }));
-  }
+  const seedOib = q.replace(/\D/g, "").length === 11 && q.replace(/\D/g, "") === q.trim() ? q.trim() : "";
 
   async function handleQuickCreate() {
     setQuickCreateError(null);
     setQuickCreateSuccess(null);
-    const normalizedOib = quickForm.oib.replace(/\D/g, "").slice(0, 11);
-    if (normalizedOib.length !== 11) {
-      setQuickCreateError("OIB mora imati točno 11 znamenki.");
-      return;
-    }
-    if (!quickForm.name.trim() || !quickForm.street.trim() || !quickForm.city.trim()) {
-      setQuickCreateError("Obavezno: naziv, ulica i broj, grad.");
-      return;
-    }
-
     setQuickCreateLoading(true);
     try {
       const res = await fetch("/api/customers/quick-create", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          ...quickForm,
-          oib: normalizedOib,
-        }),
+        body: JSON.stringify(quickValue),
       });
       const json = (await res.json()) as { error?: string; customer?: CustomerDTO };
       if (!res.ok || !json.customer) {
@@ -148,7 +129,7 @@ export default function CustomerPicker({
       }
       setQuickCreateSuccess("Kupac je uspješno dodan.");
       setSelected(json.customer);
-      setQ(`${json.customer.shortName ?? json.customer.name} (${json.customer.oib})`);
+      setQ(selectedLabel(json.customer));
       setItems([]);
       setShowQuickCreate(false);
       onChange?.(json.customer);
@@ -156,43 +137,6 @@ export default function CustomerPicker({
       setQuickCreateError("Ne mogu kreirati kupca.");
     } finally {
       setQuickCreateLoading(false);
-    }
-  }
-
-  async function handleQuickLookup() {
-    setQuickLookupError(null);
-    setQuickLookupSuccess(null);
-    const normalizedOib = quickForm.oib.replace(/\D/g, "").slice(0, 11);
-    if (normalizedOib.length !== 11) {
-      setQuickLookupError("OIB mora imati točno 11 znamenki.");
-      return;
-    }
-    setQuickLookupLoading(true);
-    try {
-      const res = await fetch(`/api/customers/registry-lookup?oib=${normalizedOib}`, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-      });
-      const payload = (await res.json()) as RegistryResponse & { error?: string };
-      if (!res.ok) {
-        setQuickLookupError(payload.error ?? "Dohvat iz registra nije uspio.");
-        return;
-      }
-      setQuickForm((prev) => ({
-        ...prev,
-        oib: payload.oib ?? normalizedOib,
-        name: payload.name ?? prev.name,
-        shortName: payload.shortName ?? prev.shortName,
-        street: payload.street ?? prev.street,
-        postalCode: payload.postalCode ?? prev.postalCode,
-        city: payload.city ?? prev.city,
-        email: payload.email ?? prev.email,
-      }));
-      setQuickLookupSuccess("Podaci su uspješno dohvaćeni iz registra.");
-    } catch {
-      setQuickLookupError("Ne mogu dohvatiti podatke iz registra.");
-    } finally {
-      setQuickLookupLoading(false);
     }
   }
 
@@ -206,7 +150,7 @@ export default function CustomerPicker({
         <>
           <input
             className="input"
-            placeholder="Upiši ime, OIB, kontakt osobu ili telefon…"
+            placeholder="Pretraži postojećeg kupca: ime, OIB, kontakt…"
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -215,7 +159,7 @@ export default function CustomerPicker({
             }}
           />
 
-          {required && !selected && <p className="help">Tipkaj min 2 slova za pretragu kupca.</p>}
+          {required && !selected && <p className="help">Pretraga traži postojeće kupce. Novi unos ide u zasebna polja ispod.</p>}
 
           {loading && <div className="text-sm text-[#55565c]">Tražim…</div>}
 
@@ -228,14 +172,14 @@ export default function CustomerPicker({
                   className="w-full text-left p-3 hover:bg-[#f6f6f5]"
                   onClick={() => {
                     setSelected(c);
-                    setQ(`${c.shortName ?? c.name} (${c.oib})`);
+                    setQ(selectedLabel(c));
                     setItems([]);
                     onChange?.(c);
                   }}
                 >
                   <div className="font-medium">{c.shortName ?? c.name}</div>
                   <div className="text-xs text-[#55565c]">
-                    {c.oib} · {c.address}
+                    {customerOibLabel(c.oib)} · {customerAddressLabel(c.address)}
                   </div>
                   {(c.contactPerson || c.phone) && (
                     <div className="text-xs text-[#55565c]">
@@ -263,11 +207,6 @@ export default function CustomerPicker({
                   setShowQuickCreate((v) => !v);
                   setQuickCreateError(null);
                   setQuickCreateSuccess(null);
-                  setQuickForm((prev) => ({
-                    ...prev,
-                    oib: prev.oib || q.replace(/\D/g, "").slice(0, 11),
-                    name: prev.name || q,
-                  }));
                 }}
               >
                 {showQuickCreate ? "Zatvori brzo dodavanje" : "+ Dodaj novog kupca"}
@@ -281,88 +220,10 @@ export default function CustomerPicker({
 
           {enableQuickCreate && !inlineCreate && showQuickCreate ? (
             <div className="space-y-2 rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="sm:col-span-2 flex gap-2">
-                  <input
-                    className="input text-sm"
-                    placeholder="OIB*"
-                    value={quickForm.oib}
-                    onChange={(e) => updateQuickField("oib", e.target.value.replace(/\D/g, "").slice(0, 11))}
-                    inputMode="numeric"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-outline px-3 py-1 text-xs whitespace-nowrap"
-                    onClick={handleQuickLookup}
-                    disabled={quickLookupLoading}
-                  >
-                    {quickLookupLoading ? "Dohvaćam..." : "Dohvati OIB"}
-                  </button>
-                </div>
-                <div className="sm:col-span-2">
-                  <SudregSearchLink oib={quickForm.oib} />
-                </div>
-                <input
-                  className="input text-sm"
-                  placeholder="Naziv subjekta*"
-                  value={quickForm.name}
-                  onChange={(e) => updateQuickField("name", e.target.value)}
-                />
-                <input
-                  className="input text-sm"
-                  placeholder="Skraćeni naziv"
-                  value={quickForm.shortName}
-                  onChange={(e) => updateQuickField("shortName", e.target.value)}
-                />
-                <input
-                  className="input text-sm"
-                  placeholder="Ulica i broj*"
-                  value={quickForm.street}
-                  onChange={(e) => updateQuickField("street", e.target.value)}
-                />
-                <input
-                  className="input text-sm"
-                  placeholder="Poštanski broj"
-                  value={quickForm.postalCode}
-                  onChange={(e) => updateQuickField("postalCode", e.target.value)}
-                />
-                <input
-                  className="input text-sm"
-                  placeholder="Grad*"
-                  value={quickForm.city}
-                  onChange={(e) => updateQuickField("city", e.target.value)}
-                />
-                <input
-                  className="input text-sm"
-                  placeholder="Kontakt osoba"
-                  value={quickForm.contactPerson}
-                  onChange={(e) => updateQuickField("contactPerson", e.target.value)}
-                />
-                <input
-                  className="input text-sm"
-                  placeholder="Telefon"
-                  value={quickForm.phone}
-                  onChange={(e) => updateQuickField("phone", e.target.value)}
-                />
-                <input
-                  className="input text-sm sm:col-span-2"
-                  placeholder="Email"
-                  value={quickForm.email}
-                  onChange={(e) => updateQuickField("email", e.target.value)}
-                />
-              </div>
-
-              {quickLookupError ? (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-700">{quickLookupError}</div>
-              ) : null}
-              {quickLookupSuccess ? (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs text-emerald-800">{quickLookupSuccess}</div>
-              ) : null}
-
+              <CustomerIdentityForm seedOib={seedOib} includeNames={false} onValueChange={setQuickValue} />
               {quickCreateError ? (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-700">{quickCreateError}</div>
               ) : null}
-
               <div className="flex gap-2">
                 <button type="button" className="btn btn-primary px-3 py-1 text-xs" onClick={handleQuickCreate} disabled={quickCreateLoading}>
                   {quickCreateLoading ? "Spremam..." : "Spremi kupca"}
@@ -384,9 +245,7 @@ export default function CustomerPicker({
       ) : (
         <div className="rounded-md bg-white p-3 text-sm">
           <div className="flex items-start justify-between gap-3">
-            <div className="font-medium">
-              {selected.shortName ?? selected.name} ({selected.oib})
-            </div>
+            <div className="font-medium">{selectedLabel(selected)}</div>
             <span className="badge badge-tight badge-success whitespace-nowrap">Odabrano</span>
           </div>
           <div className="text-[#55565c]">{hint}</div>

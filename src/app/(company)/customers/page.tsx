@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import Pagination from "@/components/Pagination";
 import EmptyState from "@/components/EmptyState";
 import { Building2, Search, X } from "lucide-react";
+import { customerAddressLabel, customerOibLabel, presentOib } from "@/lib/customerIdentity";
 
 const PAGE_SIZE = 100;
 
@@ -51,14 +52,16 @@ export default async function CustomersPage({
 
   // Cross-serviser: koji od OIB-a na ovoj stranici već imaju aktivan portal kod
   // DRUGOG servisera (pa se mogu podijeliti).
-  const pageOibs = customers.map((c) => c.oib);
+  const pageOibs = customers.map((c) => presentOib(c.oib)).filter((oib): oib is string => !!oib);
   const externalActive = pageOibs.length
     ? await prisma.ownerCustomerLink.findMany({
         where: { status: "ACTIVE", companyId: { not: session.companyId }, customer: { oib: { in: pageOibs } } },
         select: { customer: { select: { oib: true } } },
       })
     : [];
-  const externalPortalOibs = new Set(externalActive.map((l) => l.customer.oib));
+  const externalPortalOibs = new Set(
+    externalActive.map((l) => presentOib(l.customer.oib)).filter((oib): oib is string => !!oib),
+  );
 
   return (
     <main className="space-y-6">
@@ -123,9 +126,9 @@ export default async function CustomersPage({
                 <td className="max-w-[180px] truncate px-2 py-2 font-medium" title={c.shortName ?? c.name}>
                   {c.shortName ?? c.name}
                 </td>
-                <td className="px-2 py-2 font-mono">{c.oib}</td>
-                <td className="max-w-[220px] truncate px-2 py-2" title={c.address}>
-                  {c.address}
+                <td className="px-2 py-2 font-mono">{customerOibLabel(c.oib)}</td>
+                <td className="max-w-[220px] truncate px-2 py-2" title={customerAddressLabel(c.address)}>
+                  {customerAddressLabel(c.address)}
                 </td>
                 <td className="max-w-[220px] truncate px-2 py-2" title={[c.contactPerson, c.phone, c.email].filter(Boolean).join(" · ")}>
                   {[c.contactPerson, c.phone, c.email].filter(Boolean).join(" · ") || "-"}
@@ -136,7 +139,7 @@ export default async function CustomersPage({
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Aktivan</span>
                   ) : c.ownerLink?.status === "PENDING_INVITE" ? (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Pozvan</span>
-                  ) : externalPortalOibs.has(c.oib) ? (
+                  ) : presentOib(c.oib) && externalPortalOibs.has(presentOib(c.oib)!) ? (
                     <Link
                       href={`/customers/${c.id}`}
                       className="rounded-full bg-[#fff2f4] px-2 py-0.5 text-[10px] font-semibold text-[#b41238] hover:bg-[#fff2f4]"

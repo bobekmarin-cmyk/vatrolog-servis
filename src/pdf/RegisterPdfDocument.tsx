@@ -29,8 +29,8 @@ export type RegisterRow = {
 export type RegisterCustomerInfo = {
   displayName: string;
   fullName: string;
-  oib: string;
-  address: string;
+  oib: string | null;
+  address: string | null;
   street: string | null;
   postalCode: string | null;
   city: string | null;
@@ -464,7 +464,7 @@ export default function RegisterPdfDocument({ data }: { data: RegisterPdfData })
             <Text style={styles.introLabel}>Kupac</Text>
             <View style={styles.introAccent} />
             <Text style={styles.introCustomerName}>{customer.displayName}</Text>
-            <Text style={styles.introCustomerLine}>OIB: {customer.oib}</Text>
+            <Text style={styles.introCustomerLine}>OIB: {customer.oib || "—"}</Text>
             <Text style={styles.introCustomerLine}>{addressLine}</Text>
             {customer.department ? (
               <Text style={styles.introCustomerMuted}>Odjel: {customer.department}</Text>

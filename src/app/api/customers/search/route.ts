@@ -32,6 +32,7 @@ export async function GET(req: Request) {
       name: true,
       shortName: true,
       oib: true,
+      type: true,
       address: true,
       street: true,
       postalCode: true,

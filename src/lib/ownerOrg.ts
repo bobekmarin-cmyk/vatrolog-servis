@@ -134,9 +134,13 @@ export async function getActiveOwnerOrgId(ownerId: string): Promise<string | nul
 
 /** Upsert OwnerOrg po OIB-u; vraća id. */
 export async function ensureOwnerOrgForOib(oib: string, name?: string | null): Promise<string> {
+  const present = String(oib ?? "").replace(/\D/g, "");
+  if (!present) {
+    throw new Error("OWNER_ORG_OIB_REQUIRED");
+  }
   const org = await prisma.ownerOrg.upsert({
-    where: { oib },
-    create: { oib, name: name ?? null },
+    where: { oib: present },
+    create: { oib: present, name: name ?? null },
     update: name ? { name } : {},
     select: { id: true },
   });

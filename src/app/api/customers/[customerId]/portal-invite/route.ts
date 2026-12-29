@@ -12,6 +12,7 @@ import { getAppBaseUrl } from "@/lib/appVersion";
 import { checkRateLimit, clientKeyFromRequest } from "@/lib/rateLimit";
 import { companyPlanAllows, planUpgradeMessage } from "@/lib/subscriptionPlan";
 import { getCompanyFeatures, isFeatureEnabledForRole, FEATURE_KEYS } from "@/lib/companyFeatures";
+import { presentOib } from "@/lib/customerIdentity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,6 +51,7 @@ export const POST = apiHandler(
       },
     });
     if (!customer) throw new AppValidationError("Kupac ne postoji.");
+    const customerOib = presentOib(customer.oib);
 
     const body = (await req.json().catch(() => ({}))) as { action?: string; email?: string };
     const KNOWN_ACTIONS = ["revoke", "share", "approve", "decline"] as const;
@@ -61,12 +63,15 @@ export const POST = apiHandler(
     // Cross-serviser: poveži ovog kupca s postojećim Owner računom (po OIB-u).
     // Serviser ovime daje privolu da se njegovi aparati prikažu vlasniku.
     if (action === "share") {
-      const existing = await findExistingPortalOwnerByOib(customer.oib, session.companyId);
+      if (!customerOib) {
+        throw new AppValidationError("Korisnički portal zahtijeva OIB kupca.");
+      }
+      const existing = await findExistingPortalOwnerByOib(customerOib, session.companyId);
       if (!existing) {
         throw new AppValidationError("Za ovaj OIB ne postoji aktivan Korisnički portal.");
       }
 
-      const ownerOrgId = await ensureOwnerOrgForOib(customer.oib, customer.shortName ?? customer.name);
+      const ownerOrgId = await ensureOwnerOrgForOib(customerOib, customer.shortName ?? customer.name);
       await ensureMembership(existing.ownerId, ownerOrgId, {
         invitedEmail: existing.ownerEmail,
         invitedByCompanyId: session.companyId,
@@ -238,7 +243,10 @@ export const POST = apiHandler(
     });
 
     // Org po OIB-u — veza ga uvijek nosi (i prije nego vlasnik registrira račun).
-    const ownerOrgId = await ensureOwnerOrgForOib(customer.oib, customer.shortName ?? customer.name);
+    if (!customerOib) {
+      throw new AppValidationError("Korisnički portal zahtijeva OIB kupca.");
+    }
+    const ownerOrgId = await ensureOwnerOrgForOib(customerOib, customer.shortName ?? customer.name);
 
     // Serviser poziva samo JEDNOG administratora tvrtke. Daljnje račune dodaje
     // sam admin u korisničkom portalu — serviser ne upravlja tuđim računima.

@@ -30,8 +30,8 @@ export default async function NewWorkOrderPage({
         id: string;
         name: string;
         shortName: string | null;
-        oib: string;
-        address: string;
+        oib: string | null;
+        address: string | null;
         contactPerson: string | null;
         phone: string | null;
       }

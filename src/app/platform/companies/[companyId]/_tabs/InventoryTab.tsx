@@ -140,10 +140,10 @@ export default async function InventoryTab({ companyId }: { companyId: string })
                       <td className="p-2 text-xs">{c.name}</td>
                       <td className="p-2 text-xs">
                         <span className="text-[10px] uppercase font-semibold text-[#55565c]">
-                          {c.type === "LEGAL" ? "Pravna" : "Fizicka"}
+                          {c.type === "CRAFT" ? "Obrt" : c.type === "PERSON" ? "Fizička" : "Pravna"}
                         </span>
                       </td>
-                      <td className="p-2 font-mono text-xs">{c.oib}</td>
+                      <td className="p-2 font-mono text-xs">{c.oib ?? "—"}</td>
                       <td className="p-2 text-xs text-[#55565c]">{c.city ?? "—"}</td>
                       <td className="p-2 text-xs text-[#55565c] whitespace-nowrap">{fmtDate(c.createdAt)}</td>
                       <td className="p-2">

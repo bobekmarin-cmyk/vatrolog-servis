@@ -69,7 +69,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
     <main className="space-y-4">
       <h1 className="text-2xl font-bold">Upisnik periodičnog pregleda</h1>
       <p className="text-sm text-gray-600 mt-1">
-        Nalog {order.orderNumber} — {customerDisplayName(order.customer)} ({order.customer.oib})
+        Nalog {order.orderNumber} — {customerDisplayName(order.customer)} ({order.customer.oib ?? "bez OIB-a"})
       </p>
 
       <div className="mt-4 overflow-x-auto rounded border">
