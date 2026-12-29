@@ -64,6 +64,8 @@ function emptyValue(initial?: Props["initial"], seedOib = ""): CustomerIdentityF
   };
 }
 
+const INVALID_OIB_CHECKSUM = "Kontrolna znamenka OIB-a nije valjana.";
+
 export default function CustomerIdentityForm({
   namePrefix = "",
   mode = "create",
@@ -85,6 +87,8 @@ export default function CustomerIdentityForm({
   const [oibDuplicate, setOibDuplicate] = useState(false);
   const lookupSeq = useRef(0);
   const lastAutoOib = useRef("");
+  const onBlockingChangeRef = useRef(onBlockingChange);
+  onBlockingChangeRef.current = onBlockingChange;
 
   const cleanedOib = value.oib.replace(/\D/g, "");
   const oibLocked = lockOib && Boolean(initial?.oib);
@@ -98,8 +102,13 @@ export default function CustomerIdentityForm({
 
   const blocked = lookupLoading || oibDuplicate || (mode === "create" && !value.type);
   useEffect(() => {
-    onBlockingChange?.(blocked);
-  }, [blocked, onBlockingChange]);
+    onBlockingChangeRef.current?.(blocked);
+  }, [blocked]);
+  useEffect(() => {
+    return () => {
+      onBlockingChangeRef.current?.(false);
+    };
+  }, []);
   useEffect(() => {
     onValueChange?.(value);
   }, [value, onValueChange]);
@@ -108,10 +117,24 @@ export default function CustomerIdentityForm({
     setValue((prev) => ({ ...prev, ...partial }));
   }
 
-  async function checkAvailability(oib: string): Promise<boolean> {
+  function invalidateLookup() {
+    lookupSeq.current += 1;
+    lastAutoOib.current = "";
+    setLookupLoading(false);
+    setLookupError(null);
+    setLookupRetryable(false);
+    setLookupSuccess(false);
+    setNeedsKindChoice(false);
+    setOibCheckMessage(null);
+    setOibDuplicate(false);
+  }
+
+  async function checkAvailability(oib: string, seq: number): Promise<boolean> {
     if (!isValidCroatianOib(oib)) {
-      setOibDuplicate(false);
-      setOibCheckMessage(null);
+      if (seq === lookupSeq.current) {
+        setOibDuplicate(false);
+        setOibCheckMessage(null);
+      }
       return false;
     }
     try {
@@ -124,6 +147,7 @@ export default function CustomerIdentityForm({
         existingCustomer?: { name?: string } | null;
         error?: string;
       };
+      if (seq !== lookupSeq.current) return false;
       if (!res.ok) {
         setOibDuplicate(false);
         setOibCheckMessage(payload.error ?? "Ne mogu provjeriti OIB.");
@@ -140,6 +164,7 @@ export default function CustomerIdentityForm({
       );
       return false;
     } catch {
+      if (seq !== lookupSeq.current) return false;
       setOibDuplicate(false);
       setOibCheckMessage("Ne mogu provjeriti OIB.");
       return false;
@@ -147,7 +172,14 @@ export default function CustomerIdentityForm({
   }
 
   async function runLookup(oib: string) {
-    if (!isValidCroatianOib(oib) || lookupLoading) return;
+    if (oib.length !== 11) return;
+    if (!isValidCroatianOib(oib)) {
+      invalidateLookup();
+      setLookupError(INVALID_OIB_CHECKSUM);
+      setLookupRetryable(false);
+      return;
+    }
+
     const seq = ++lookupSeq.current;
     setLookupLoading(true);
     setLookupError(null);
@@ -157,7 +189,7 @@ export default function CustomerIdentityForm({
 
     try {
       if (mode === "create") {
-        const available = await checkAvailability(oib);
+        const available = await checkAvailability(oib, seq);
         if (seq !== lookupSeq.current) return;
         if (!available) return;
       }
@@ -214,11 +246,20 @@ export default function CustomerIdentityForm({
 
   useEffect(() => {
     if (mode !== "create") return;
-    if (!isValidCroatianOib(cleanedOib)) return;
+    if (cleanedOib.length !== 11) return;
+    if (!isValidCroatianOib(cleanedOib)) {
+      if (lastAutoOib.current === cleanedOib) return;
+      lastAutoOib.current = cleanedOib;
+      setLookupError(INVALID_OIB_CHECKSUM);
+      setLookupRetryable(false);
+      setLookupSuccess(false);
+      setNeedsKindChoice(false);
+      return;
+    }
     if (lastAutoOib.current === cleanedOib) return;
     lastAutoOib.current = cleanedOib;
     void runLookup(cleanedOib);
-    // Auto-dohvat samo kad OIB postane 11 valjanih znamenki.
+    // Auto-dohvat samo kad OIB postane 11 znamenki.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleanedOib, mode]);
 
@@ -271,25 +312,20 @@ export default function CustomerIdentityForm({
             required={oibRequired}
             onChange={(e) => {
               const next = e.target.value.replace(/\D/g, "").slice(0, 11);
-              lookupSeq.current += 1;
-              lastAutoOib.current = "";
+              const keepPerson = mode !== "edit" && value.type === "PERSON";
+              invalidateLookup();
               patch({
                 oib: next,
-                type: mode === "edit" ? value.type : "",
-                name: mode === "edit" ? value.name : "",
-                firstName: mode === "edit" ? value.firstName : "",
-                lastName: mode === "edit" ? value.lastName : "",
+                type: mode === "edit" || keepPerson ? value.type : "",
+                name: mode === "edit" || keepPerson ? value.name : "",
+                firstName: mode === "edit" || keepPerson ? value.firstName : "",
+                lastName: mode === "edit" || keepPerson ? value.lastName : "",
                 shortName: mode === "edit" ? value.shortName : "",
-                street: mode === "edit" ? value.street : "",
-                postalCode: mode === "edit" ? value.postalCode : "",
-                city: mode === "edit" ? value.city : "",
-                email: mode === "edit" ? value.email : "",
+                street: mode === "edit" || keepPerson ? value.street : "",
+                postalCode: mode === "edit" || keepPerson ? value.postalCode : "",
+                city: mode === "edit" || keepPerson ? value.city : "",
+                email: mode === "edit" || keepPerson ? value.email : "",
               });
-              setLookupError(null);
-              setLookupSuccess(false);
-              setNeedsKindChoice(false);
-              setOibCheckMessage(null);
-              setOibDuplicate(false);
             }}
             placeholder={isPerson ? "OIB ako postoji" : "11 znamenki"}
             inputMode="numeric"
@@ -319,11 +355,7 @@ export default function CustomerIdentityForm({
           type="button"
           className="text-sm underline"
           onClick={() => {
-            lookupSeq.current += 1;
-            lastAutoOib.current = "";
-            setNeedsKindChoice(false);
-            setLookupError(null);
-            setLookupSuccess(false);
+            invalidateLookup();
             patch({
               type: "PERSON",
               oib: "",

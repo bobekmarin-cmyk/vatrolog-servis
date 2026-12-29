@@ -21,6 +21,7 @@ export type CustomerPickerProps = {
   defaultCustomer?: CustomerDTO | null;
   required?: boolean;
   onChange?: (customer: CustomerDTO | null) => void;
+  onBlockingChange?: (blocked: boolean) => void;
   enableQuickCreate?: boolean;
   inlineCreate?: boolean;
 };
@@ -38,6 +39,7 @@ export default function CustomerPicker({
   defaultCustomer = null,
   required = true,
   onChange,
+  onBlockingChange,
   enableQuickCreate = false,
   inlineCreate = false,
 }: CustomerPickerProps) {
@@ -45,11 +47,13 @@ export default function CustomerPicker({
   const [items, setItems] = useState<CustomerDTO[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchNonce, setSearchNonce] = useState(0);
   const [selected, setSelected] = useState<CustomerDTO | null>(defaultCustomer);
-  const [showQuickCreate, setShowQuickCreate] = useState(false);
   const [quickCreateLoading, setQuickCreateLoading] = useState(false);
   const [quickCreateError, setQuickCreateError] = useState<string | null>(null);
   const [quickCreateSuccess, setQuickCreateSuccess] = useState<string | null>(null);
+  const [identityBlocked, setIdentityBlocked] = useState(false);
   const [quickValue, setQuickValue] = useState({
     type: "",
     oib: "",
@@ -78,19 +82,30 @@ export default function CustomerPicker({
       if (selected || term.length < 2) {
         setItems([]);
         setSearched(false);
+        setSearchError(null);
         return;
       }
       setLoading(true);
+      setSearchError(null);
       try {
         const res = await fetch(`/api/customers/search?q=${encodeURIComponent(term)}`);
-        const json = await res.json();
+        const json = (await res.json().catch(() => null)) as
+          | { items?: CustomerDTO[]; error?: string }
+          | null;
         if (!alive) return;
-        setItems(json.items ?? []);
+        if (!res.ok) {
+          setItems([]);
+          setSearched(false);
+          setSearchError(json?.error ?? "Ne mogu pretražiti kupce.");
+          return;
+        }
+        setItems(json?.items ?? []);
         setSearched(true);
       } catch {
         if (!alive) return;
         setItems([]);
-        setSearched(true);
+        setSearched(false);
+        setSearchError("Ne mogu pretražiti kupce.");
       } finally {
         if (alive) setLoading(false);
       }
@@ -101,7 +116,7 @@ export default function CustomerPicker({
       alive = false;
       clearTimeout(t);
     };
-  }, [q, selected]);
+  }, [q, selected, searchNonce]);
 
   const hint = useMemo(() => {
     if (!selected) return "";
@@ -111,6 +126,29 @@ export default function CustomerPicker({
   }, [selected]);
 
   const seedOib = q.replace(/\D/g, "").length === 11 && q.replace(/\D/g, "") === q.trim() ? q.trim() : "";
+  const showCreate =
+    !selected &&
+    !loading &&
+    !searchError &&
+    searched &&
+    q.trim().length >= 2 &&
+    items.length === 0;
+
+  useEffect(() => {
+    if (selected) {
+      onBlockingChange?.(false);
+      return;
+    }
+    if (showCreate && inlineCreate) {
+      onBlockingChange?.(identityBlocked);
+      return;
+    }
+    if (showCreate && enableQuickCreate) {
+      onBlockingChange?.(true);
+      return;
+    }
+    onBlockingChange?.(false);
+  }, [selected, showCreate, inlineCreate, enableQuickCreate, identityBlocked, onBlockingChange]);
 
   async function handleQuickCreate() {
     setQuickCreateError(null);
@@ -131,7 +169,6 @@ export default function CustomerPicker({
       setSelected(json.customer);
       setQ(selectedLabel(json.customer));
       setItems([]);
-      setShowQuickCreate(false);
       onChange?.(json.customer);
     } catch {
       setQuickCreateError("Ne mogu kreirati kupca.");
@@ -163,6 +200,19 @@ export default function CustomerPicker({
 
           {loading && <div className="text-sm text-[#55565c]">Tražim…</div>}
 
+          {searchError ? (
+            <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <p>{searchError}</p>
+              <button
+                type="button"
+                className="mt-2 text-xs font-medium underline"
+                onClick={() => setSearchNonce((n) => n + 1)}
+              >
+                Pokušaj ponovno
+              </button>
+            </div>
+          ) : null}
+
           {!loading && items.length > 0 && (
             <div className="rounded-md bg-white divide-y">
               {items.map((c) => (
@@ -193,53 +243,37 @@ export default function CustomerPicker({
             </div>
           )}
 
-          {inlineCreate && !loading && searched && q.trim().length >= 2 && items.length === 0 ? (
-            <InlineNewCustomerFields seedQuery={q} />
+          {inlineCreate && showCreate ? (
+            <InlineNewCustomerFields seedQuery={q} onBlockingChange={setIdentityBlocked} />
           ) : null}
 
-          {enableQuickCreate && !inlineCreate && !loading && q.trim().length >= 2 && items.length === 0 ? (
-            <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
-              <p className="text-[#1d1d1f]">Kupac nije pronađen.</p>
-              <button
-                type="button"
-                className="mt-2 text-xs font-medium underline"
-                onClick={() => {
-                  setShowQuickCreate((v) => !v);
-                  setQuickCreateError(null);
-                  setQuickCreateSuccess(null);
-                }}
-              >
-                {showQuickCreate ? "Zatvori brzo dodavanje" : "+ Dodaj novog kupca"}
-              </button>
+          {enableQuickCreate && !inlineCreate && showCreate ? (
+            <div className="space-y-2 rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
+              <p className="text-sm text-[#1d1d1f]">Kupac nije pronađen. Unesi podatke ovdje.</p>
+              <CustomerIdentityForm
+                seedOib={seedOib}
+                includeNames={false}
+                onValueChange={setQuickValue}
+                onBlockingChange={setIdentityBlocked}
+              />
+              {quickCreateError ? (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-700">{quickCreateError}</div>
+              ) : null}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-primary px-3 py-1 text-xs"
+                  onClick={handleQuickCreate}
+                  disabled={quickCreateLoading || identityBlocked}
+                >
+                  {quickCreateLoading ? "Spremam..." : "Spremi kupca"}
+                </button>
+              </div>
             </div>
           ) : null}
 
           {quickCreateSuccess ? (
             <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{quickCreateSuccess}</div>
-          ) : null}
-
-          {enableQuickCreate && !inlineCreate && showQuickCreate ? (
-            <div className="space-y-2 rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
-              <CustomerIdentityForm seedOib={seedOib} includeNames={false} onValueChange={setQuickValue} />
-              {quickCreateError ? (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-700">{quickCreateError}</div>
-              ) : null}
-              <div className="flex gap-2">
-                <button type="button" className="btn btn-primary px-3 py-1 text-xs" onClick={handleQuickCreate} disabled={quickCreateLoading}>
-                  {quickCreateLoading ? "Spremam..." : "Spremi kupca"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline px-3 py-1 text-xs"
-                  onClick={() => {
-                    setShowQuickCreate(false);
-                    setQuickCreateError(null);
-                  }}
-                >
-                  Odustani
-                </button>
-              </div>
-            </div>
           ) : null}
         </>
       ) : (

@@ -4,8 +4,10 @@ import CustomerIdentityForm from "@/components/CustomerIdentityForm";
 
 export default function InlineNewCustomerFields({
   seedQuery,
+  onBlockingChange,
 }: {
   seedQuery: string;
+  onBlockingChange?: (blocked: boolean) => void;
 }) {
   const digits = seedQuery.replace(/\D/g, "");
   const seedOib = digits.length === 11 && digits === seedQuery.trim() ? digits : "";
@@ -19,7 +21,7 @@ export default function InlineNewCustomerFields({
           Kupac nije pronađen. Unesi podatke ovdje — kupac i radni nalog spremaju se zajedno.
         </p>
       </div>
-      <CustomerIdentityForm namePrefix="newCustomer" seedOib={seedOib} />
+      <CustomerIdentityForm namePrefix="newCustomer" seedOib={seedOib} onBlockingChange={onBlockingChange} />
     </div>
   );
 }

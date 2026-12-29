@@ -31,16 +31,18 @@ export default function EditWorkOrderCustomerButton({
   const dialog = useDialog();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [customerBlocked, setCustomerBlocked] = useState(false);
   const [noteValue, setNoteValue] = useState(note);
 
   function openModal() {
     setNoteValue(note);
+    setCustomerBlocked(false);
     setOpen(true);
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (saving) return;
+    if (saving || customerBlocked) return;
     setSaving(true);
     try {
       const fd = new FormData(e.currentTarget);
@@ -113,7 +115,12 @@ export default function EditWorkOrderCustomerButton({
             >
               Odustani
             </button>
-            <button type="submit" form="edit-wo-customer-form" className="btn btn-primary" disabled={saving}>
+            <button
+              type="submit"
+              form="edit-wo-customer-form"
+              className="btn btn-primary"
+              disabled={saving || customerBlocked}
+            >
               {saving ? "Spremam…" : "Spremi"}
             </button>
           </div>
@@ -123,6 +130,7 @@ export default function EditWorkOrderCustomerButton({
           <ReceiptCustomerDepartmentPicker
             defaultCustomer={customer}
             defaultDepartmentId={departmentId}
+            onBlockingChange={setCustomerBlocked}
           />
           <div>
             <label className="label" htmlFor="edit-wo-note">
