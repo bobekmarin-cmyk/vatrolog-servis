@@ -38,6 +38,14 @@ export default function PublicShell({
   children: ReactNode;
   variant?: "doc" | "auth";
 }) {
+  if (variant === "auth") {
+    return (
+      <div className="vl-landing vl-public vl-public-auth" id="top">
+        <main>{children}</main>
+      </div>
+    );
+  }
+
   return (
     <div className={`vl-landing vl-public vl-public-${variant}`} id="top">
       <PublicNav />

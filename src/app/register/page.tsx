@@ -1,5 +1,6 @@
 import RegisterForm from "./RegisterForm";
 import Link from "next/link";
+import { Logo } from "../_landing/Shared";
 
 export const metadata = {
   title: "Zahtjev za probni pristup",
@@ -10,7 +11,10 @@ export const metadata = {
 
 export default function RegisterPage() {
   return (
-    <>
+    <div className="vl-auth-wide">
+      <Link href="/" className="vl-auth-logo" aria-label="Natrag na početnu">
+        <Logo />
+      </Link>
       <h1>Zahtjev za probni pristup</h1>
       <p className="vl-auth-lead">
         Pošaljite zahtjev i pregledat ćemo ga isti radni dan. Po odobrenju
@@ -26,6 +30,6 @@ export default function RegisterPage() {
         <Link href="/">← Natrag na opis proizvoda</Link>
         <Link href="/login">Već imate račun? Prijava</Link>
       </div>
-    </>
+    </div>
   );
 }
