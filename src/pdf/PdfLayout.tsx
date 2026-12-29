@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
 import { type CompanyHeaderInfo } from "./PdfCompanyHeader";
+import { PDF_COLORS, PDF_FONT_HEADING, PDF_FONT_SANS } from "./pdfTheme";
 
 const styles = StyleSheet.create({
   headerRow: {
@@ -10,25 +11,49 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
+    borderBottomColor: PDF_COLORS.line,
   },
   companyBlock: { flexDirection: "column", flex: 1, paddingRight: 12 },
-  companyName: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
-  companyLine: { fontSize: 8, color: "#475569", marginTop: 1 },
+  companyName: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 12,
+    fontWeight: 700,
+    color: PDF_COLORS.text,
+  },
+  companyLine: { fontFamily: PDF_FONT_SANS, fontSize: 8, color: PDF_COLORS.muted, marginTop: 1 },
   docBlock: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   docText: { flexDirection: "column", alignItems: "flex-end", minWidth: 150 },
   logoRow: { flexDirection: "row", alignItems: "baseline" },
-  logoVatro: { fontSize: 18, fontWeight: 700, color: "#0f172a", letterSpacing: -0.4 },
-  logoLog: { fontSize: 18, fontWeight: 700, color: "#dc2626", letterSpacing: -0.4 },
+  logoVatro: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 18,
+    fontWeight: 700,
+    color: PDF_COLORS.text,
+    letterSpacing: -0.4,
+  },
+  logoLog: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 18,
+    fontWeight: 700,
+    color: PDF_COLORS.brand,
+    letterSpacing: -0.4,
+  },
   docTitle: {
     marginTop: 4,
+    fontFamily: PDF_FONT_SANS,
     fontSize: 8,
     fontWeight: 700,
-    color: "#334155",
+    color: PDF_COLORS.muted,
     letterSpacing: 0.8,
     textTransform: "uppercase" as const,
   },
-  docMeta: { marginTop: 2, fontSize: 7.2, color: "#64748b", textAlign: "right" as const },
+  docMeta: {
+    marginTop: 2,
+    fontFamily: PDF_FONT_SANS,
+    fontSize: 7.2,
+    color: PDF_COLORS.muted,
+    textAlign: "right" as const,
+  },
 
   footer: {
     position: "absolute",
@@ -36,28 +61,54 @@ const styles = StyleSheet.create({
     left: 26,
     right: 26,
     borderTopWidth: 1,
-    borderTopColor: "#e2e8f0",
+    borderTopColor: PDF_COLORS.line,
     paddingTop: 6,
     flexDirection: "column",
   },
-  footerCompactText: { fontSize: 6.5, color: "#94a3b8", lineHeight: 1.15 },
+  footerCompactText: {
+    fontFamily: PDF_FONT_SANS,
+    fontSize: 6.5,
+    color: PDF_COLORS.faint,
+    lineHeight: 1.15,
+  },
   footerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 3,
   },
-  footerLeft: { fontSize: 7, color: "#94a3b8", flex: 1 },
+  footerLeft: { fontFamily: PDF_FONT_SANS, fontSize: 7, color: PDF_COLORS.faint, flex: 1 },
   footerCenter: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "center",
     flex: 1,
   },
-  footerVatro: { fontSize: 8, fontWeight: 700, color: "#0f172a" },
-  footerLog: { fontSize: 8, fontWeight: 700, color: "#dc2626" },
-  footerCopyright: { fontSize: 7, color: "#94a3b8", marginLeft: 4 },
-  footerPage: { fontSize: 7, color: "#94a3b8", flex: 1, textAlign: "right" as const },
+  footerVatro: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 8,
+    fontWeight: 700,
+    color: PDF_COLORS.text,
+  },
+  footerLog: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 8,
+    fontWeight: 700,
+    color: PDF_COLORS.brand,
+  },
+  footerCopyright: {
+    fontFamily: PDF_FONT_SANS,
+    fontSize: 7,
+    color: PDF_COLORS.faint,
+    marginLeft: 4,
+  },
+  footerPage: {
+    fontFamily: PDF_FONT_SANS,
+    fontSize: 7,
+    color: PDF_COLORS.faint,
+    flex: 1,
+    textAlign: "right" as const,
+  },
 
   watermark: {
     position: "absolute",
@@ -69,6 +120,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   watermarkText: {
+    fontFamily: PDF_FONT_HEADING,
     fontSize: 130,
     fontWeight: 700,
     letterSpacing: 6,

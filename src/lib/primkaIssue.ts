@@ -136,7 +136,8 @@ export async function issuePrimka(
     };
   }
 
-  const built = await buildPrimkaPdfData(workOrderId);
+  const version = (status.latest?.version ?? 0) + 1;
+  const built = await buildPrimkaPdfData(workOrderId, version);
   if (!built) throw new Error("BUILD_FAILED");
 
   const pdfNames = buildWorkOrderPdfNames(
@@ -151,7 +152,6 @@ export async function issuePrimka(
     "primka",
   );
 
-  const version = (status.latest?.version ?? 0) + 1;
   const fileBase = `${pdfNames.fileBase}_v${version}`;
   const filename = `${fileBase}.pdf`;
 
