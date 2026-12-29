@@ -23,6 +23,7 @@ export type PrimkaIssueSummary = {
   contentKey: string;
   issuedAt: Date;
   issuedAtLabel: string;
+  receiptDateLabel: string;
   filename: string | null;
   hasPdf: boolean;
 };
@@ -63,15 +64,28 @@ export async function listPrimkaIssues(workOrderId: string): Promise<PrimkaIssue
       pdfStoragePath: true,
     },
   });
-  return rows.map((r) => ({
-    id: r.id,
-    version: r.version,
-    contentKey: r.contentKey,
-    issuedAt: r.issuedAt,
-    issuedAtLabel: formatDateDdMmYyyy(r.issuedAt),
-    filename: r.filename,
-    hasPdf: !!r.pdfStoragePath,
-  }));
+  const batches = await listReceiptBatches(prisma, workOrderId);
+  return rows.map((r, idx) => {
+    const batch = batches[idx] ?? batches.find((b) => (r.version === 1 ? b.isInitial : !b.isInitial));
+    const receiptDate = batch?.receivedAt ?? r.issuedAt;
+    return {
+      id: r.id,
+      version: r.version,
+      contentKey: r.contentKey,
+      issuedAt: r.issuedAt,
+      issuedAtLabel: formatDateDdMmYyyy(r.issuedAt),
+      receiptDateLabel: formatDateDdMmYyyy(receiptDate),
+      filename: r.filename,
+      hasPdf: !!r.pdfStoragePath,
+    };
+  });
+}
+
+/** Ako nalog još nema nijednu primku, izdaj Primku #1. Postojeće PDF-ove ne dira. */
+export async function ensureInitialPrimkaIssued(workOrderId: string): Promise<void> {
+  const existing = await prisma.workOrderPrimkaIssue.count({ where: { workOrderId } });
+  if (existing > 0) return;
+  await issuePrimka(workOrderId);
 }
 
 export async function getPrimkaIssueStatus(workOrderId: string): Promise<{
@@ -88,7 +102,10 @@ export async function getPrimkaIssueStatus(workOrderId: string): Promise<{
 }
 
 /** Izdaj novu primku ako se sadržaj promijenio (ili ako još nema nijedne). */
-export async function issuePrimka(workOrderId: string): Promise<{
+export async function issuePrimka(
+  workOrderId: string,
+  opts?: { forceNew?: boolean },
+): Promise<{
   issueId: string;
   version: number;
   created: boolean;
@@ -108,7 +125,7 @@ export async function issuePrimka(workOrderId: string): Promise<{
   if (!order) throw new Error("ORDER_NOT_FOUND");
 
   const status = await getPrimkaIssueStatus(workOrderId);
-  if (!status.canIssueNew && status.latest) {
+  if (!opts?.forceNew && !status.canIssueNew && status.latest) {
     const body = await readIssuedPrimkaPdf(status.latest.id);
     return {
       issueId: status.latest.id,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getPrimkaIssueStatus, issuePrimka } from "@/lib/primkaIssue";
+import { ensureInitialPrimkaIssued, getPrimkaIssueStatus, issuePrimka } from "@/lib/primkaIssue";
 
 export const runtime = "nodejs";
 
@@ -19,6 +19,12 @@ export async function GET(
   });
   if (!order) return NextResponse.json({ error: "Nalog nije pronađen." }, { status: 404 });
 
+  try {
+    await ensureInitialPrimkaIssued(id);
+  } catch {
+    // Popis i dalje vraćamo; PDF se može izdati ručno.
+  }
+
   const status = await getPrimkaIssueStatus(id);
   return NextResponse.json({
     ok: true,
@@ -28,6 +34,7 @@ export async function GET(
       id: i.id,
       version: i.version,
       issuedAtLabel: i.issuedAtLabel,
+      receiptDateLabel: i.receiptDateLabel,
       hasPdf: i.hasPdf,
     })),
   });

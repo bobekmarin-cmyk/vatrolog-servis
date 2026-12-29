@@ -9,12 +9,15 @@ export default function DeleteItemForm({
   disabled,
   confirmText = "Obrisati ovu stavku iz naloga?",
   blockedReason,
+  skipConfirm = false,
 }: {
   action: string;
   disabled?: boolean;
   confirmText?: string;
   /** Ako je postavljeno, brisanje je zabranjeno i gumb samo objasni zašto. */
   blockedReason?: string;
+  /** Placeholder iznad inicijalne količine briše se bez potvrde. */
+  skipConfirm?: boolean;
 }) {
   const router = useRouter();
   const dialog = useDialog();
@@ -35,13 +38,15 @@ export default function DeleteItemForm({
       return;
     }
 
-    const ok = await dialog.confirm({
-      title: "Brisanje stavke",
-      message: confirmText,
-      danger: true,
-      confirmLabel: "Obriši",
-    });
-    if (!ok) return;
+    if (!skipConfirm) {
+      const ok = await dialog.confirm({
+        title: "Brisanje stavke",
+        message: confirmText,
+        danger: true,
+        confirmLabel: "Obriši",
+      });
+      if (!ok) return;
+    }
 
     setDeleting(true);
     try {

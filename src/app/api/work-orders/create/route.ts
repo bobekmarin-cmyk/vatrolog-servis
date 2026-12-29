@@ -7,6 +7,7 @@ import { apiErrorMessage } from "@/lib/apiErrors";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { CustomerIdentityError, presentOib } from "@/lib/customerIdentity";
 import { createTenantCustomer, findCustomerByPresentOib, identityFromForm } from "@/lib/customerWrite";
+import { ensureInitialPrimkaIssued } from "@/lib/primkaIssue";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 function parseDate(value: string | null) {
@@ -232,16 +233,17 @@ export async function POST(req: Request) {
           fromInitialReceipt: true,
         }));
         await tx.workOrderItem.createMany({ data: itemsData });
-        await tx.workOrderReceiptBatch.create({
-          data: {
-            companyId: session.companyId,
-            workOrderId: workOrder.id,
-            receivedAt,
-            qty: countInt,
-            isInitial: true,
-          },
-        });
       }
+
+      await tx.workOrderReceiptBatch.create({
+        data: {
+          companyId: session.companyId,
+          workOrderId: workOrder.id,
+          receivedAt,
+          qty: countInt,
+          isInitial: true,
+        },
+      });
 
       return {
         workOrderId: workOrder.id,
@@ -348,6 +350,11 @@ export async function POST(req: Request) {
       ip: auditMeta.ip,
       userAgent: auditMeta.userAgent,
     });
+    try {
+      await ensureInitialPrimkaIssued(result.workOrderId);
+    } catch {
+      // Nalog je spremljen; primka se može izdati pri otvaranju Dokumenata.
+    }
   }
 
   const redirectTo = `/work-orders/${result.workOrderId}`;
