@@ -35,7 +35,10 @@ export default function ServicerMorningPinModal({
   initialHasAnyPin?: boolean;
 }) {
   const pinRef = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
+  // Server već zna da nema aktivnog servisera. Modal je otvoren čim se klijent
+  // montira, i prije /api/servicers/status. Modal i dalje čeka document.body
+  // (useSyncExternalStore), pa SSR i hidracija ostaju usklađeni.
+  const [open, setOpen] = useState(requireOnLoad);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
