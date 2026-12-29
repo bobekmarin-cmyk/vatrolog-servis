@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { customerDisplayName } from "@/lib/customerDisplay";
 import { displayManufacturer } from "@/lib/manufacturerDisplay";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
+import { formatValidUntilHR } from "@/lib/validity";
 import { formatExtinguisherTypeName } from "@/lib/formatExtinguisherType";
 import { describeWorkOrderServiceContext } from "@/lib/workOrderDeliveryDisplay";
 
@@ -182,8 +183,8 @@ export default async function WorkOrderReportPage({ params }: { params: Promise<
       if (item.labelNumber) details.push(`Naljepnica: ${item.labelNumber}`);
       details.push(`Periodični: DA`);
       details.push(`Unutarnji: ${item.internalDone ? "DA" : "NE"}`);
-      if (item.nextPeriodicDue) details.push(`PP vrijedi do: ${formatDateDdMmYyyy(item.nextPeriodicDue)}`);
-      if (item.nextInternalDue) details.push(`UP vrijedi do: ${formatDateDdMmYyyy(item.nextInternalDue)}`);
+      if (item.nextPeriodicDue) details.push(`PP vrijedi do: ${formatValidUntilHR(item.nextPeriodicDue)}`);
+      if (item.nextInternalDue) details.push(`UP vrijedi do: ${formatValidUntilHR(item.nextInternalDue)}`);
       if (item.serviceLocationText) details.push(`Lokacija: ${item.serviceLocationText}`);
       if (partsList) details.push(`Dijelovi: ${partsList}`);
       if (item.partsText) details.push(`Dijelovi (tekst): ${item.partsText}`);
@@ -369,8 +370,8 @@ export default async function WorkOrderReportPage({ params }: { params: Promise<
                 {item.servicer && <div>Serviser: {item.servicer.fullName}</div>}
                 {item.servicedAt && <div>Servisirano: {fmtTs(item.servicedAt)}</div>}
                 {item.internalDone && <div>Unutarnji pregled: DA{item.internalDoneAt ? ` (${fmtTs(item.internalDoneAt)})` : ""}</div>}
-                {item.nextPeriodicDue && <div>PP vrijedi do: {formatDateDdMmYyyy(item.nextPeriodicDue)}</div>}
-                {item.nextInternalDue && <div>UP vrijedi do: {formatDateDdMmYyyy(item.nextInternalDue)}</div>}
+                {item.nextPeriodicDue && <div>PP vrijedi do: {formatValidUntilHR(item.nextPeriodicDue)}</div>}
+                {item.nextInternalDue && <div>UP vrijedi do: {formatValidUntilHR(item.nextInternalDue)}</div>}
                 {item.serviceLocationText && <div>Lokacija: {item.serviceLocationText}</div>}
                 {parts.length > 0 && <div className="col-span-2">Dijelovi: {parts.join(", ")}</div>}
                 {item.partsText && <div className="col-span-2">Dijelovi (tekst): {item.partsText}</div>}

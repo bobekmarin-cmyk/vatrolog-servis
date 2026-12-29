@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import DeleteItemForm from "@/components/DeleteItemForm";
-import { calcValidUntil, isStillValid } from "@/lib/validity";
+import { calcValidUntil, formatValidityMonthYear, isStillValid } from "@/lib/validity";
 import { formatExtinguisherTypeParts } from "@/lib/formatExtinguisherType";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -39,10 +39,7 @@ import {
 import { WORK_ORDER_ITEM_ORDER_BY } from "@/lib/workOrderItemOrder";
 
 function fmtMonthYear(d: Date | null): string {
-  if (!d) return "-";
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const yyyy = d.getFullYear();
-  return `${mm}/${yyyy}`;
+  return formatValidityMonthYear(d);
 }
 
 function fmtDotDate(d: Date | null | undefined): string {

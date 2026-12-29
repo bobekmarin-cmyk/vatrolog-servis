@@ -18,6 +18,7 @@ import {
 import type { CustomServiceLite } from "@/components/WorkOrderCustomServicesPicker";
 import type { PickerPart } from "@/components/WorkOrderPartsPicker";
 import type { ServicerPickerEntry } from "@/components/ServicerPickerGrid";
+import { validityYear, zagrebYear } from "@/lib/validity";
 
 export type ServiceFormPayload = {
   orderId: string;
@@ -174,7 +175,7 @@ export async function loadServiceFormData(args: {
   if (!guard.ok) return guard;
   const { order, item, extinguisher: ex } = guard;
 
-  const serviceYear = (order.receivedAt ?? new Date()).getFullYear();
+  const serviceYear = zagrebYear(order.receivedAt ?? new Date());
 
   const [selectedRows, selectedCustomRows] = await Promise.all([
     prisma.workOrderItemPart.findMany({
@@ -314,7 +315,7 @@ export async function loadServiceFormData(args: {
         manufacturerName: displayManufacturer(ex.manufacturer),
         productionYear: ex.productionYear,
         serviceYear,
-        existingNextInternalYear: ex.nextInternalDue ? ex.nextInternalDue.getFullYear() : null,
+        existingNextInternalYear: ex.nextInternalDue ? validityYear(ex.nextInternalDue) : null,
         defaultInternalDone: !!item.internalDone,
         intervalYears: upRule.years,
         ruleLabel: upRule.ruleLabel,

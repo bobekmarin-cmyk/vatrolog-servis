@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { calcValidUntil } from "@/lib/validity";
+import { calcValidUntil, sameMonthEndAs, zagrebYear } from "@/lib/validity";
 import { computeUpInterval } from "@/lib/internalUpRule";
 import {
   buildWorkOrderPartSnapshot,
@@ -12,13 +12,6 @@ import {
 
 import { redirectRelative } from "@/lib/httpRedirect";
 import { todayStart } from "@/lib/servicerStatus";
-/** Zadnji dan istog mjeseca kao referenceDate, ali u danoj godini (npr. za usklađivanje UP roka s PP mjesecom). */
-function sameMonthEndAs(referenceDate: Date, year: number): Date {
-  const month = referenceDate.getMonth();
-  const d = new Date(year, month + 1, 0);
-  d.setHours(23, 59, 59, 999);
-  return d;
-}
 
 export async function POST(
   req: Request,
@@ -319,7 +312,7 @@ export async function POST(
         },
         agentCode: ex.type.agent?.code ?? null,
         productionYear: ex.productionYear,
-        baseYear: serviceDate.getFullYear(),
+        baseYear: zagrebYear(serviceDate),
       })
     : {
         years: 4,
@@ -346,7 +339,7 @@ export async function POST(
   const computedFirstDue = sameMonthEndAs(nextPeriodicDue, firstDueYear);
 
   const effectiveLastInternalAt = internalDone ? serviceDate : ex.lastInternalAt;
-  const nextInternalYear = serviceDate.getFullYear() + internalIntervalYears;
+  const nextInternalYear = zagrebYear(serviceDate) + internalIntervalYears;
   const computedNextInternalAfterDone = sameMonthEndAs(nextPeriodicDue, nextInternalYear);
 
   if (!internalDone && !ex.nextInternalDue && !manualNextInternalDue) {

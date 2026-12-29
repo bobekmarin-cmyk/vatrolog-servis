@@ -6,7 +6,7 @@ import { customerDisplayName } from "@/lib/customerDisplay";
 import { displayManufacturer } from "@/lib/manufacturerDisplay";
 import { formatExtinguisherTypeName } from "@/lib/formatExtinguisherType";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
-import { calcValidUntil } from "@/lib/validity";
+import { calcValidUntil, formatValidUntilHR } from "@/lib/validity";
 import { resolveExtStatus } from "@/lib/extinguisherStatus";
 import CustomerExtinguisherTable from "@/components/CustomerExtinguisherTable";
 
@@ -119,9 +119,9 @@ export default async function CustomerAnalyticsPage({ params }: { params: Promis
       status,
       statusLabel: STATUS_LABELS[status] ?? status,
       servicedAt: formatDateDdMmYyyy(item.servicedAt) ?? "-",
-      ppDue: formatDateDdMmYyyy(pp) ?? "-",
+      ppDue: formatValidUntilHR(pp),
       ppStatus: dueStat(pp),
-      upDue: formatDateDdMmYyyy(up) ?? "-",
+      upDue: formatValidUntilHR(up),
       upStatus: dueStat(up),
       workOrderId: item.workOrder.id,
       orderNumber: item.workOrder.orderNumber,

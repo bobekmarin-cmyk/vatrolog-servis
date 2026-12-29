@@ -4,6 +4,7 @@ import { getOwnerSession } from "@/lib/ownerAuth";
 import { getActiveOwnerOrgId } from "@/lib/ownerOrg";
 import { getOwnerActiveLinks, getOwnerExtinguishers } from "@/lib/ownerPortalData";
 import { getOwnerInspectionStates } from "@/lib/ownerInspections";
+import { formatValidUntilHR } from "@/lib/validity";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +107,7 @@ export default async function OwnerAparatiPage({ searchParams }: PageProps) {
                     <td className="px-3 py-2">{e.servicerName}</td>
                     <td className="px-3 py-2">{e.currentLabel ?? "—"}</td>
                     <td className="px-3 py-2">
-                      {due ? due.toLocaleDateString("hr-HR") : "—"}
+                      {due ? formatValidUntilHR(due) : "—"}
                       {isOverdue ? <span className="ml-1 text-xs font-semibold text-red-600">istekao</span> : null}
                       {isSoon ? <span className="ml-1 text-xs font-semibold text-amber-700">uskoro</span> : null}
                     </td>

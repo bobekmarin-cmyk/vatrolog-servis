@@ -6,6 +6,7 @@ import { formatExtinguisherTypeName, formatAgentLabel } from "@/lib/formatExting
 import { customerDisplayName } from "@/lib/customerDisplay";
 import { displayManufacturer } from "@/lib/manufacturerDisplay";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
+import { formatValidUntilHR } from "@/lib/validity";
 import { WORK_ORDER_ITEM_ORDER_BY, workOrderItemRbr } from "@/lib/workOrderItemOrder";
 
 function agentLabel(a: { code?: string; label?: string | null; symbol?: string | null } | null | undefined) {
@@ -55,8 +56,8 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
         year: ex.productionYear,
         internal: i.internalDone ? "DA" : "NE",
         parts: i.partsText ?? "",
-        nextPeriodic: formatDateDdMmYyyy(i.nextPeriodicDue),
-        nextInternal: formatDateDdMmYyyy(i.nextInternalDue),
+        nextPeriodic: formatValidUntilHR(i.nextPeriodicDue),
+        nextInternal: formatValidUntilHR(i.nextInternalDue),
         location: i.serviceLocationText ?? "-",
         label: i.labelNumber ?? "-",
         servicer: i.servicer?.fullName ?? "-",

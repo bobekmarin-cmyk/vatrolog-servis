@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
-import { calcValidUntil, fmtDateHR, isStillValid } from "@/lib/validity";
+import { calcValidUntil, fmtDateHR, formatValidUntilHR, isStillValid } from "@/lib/validity";
 import { formatExtinguisherTypeName } from "@/lib/formatExtinguisherType";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -120,7 +120,7 @@ function ValidUntilBadge({ date }: { date: Date | null }) {
       ].join(" ")}
       title={ok ? "Periodični pregled još vrijedi" : "Periodični pregled je istekao"}
     >
-      {fmtDateHR(date)}
+      {formatValidUntilHR(date)}
     </span>
   );
 }
@@ -231,7 +231,7 @@ export default async function ExtinguisherHistoryPage({ params }: { params: Prom
               <span className="px-1 text-slate-500"> / </span>
               {validUntil ? (
                 <>
-                  do <span className="font-mono">{fmtDateHR(validUntil)}</span>
+                  do <span className="font-mono">{formatValidUntilHR(validUntil)}</span>
                 </>
               ) : (
                 "—"
