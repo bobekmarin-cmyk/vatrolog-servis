@@ -108,7 +108,7 @@ export default function ServiceFormWithScrap(props: {
     const ok = await dialog.confirm({
       title: "Reset servisa",
       message:
-        "Ovim se brišu svi unosi servisa za ovaj aparat (serviser, naljepnica, dijelovi, UP i PP rokovi) i aparat se vraća u stanje prije servisa. Nastaviti?",
+        "Ovim se brišu svi unosi servisa za ovaj aparat (serviser, naljepnica, dijelovi, UP i PP rokovi). Ako je aparat bio rashodovan, rashod se poništava i aparat se vraća u stanje prije servisa. Nastaviti?",
       danger: true,
       confirmLabel: "Resetiraj",
     });
@@ -252,7 +252,7 @@ export default function ServiceFormWithScrap(props: {
         >
           <p className="text-[#1d1d1f]">
             Ovime pripremate <span className="font-semibold">rashod</span> ovog aparata na ovom nalogu. Nakon
-            spremanja aparat se označava rashodovanim — akcija se ne može poništiti. Ostaju dostupni samo{" "}
+            spremanja aparat se označava rashodovanim. Rashod se može poništiti resetom servisa dok nalog nije zaključan. Ostaju dostupni samo{" "}
             <span className="font-medium">serviser</span> i <span className="font-medium">lokacija/napomena</span>;
             naljepnica, unutarnji pregled, rezervni dijelovi i dodatne usluge bit će onemogućeni, a odabir dijelova i
             usluga uklonjen.

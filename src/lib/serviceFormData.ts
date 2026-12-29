@@ -19,6 +19,7 @@ import type { CustomServiceLite } from "@/components/WorkOrderCustomServicesPick
 import type { PickerPart } from "@/components/WorkOrderPartsPicker";
 import type { ServicerPickerEntry } from "@/components/ServicerPickerGrid";
 import { validityYear, zagrebYear } from "@/lib/validity";
+import { isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
 export type ServiceFormPayload = {
   orderId: string;
@@ -322,7 +323,12 @@ export async function loadServiceFormData(args: {
         computedFirstUpYear: computeFirstUpYear(ex.productionYear, upRule.years),
         computedNextIfDone: computeNextUpYear(serviceYear, upRule.years),
       },
-      canReset: !!(item.periodicDone || item.servicedAt || item.internalDone),
+      canReset: !!(
+        item.periodicDone ||
+        item.servicedAt ||
+        item.internalDone ||
+        isScrappedExtinguisher(ex)
+      ),
       alreadyServiced: !!item.servicedAt,
     },
   };

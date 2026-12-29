@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
+import { clearedScrapFields, isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
 export async function POST(
   req: Request,
@@ -56,6 +57,7 @@ export async function POST(
     });
 
     if (extinguisherId) {
+      const wasScrapped = isScrappedExtinguisher(item.extinguisher);
       await tx.extinguisher.update({
         where: { id: extinguisherId },
         data: {
@@ -63,6 +65,7 @@ export async function POST(
           lastInternalAt: null,
           nextPeriodicDue: null,
           nextInternalDue: null,
+          ...(wasScrapped ? clearedScrapFields() : {}),
         },
       });
     }

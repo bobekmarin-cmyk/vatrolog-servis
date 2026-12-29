@@ -12,6 +12,7 @@ import {
 
 import { redirectRelative } from "@/lib/httpRedirect";
 import { lastMorningLogoutAt } from "@/lib/servicerStatus";
+import { clearedScrapFields, isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
 export async function POST(
   req: Request,
@@ -429,6 +430,9 @@ export async function POST(
       data: {
         lastPeriodicAt: serviceDate,
         nextPeriodicDue,
+        // Ponovni servis nakon poništenog rashoda mora skinuti SCRAPPED,
+        // inače nalog, upisnik i otpremnica i dalje tretiraju aparat kao rashodovan.
+        ...(isScrappedExtinguisher(ex) ? clearedScrapFields() : {}),
 
         ...(internalDone
           ? {
