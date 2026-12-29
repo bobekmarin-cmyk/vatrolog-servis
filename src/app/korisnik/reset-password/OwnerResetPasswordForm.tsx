@@ -9,7 +9,7 @@ export default function OwnerResetPasswordForm({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
 
   if (!token) {
-    return <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Nedostaje token. Otvorite link iz e-maila.</div>;
+    return <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Nedostaje token. Otvorite link iz e-maila.</div>;
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -49,7 +49,7 @@ export default function OwnerResetPasswordForm({ token }: { token: string }) {
   if (done) {
     return (
       <div className="space-y-4">
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           Lozinka je postavljena. Sada se možete prijaviti.
         </div>
         <Link href="/korisnik/login" className="btn btn-primary h-10 w-full">Idi na prijavu</Link>
@@ -59,7 +59,7 @@ export default function OwnerResetPasswordForm({ token }: { token: string }) {
 
   return (
     <>
-      {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
           <label className="label" htmlFor="password">Nova lozinka</label>

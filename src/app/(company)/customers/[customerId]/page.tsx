@@ -54,8 +54,8 @@ export default async function CustomerEditPage({
     <main className="max-w-5xl space-y-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-3xl font-bold">{customer.shortName ?? customer.name}</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="truncate text-2xl font-semibold">{customer.shortName ?? customer.name}</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             OIB: <span className="font-mono">{customer.oib}</span>
           </p>
         </div>
@@ -76,10 +76,10 @@ export default async function CustomerEditPage({
         </div>
         <div className="surface-body">
           {error ? (
-            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>
+            <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>
           ) : null}
           {success ? (
-            <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            <div className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
               Kupac uspješno spremljen.
             </div>
           ) : null}
@@ -111,12 +111,12 @@ export default async function CustomerEditPage({
       {/* Odjeljenja */}
       <section className="surface">
         <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold hover:bg-slate-50">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md px-4 py-3 text-left text-sm font-semibold hover:bg-[#f6f6f5]">
             <span>Odjeljenja (opcionalno)</span>
-            <span className="text-slate-500 group-open:hidden">▸</span>
-            <span className="hidden text-slate-500 group-open:inline">▾</span>
+            <span className="text-[#55565c] group-open:hidden">▸</span>
+            <span className="hidden text-[#55565c] group-open:inline">▾</span>
           </summary>
-          <div className="surface-body space-y-4 border-t border-black/10">
+          <div className="surface-body space-y-4 border-t border-[#dadadd]">
             <div className="subtle">Ukupno: {customer.departments.length}</div>
             {/* Add */}
             <form className="grid grid-cols-1 gap-3 sm:grid-cols-4" action={`/api/customers/${customer.id}/departments/create`} method="post">
@@ -148,8 +148,8 @@ export default async function CustomerEditPage({
             {/* List */}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50">
-                  <tr className="text-left text-xs font-semibold text-gray-600">
+                <thead className="bg-[#f6f6f5]">
+                  <tr className="text-left text-xs font-semibold text-[#55565c]">
                     <th className="p-3">Naziv</th>
                     <th className="p-3">Kontakt osoba</th>
                     <th className="p-3">Telefon</th>
@@ -159,7 +159,7 @@ export default async function CustomerEditPage({
                 </thead>
                 <tbody className="divide-y">
                   {customer.departments.map((d) => (
-                    <tr key={d.id} className="align-top hover:bg-gray-50">
+                    <tr key={d.id} className="align-top hover:bg-[#f6f6f5]">
                       <td className="p-3">
                         <input form={`dept-${d.id}`} name="name" className="input" defaultValue={d.name} required />
                       </td>
@@ -191,7 +191,7 @@ export default async function CustomerEditPage({
                           placeholder="Email"
                         />
                       </td>
-                      <td className="p-3 text-right text-slate-500">
+                      <td className="p-3 text-right text-[#55565c]">
                         <div className="flex justify-end gap-2">
                           {/* Put the <form> inside <td> (valid HTML), and link inputs via form=... */}
                           <form
@@ -209,7 +209,7 @@ export default async function CustomerEditPage({
                   ))}
                   {customer.departments.length === 0 && (
                     <tr>
-                      <td className="p-6 text-slate-500" colSpan={5}>
+                      <td className="p-6 text-[#55565c]" colSpan={5}>
                         Nema odjeljenja. Dodaj prvo gore.
                       </td>
                     </tr>
@@ -235,10 +235,10 @@ export default async function CustomerEditPage({
         <section className="surface">
           <div className="surface-body flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Korisnički portal</h2>
-              <p className="mt-1 text-sm text-slate-500">{planUpgradeMessage("CUSTOMER_PORTAL")}</p>
+              <h2 className="text-sm font-semibold text-[#1d1d1f]">Korisnički portal</h2>
+              <p className="mt-1 text-sm text-[#55565c]">{planUpgradeMessage("CUSTOMER_PORTAL")}</p>
             </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            <span className="rounded-full bg-[#f6f6f5] px-3 py-1 text-xs font-semibold text-[#55565c]">
               Standard plan
             </span>
           </div>

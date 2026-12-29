@@ -15,8 +15,8 @@ type PageProps = { params: Promise<{ token: string }> };
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-dvh flex items-center justify-center bg-slate-50 p-6">
-      <div className="w-full max-w-sm surface p-6 shadow-lg">
+    <main className="vl-app flex min-h-dvh items-center justify-center p-6">
+      <div className="w-full max-w-sm surface p-6">
         <div className="flex justify-center mb-4">
           <VatroLogLogo size="lg" />
         </div>
@@ -38,8 +38,8 @@ export default async function OwnerInvitePage({ params }: PageProps) {
   if (!record?.email) {
     return (
       <Shell>
-        <h1 className="text-2xl font-bold">Pozivnica nije važeća</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Pozivnica nije važeća</h1>
+        <p className="mt-2 text-sm text-[#55565c]">
           Link je istekao ili je već iskorišten. Zatražite novu pozivnicu od svog servisa.
         </p>
         <Link href="/korisnik/login" className="btn btn-outline h-10 mt-6 w-full">Idi na prijavu</Link>
@@ -66,15 +66,15 @@ export default async function OwnerInvitePage({ params }: PageProps) {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold">Aktivacija pristupa</h1>
-      <p className="mt-2 text-sm text-slate-600">
+      <h1 className="text-2xl font-semibold">Aktivacija pristupa</h1>
+      <p className="mt-2 text-sm text-[#55565c]">
         {servicerName ? (
           <>Servis <strong>{servicerName}</strong> poziva vas na Korisnički portal{customerName ? <> za <strong>{customerName}</strong></> : null}.</>
         ) : (
           <>Aktivirajte svoj pristup Korisničkom portalu.</>
         )}
       </p>
-      <div className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+      <div className="mt-2 rounded-md bg-[#f6f6f5] px-3 py-2 text-sm text-[#1d1d1f]">
         E-mail: <span className="font-mono">{email}</span>
       </div>
 

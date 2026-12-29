@@ -43,7 +43,7 @@ export default async function NewReceiptPage({
   return (
     <main className="space-y-4">
       <div>
-        <div className="text-xs uppercase tracking-wide text-slate-500">
+        <div className="text-xs uppercase tracking-wide text-[#55565c]">
           <Link href="/warehouse/parts" className="hover:underline">
             Skladište dijelova
           </Link>{" "}
@@ -53,8 +53,8 @@ export default async function NewReceiptPage({
           </Link>{" "}
           / Nova
         </div>
-        <h1 className="text-3xl font-bold">Nova skladišna primka</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Nova skladišna primka</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Unesite podatke o dobavljaču i stavke primljenih dijelova. Spremanjem se automatski ažurira
           stanje u skladištu.
         </p>

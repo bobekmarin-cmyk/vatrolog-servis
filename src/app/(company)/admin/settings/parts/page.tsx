@@ -63,9 +63,9 @@ export default async function PartsCatalogSettingsPage({
             Upravljanje dijelovima proizvođača (platform katalog) i vlastitim katalogom rezervnih dijelova.
           </div>
         </div>
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
+        <div className="rounded-md border border-dashed border-[#dadadd] bg-[#f6f6f5] p-8 text-center text-sm text-[#55565c]">
           Nemate aktivnih ovlaštenja ni za jednog proizvođača. Prvo uključite ovlaštenja u{" "}
-          <a className="font-medium text-slate-900 underline" href="/admin/settings/authorizations">
+          <a className="font-medium text-[#1d1d1f] underline" href="/admin/settings/authorizations">
             Postavke → Ovlaštenja
           </a>
           .
@@ -175,7 +175,7 @@ export default async function PartsCatalogSettingsPage({
           Za svakog proizvođača postoje dva kataloga rezervnih dijelova:{" "}
           <b>dijelovi proizvođača</b> (platform katalog) — koje za vas održavamo i možete isključiti ako
           ne želite koristiti — i <b>vlastiti</b> dijelovi koje slobodno dodajete, šifrirate i
-          uređujete. Zvjezdicom (★) označite <b>uobičajene</b> dijelove — pojavljuju se u brzom
+          uređujete. Zvjezdicom označite <b>uobičajene</b> dijelove — pojavljuju se u brzom
           izborniku pri dodavanju dijelova na upisniku. Platform može unaprijed označiti neke; vi to
           možete promijeniti za svoju tvrtku.
         </p>

@@ -167,10 +167,10 @@ export default function WorkOrderPartsPicker(props: {
 
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="text-sm font-semibold text-slate-900">Rezervni dijelovi</div>
+          <div className="text-sm font-semibold text-[#1d1d1f]">Rezervni dijelovi</div>
           <button
             type="button"
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-bold leading-none text-slate-600 hover:bg-slate-100"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#dadadd] bg-[#f6f6f5] text-[10px] font-bold leading-none text-[#55565c] hover:bg-[#f6f6f5]"
             title="Rezervni dijelovi ugrađeni na ovoj stavki servisa. Količina i jedinica spremaju se za otpremnicu i kasniji obračun."
             aria-label="Informacija o rezervnim dijelovima."
           >
@@ -195,41 +195,41 @@ export default function WorkOrderPartsPicker(props: {
       </div>
 
       {selectedRows.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">Nema odabranih dijelova.</p>
+        <p className="mt-4 text-sm text-[#55565c]">Nema odabranih dijelova.</p>
       ) : (
-        <div className="mt-3 max-h-[260px] overflow-auto rounded-xl border border-slate-200 bg-white">
+        <div className="mt-3 max-h-[260px] overflow-auto rounded-md border border-[#dadadd] bg-white">
           <table className="w-full border-collapse text-sm">
-            <thead className="bg-white text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="bg-white text-xs font-semibold uppercase tracking-wide text-[#55565c]">
               <tr>
-                <th className="border-b border-slate-200 px-3 py-2 text-left whitespace-nowrap">Šifra</th>
-                <th className="border-b border-slate-200 px-3 py-2 text-left whitespace-nowrap">Šifra proizvođača</th>
-                <th className="border-b border-slate-200 px-3 py-2 text-left">Naziv</th>
-                <th className="border-b border-slate-200 px-3 py-2 text-left whitespace-nowrap">Količina</th>
-                <th className="border-b border-slate-200 px-3 py-2 text-right">Akcije</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Šifra</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Šifra proizvođača</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left">Naziv</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Količina</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-right">Akcije</th>
               </tr>
             </thead>
             <tbody>
               {selectedRows.map(({ id, qty, part }) => (
-                <tr key={id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
-                  <td className="px-3 py-2 font-mono text-xs font-semibold whitespace-nowrap text-slate-900">
+                <tr key={id} className="border-b border-[#dadadd] last:border-0 hover:bg-[#f6f6f5]">
+                  <td className="px-3 py-2 font-mono text-xs font-semibold whitespace-nowrap text-[#1d1d1f]">
                     {part.code}
                   </td>
-                  <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-slate-600">
+                  <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-[#55565c]">
                     {part.manufacturerCode ?? "—"}
                   </td>
-                  <td className="px-3 py-2 text-slate-900">
+                  <td className="px-3 py-2 text-[#1d1d1f]">
                     <div className="clamp-2 max-w-[520px]" title={part.name}>
                       {part.name}
                     </div>
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-slate-700">
-                    <span className="font-medium text-slate-900">{qty}</span>{" "}
-                    <span className="text-xs text-slate-500">{formatPartUnit(part.unit)}</span>
+                  <td className="px-3 py-2 whitespace-nowrap text-[#1d1d1f]">
+                    <span className="font-medium text-[#1d1d1f]">{qty}</span>{" "}
+                    <span className="text-xs text-[#55565c]">{formatPartUnit(part.unit)}</span>
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
                       type="button"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#55565c] hover:bg-[#f6f6f5] hover:text-[#1d1d1f]"
                       onClick={() => setEditingQty({ id, qty })}
                       aria-label={`Uredi količinu za ${part.name}`}
                       title="Uredi količinu"
@@ -238,7 +238,7 @@ export default function WorkOrderPartsPicker(props: {
                     </button>
                     <button
                       type="button"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#55565c] hover:bg-red-50 hover:text-red-700"
                       onClick={() => remove(id)}
                       aria-label={`Ukloni ${part.name}`}
                       title="Ukloni"
@@ -354,7 +354,7 @@ function PartsSelectionModal(props: {
     if (rows.length === 0) {
       return (
         <tr>
-          <td className="p-4 text-slate-500" colSpan={6}>
+          <td className="p-4 text-[#55565c]" colSpan={6}>
             {emptyText}
           </td>
         </tr>
@@ -364,11 +364,11 @@ function PartsSelectionModal(props: {
     return rows.map((p) => {
       const already = draft.has(p.id);
       return (
-        <tr key={p.id} className="hover:bg-slate-50">
-          <td className="table-cell font-mono text-xs whitespace-nowrap font-semibold text-slate-900">
+        <tr key={p.id} className="hover:bg-[#f6f6f5]">
+          <td className="table-cell font-mono text-xs whitespace-nowrap font-semibold text-[#1d1d1f]">
             {p.code}
           </td>
-          <td className="table-cell font-mono text-xs whitespace-nowrap text-slate-600">
+          <td className="table-cell font-mono text-xs whitespace-nowrap text-[#55565c]">
             {p.manufacturerCode ?? "—"}
           </td>
           <td className="table-cell">
@@ -380,7 +380,7 @@ function PartsSelectionModal(props: {
             <span
               className={
                 "inline-flex items-center rounded-full px-2 py-0.5 font-medium " +
-                (p.isCustom ? "bg-indigo-100 text-indigo-800" : "bg-slate-100 text-slate-700")
+                (p.isCustom ? "bg-[#fff2f4] text-[#b41238]" : "bg-[#f6f6f5] text-[#1d1d1f]")
               }
             >
               {p.isCustom ? "Vlastiti" : "Proizvođački"}
@@ -397,7 +397,7 @@ function PartsSelectionModal(props: {
                 className="input h-8 w-16 px-2 text-right text-sm"
                 aria-label={`Količina za ${p.name}`}
               />
-              <span className="text-xs text-slate-500">{formatPartUnit(p.unit)}</span>
+              <span className="text-xs text-[#55565c]">{formatPartUnit(p.unit)}</span>
             </div>
           </td>
           <td className="table-cell text-right whitespace-nowrap">
@@ -437,14 +437,14 @@ function PartsSelectionModal(props: {
         <>
           <button
             type="button"
-            className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
             onClick={onClose}
           >
             Odustani
           </button>
           <button
             type="button"
-            className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="rounded-md bg-[#b41238] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#c21b43]"
             onClick={() => onSave(new Map(draft))}
           >
             Spremi odabir ({draft.size})
@@ -472,10 +472,10 @@ function PartsSelectionModal(props: {
         ) : null}
 
         <div>
-          <div className="mb-2 text-sm font-semibold text-slate-900">
+          <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">
             Uobičajeni dijelovi
           </div>
-          <div className="max-h-[28vh] overflow-auto rounded-xl bg-white shadow-sm ring-1 ring-black/5">
+          <div className="max-h-[28vh] overflow-auto rounded-md bg-white border border-[#dadadd]">
             <table className="table">
               <thead className="table-head sticky top-0 bg-white">
                 <tr>
@@ -500,8 +500,8 @@ function PartsSelectionModal(props: {
         </div>
 
         <div>
-          <div className="mb-2 text-sm font-semibold text-slate-900">Ostali dijelovi</div>
-          <div className="max-h-[34vh] overflow-auto rounded-xl bg-white shadow-sm ring-1 ring-black/5">
+          <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">Ostali dijelovi</div>
+          <div className="max-h-[34vh] overflow-auto rounded-md bg-white border border-[#dadadd]">
           <table className="table">
             <thead className="table-head sticky top-0 bg-white">
               <tr>
@@ -544,14 +544,14 @@ function EditQuantityModal(props: {
         <>
           <button
             type="button"
-            className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
             onClick={onClose}
           >
             Odustani
           </button>
           <button
             type="button"
-            className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="rounded-md bg-[#b41238] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#c21b43]"
             onClick={() => row && onSave(row.id, qty)}
             disabled={!row}
           >
@@ -562,9 +562,9 @@ function EditQuantityModal(props: {
     >
       <div className="space-y-3">
         {part && (
-          <div className="text-sm text-slate-700">
-            <div className="font-medium text-slate-900">{part.name}</div>
-            <div className="mt-1 font-mono text-xs text-slate-500">{part.code}</div>
+          <div className="text-sm text-[#1d1d1f]">
+            <div className="font-medium text-[#1d1d1f]">{part.name}</div>
+            <div className="mt-1 font-mono text-xs text-[#55565c]">{part.code}</div>
           </div>
         )}
         <label className="block">
@@ -579,7 +579,7 @@ function EditQuantityModal(props: {
               className="input w-24 text-right"
               autoFocus
             />
-            {part && <span className="text-sm text-slate-500">{formatPartUnit(part.unit)}</span>}
+            {part && <span className="text-sm text-[#55565c]">{formatPartUnit(part.unit)}</span>}
           </div>
         </label>
       </div>

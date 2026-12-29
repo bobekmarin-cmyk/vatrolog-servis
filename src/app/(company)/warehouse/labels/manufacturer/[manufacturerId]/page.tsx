@@ -62,17 +62,17 @@ export default async function LabelsManufacturerPage({
       <div>
         <Link
           href="/warehouse/labels"
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-900 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-[#1d1d1f] hover:text-[#1d1d1f] hover:underline"
         >
           ← Natrag na servisne naljepnice
         </Link>
       </div>
 
       <div>
-        <div className="text-xs uppercase tracking-wide text-slate-500">
+        <div className="text-xs uppercase tracking-wide text-[#55565c]">
           Servisne naljepnice / Proizvođač
         </div>
-        <h1 className="text-3xl font-bold">{displayManufacturer(manufacturer)}</h1>
+        <h1 className="text-2xl font-semibold">{displayManufacturer(manufacturer)}</h1>
         {!auth?.active && (
           <div className="mt-2 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
             Ovlaštenje nije aktivno — aktivirajte ga u{" "}
@@ -83,9 +83,9 @@ export default async function LabelsManufacturerPage({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left">
+          <thead className="bg-[#f6f6f5] text-left">
             <tr>
               <th className="px-3 py-2">Naljepnica</th>
               <th className="px-3 py-2">Šifra</th>
@@ -109,18 +109,18 @@ export default async function LabelsManufacturerPage({
                   ? "text-amber-800 font-semibold"
                   : "text-emerald-800 font-semibold";
               return (
-                <tr key={kind} className="hover:bg-slate-50">
-                  <td className="px-3 py-2 font-medium text-slate-900">
+                <tr key={kind} className="hover:bg-[#f6f6f5]">
+                  <td className="px-3 py-2 font-medium text-[#1d1d1f]">
                     {serviceLabelKindLabel(kind as ServiceLabelKind)}
                   </td>
-                  <td className="px-3 py-2 font-mono text-xs text-slate-700">{code ?? "—"}</td>
+                  <td className="px-3 py-2 font-mono text-xs text-[#1d1d1f]">{code ?? "—"}</td>
                   <td className={"px-3 py-2 text-right tabular-nums " + cellCls}>{qty}</td>
-                  <td className="px-3 py-2 text-right text-slate-600 tabular-nums">{min}</td>
+                  <td className="px-3 py-2 text-right text-[#55565c] tabular-nums">{min}</td>
                   <td className="px-3 py-2 text-right">
                     <div className="flex justify-end gap-2">
                       <Link
                         href={`/warehouse/labels/parts/${label.id}`}
-                        className="text-xs font-medium text-slate-700 hover:text-slate-900 hover:underline"
+                        className="text-xs font-medium text-[#1d1d1f] hover:text-[#1d1d1f] hover:underline"
                       >
                         Kartica stanja
                       </Link>

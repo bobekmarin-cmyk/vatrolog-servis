@@ -36,7 +36,7 @@ export default function RequestAccessButton({ customerId }: { customerId: string
         type="button"
         onClick={submit}
         disabled={loading}
-        className="inline-flex h-9 items-center rounded-lg bg-red-700 px-3 text-sm font-semibold text-white transition hover:bg-red-800 disabled:opacity-60"
+        className="inline-flex h-9 items-center rounded-md bg-red-700 px-3 text-sm font-semibold text-white transition hover:bg-red-800 disabled:opacity-60"
       >
         {loading ? "Šaljem…" : "Zatraži pristup"}
       </button>

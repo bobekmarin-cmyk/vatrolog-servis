@@ -96,12 +96,12 @@ export default function ReceiptCustomerDepartmentPicker({
           {loading ? (
             <div className="help">Učitavam odjeljenja…</div>
           ) : departmentId && !showDeptSelect ? (
-            <div className="rounded-2xl bg-white shadow-sm p-3 text-sm">
+            <div className="rounded-md bg-white p-3 text-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="font-medium">
                   {departments.find((d) => d.id === departmentId)?.name ?? "Odjeljenje"}
                 </div>
-                <span className="badge badge-tight badge-success whitespace-nowrap">✓ Odabrano</span>
+                <span className="badge badge-tight badge-success whitespace-nowrap">Odabrano</span>
               </div>
               <button
                 type="button"

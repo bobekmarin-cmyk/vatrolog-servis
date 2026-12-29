@@ -98,7 +98,7 @@ export default async function ManufacturerWarehousePage({
       <div>
         <Link
           href="/warehouse/parts"
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-900 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-[#1d1d1f] hover:text-[#1d1d1f] hover:underline"
         >
           ← Natrag na skladište dijelova
         </Link>
@@ -106,19 +106,19 @@ export default async function ManufacturerWarehousePage({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-xs uppercase tracking-wide text-slate-500">
+          <div className="text-xs uppercase tracking-wide text-[#55565c]">
             <Link href="/warehouse/parts" className="hover:underline">
               Skladište dijelova
             </Link>{" "}
             / Proizvođač
           </div>
-          <h1 className="text-3xl font-bold">{displayManufacturer(manufacturer)}</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">{displayManufacturer(manufacturer)}</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Popis dostupnih dijelova ovog proizvođača i njihovo trenutno stanje u vašem skladištu.
             Uređivanje šifri, naziva i statusa dijelova radi se u{" "}
             <Link
               href={`/admin/settings/parts?manufacturerId=${manufacturerId}`}
-              className="font-medium text-slate-900 underline"
+              className="font-medium text-[#1d1d1f] underline"
             >
               Postavke → Rezervni dijelovi
             </Link>

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 type PageProps = { searchParams: Promise<{ serviser?: string; odjel?: string }> };
 
 function statusLabel(s: string): { label: string; cls: string } {
-  if (s === "SCRAPPED") return { label: "Otpisan", cls: "bg-slate-200 text-slate-700" };
+  if (s === "SCRAPPED") return { label: "Otpisan", cls: "bg-[#dadadd] text-[#1d1d1f]" };
   if (s === "LOST") return { label: "Izgubljen", cls: "bg-amber-100 text-amber-800" };
   return { label: "Aktivan", cls: "bg-emerald-100 text-emerald-800" };
 }
@@ -46,8 +46,8 @@ export default async function OwnerAparatiPage({ searchParams }: PageProps) {
     <>
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Aparati</h1>
-          <p className="mt-1 text-sm text-slate-600">{filtered.length} od {all.length} aparata</p>
+          <h1 className="text-2xl font-semibold text-[#1d1d1f]">Aparati</h1>
+          <p className="mt-1 text-sm text-[#55565c]">{filtered.length} od {all.length} aparata</p>
         </div>
 
         <form method="get" className="flex flex-wrap items-end gap-2">
@@ -69,7 +69,7 @@ export default async function OwnerAparatiPage({ searchParams }: PageProps) {
         </form>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-md border border-[#dadadd] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-red-50/60 text-left">
@@ -102,7 +102,7 @@ export default async function OwnerAparatiPage({ searchParams }: PageProps) {
                     <td className="px-3 py-2">{e.typeCode ?? "—"}</td>
                     <td className="px-3 py-2">
                       <span className="font-mono text-xs">{e.serialNumber}</span>
-                      <span className="text-slate-500"> · {e.productionYear}</span>
+                      <span className="text-[#55565c]"> · {e.productionYear}</span>
                     </td>
                     <td className="px-3 py-2">{e.servicerName}</td>
                     <td className="px-3 py-2">{e.currentLabel ?? "—"}</td>
@@ -118,9 +118,9 @@ export default async function OwnerAparatiPage({ searchParams }: PageProps) {
                         title="Unesi redovni pregled"
                       >
                         {insp?.noSchedule ? (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-[#55565c]">—</span>
                         ) : insp?.overdue ? (
-                          <span className="text-red-700">
+                          <span className="text-[#b41238]">
                             dospjelo{insp.nextDue ? ` (${insp.nextDue.toLocaleDateString("hr-HR")})` : ""}
                           </span>
                         ) : insp?.dueSoon ? (
@@ -128,9 +128,9 @@ export default async function OwnerAparatiPage({ searchParams }: PageProps) {
                             uskoro{insp.nextDue ? ` (${insp.nextDue.toLocaleDateString("hr-HR")})` : ""}
                           </span>
                         ) : insp?.nextDue ? (
-                          <span className="text-slate-600">{insp.nextDue.toLocaleDateString("hr-HR")}</span>
+                          <span className="text-[#55565c]">{insp.nextDue.toLocaleDateString("hr-HR")}</span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-[#55565c]">—</span>
                         )}
                       </Link>
                     </td>
@@ -139,7 +139,7 @@ export default async function OwnerAparatiPage({ searchParams }: PageProps) {
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-3 py-10 text-center text-slate-500">Nema aparata za odabrani filter.</td>
+                  <td colSpan={9} className="px-3 py-10 text-center text-[#55565c]">Nema aparata za odabrani filter.</td>
                 </tr>
               )}
             </tbody>

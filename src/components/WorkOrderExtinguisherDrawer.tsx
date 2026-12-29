@@ -177,7 +177,7 @@ export function WorkOrderExtinguisherDrawerProvider({
               form={FORM_ID}
               className={[
                 "btn px-5",
-                canSubmit ? "btn-primary" : "cursor-not-allowed bg-slate-200 text-slate-500",
+                canSubmit ? "btn-primary" : "cursor-not-allowed bg-[#dadadd] text-[#55565c]",
               ].join(" ")}
               disabled={!canSubmit || submitting || !ready}
             >
@@ -187,11 +187,11 @@ export function WorkOrderExtinguisherDrawerProvider({
         }
       >
         {!catalog ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             Katalog tipova još nije učitan. Osvježi stranicu.
           </div>
         ) : formError || (mode === "edit" && !editInitial) ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
+          <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
             {formError ?? "Podaci aparata nisu dostupni za uređivanje."}
           </div>
         ) : mode === "edit" && editInitial && itemId ? (
@@ -245,7 +245,7 @@ export function WorkOrderExtinguisherDrawerButton({
   return (
     <button
       type="button"
-      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-blue-600 hover:bg-blue-50"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#dadadd] text-[#b41238] hover:bg-[#fff2f4]"
       onClick={() => openDrawer(itemId, mode)}
       onMouseEnter={mode === "edit" ? () => prefetchServiceForm(itemId) : undefined}
       onFocus={mode === "edit" ? () => prefetchServiceForm(itemId) : undefined}

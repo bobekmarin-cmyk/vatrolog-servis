@@ -287,7 +287,7 @@ export default function ManufacturerTypesTab(props: {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 className="text-base font-semibold">Tipovi aparata</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#55565c]">
               Ukupno {totalCount} {totalCount === 1 ? "tip" : "tipova"} · grupirano po izvedbi.
               Pravilo unutarnjeg pregleda (UP) je obavezno za svaki tip.
             </p>
@@ -307,7 +307,7 @@ export default function ManufacturerTypesTab(props: {
 
         {addingNew && (
           <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
-            <h4 className="text-sm font-semibold text-slate-800 mb-2">Novi tip aparata</h4>
+            <h4 className="text-sm font-semibold text-[#1d1d1f] mb-2">Novi tip aparata</h4>
             <DraftForm
               draft={newDraft}
               setDraft={setNewDraft}
@@ -325,7 +325,7 @@ export default function ManufacturerTypesTab(props: {
 
       <section className="space-y-4">
         {grouped.length === 0 && (
-          <div className="surface p-6 text-center text-sm text-slate-500">
+          <div className="surface p-6 text-center text-sm text-[#55565c]">
             Nema tipova. Klikni „+ Dodaj novi tip“ gore.
           </div>
         )}
@@ -334,21 +334,21 @@ export default function ManufacturerTypesTab(props: {
           const groupLabel = group.construction?.label ?? "Bez izvedbe";
           return (
             <div key={groupKey} className="surface">
-              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
-                <h4 className="text-sm font-semibold text-slate-800">
+              <div className="flex items-center justify-between border-b border-[#dadadd] bg-[#f6f6f5] px-4 py-2">
+                <h4 className="text-sm font-semibold text-[#1d1d1f]">
                   {groupLabel}{" "}
-                  <span className="font-normal text-slate-500">({group.rows.length})</span>
+                  <span className="font-normal text-[#55565c]">({group.rows.length})</span>
                 </h4>
                 {group.construction
                   && (!group.construction.prefix
                     || group.construction.prefix.trim().length === 0) && (
-                    <span className="text-xs text-amber-700">⚠ izvedba bez prefiksa</span>
+                    <span className="text-xs text-amber-700">Izvedba bez prefiksa</span>
                   )}
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-white text-left">
-                    <tr className="border-b border-slate-200">
+                    <tr className="border-b border-[#dadadd]">
                       <th className="p-3">Code</th>
                       <th className="p-3">Sredstvo</th>
                       <th className="p-3">Količina</th>
@@ -356,7 +356,7 @@ export default function ManufacturerTypesTab(props: {
                       <th className="p-3 text-right">Akcije</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#dadadd]">
                     {group.rows.map((t) => {
                       const isEditing = editingTypeId === t.id;
                       const editDisabled = !isEditing && (busy || editingTypeId !== null || addingNew);
@@ -385,7 +385,7 @@ export default function ManufacturerTypesTab(props: {
                         );
                       }
                       return (
-                        <tr key={t.id} className="hover:bg-slate-50">
+                        <tr key={t.id} className="hover:bg-[#f6f6f5]">
                           <td className="p-3 font-mono text-xs">{t.code}</td>
                           <td className="p-3">{t.agent?.label ?? "—"}</td>
                           <td className="p-3">
@@ -393,7 +393,7 @@ export default function ManufacturerTypesTab(props: {
                               ? `${t.capacity} ${t.capacityUnit === "L" ? "L" : "kg"}`
                               : "—"}
                           </td>
-                          <td className="p-3 text-xs text-slate-600">{ruleSummary(t)}</td>
+                          <td className="p-3 text-xs text-[#55565c]">{ruleSummary(t)}</td>
                           <td className="p-3 text-right">
                             <div className="flex gap-2 justify-end">
                               <button
@@ -490,7 +490,7 @@ function DraftForm(props: {
             return (
               <option key={c.id} value={c.id}>
                 {c.label}
-                {noPrefix ? "  ⚠ bez prefiksa" : ""}
+                {noPrefix ? "  bez prefiksa" : ""}
               </option>
             );
           })}
@@ -531,12 +531,12 @@ function DraftForm(props: {
         </select>
       </div>
 
-      <div className="sm:col-span-12 mt-1 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="sm:col-span-12 mt-1 rounded-lg border border-[#dadadd] bg-white p-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-slate-800">
+          <h4 className="text-sm font-semibold text-[#1d1d1f]">
             Pravila unutarnjeg pregleda (UP)
           </h4>
-          <span className="text-xs text-slate-500">UP je obavezan za svaki tip aparata.</span>
+          <span className="text-xs text-[#55565c]">UP je obavezan za svaki tip aparata.</span>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
           <div className="sm:col-span-4">

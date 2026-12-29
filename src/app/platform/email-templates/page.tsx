@@ -20,8 +20,8 @@ export default async function PlatformEmailTemplatesPage() {
   return (
     <main className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Email predlošci</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Email predlošci</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Sadržaj transakcijskih mailova koji odlaze korisnicima platforme (vendor → tenant).
           Defaultni tekstovi žive u kodu; ovdje pišeš override koji ima prednost. Svaki predložak
           podržava live preview i slanje testnog maila.
@@ -39,8 +39,8 @@ export default async function PlatformEmailTemplatesPage() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Predložak</th>
                 <th className="p-3">Subject</th>
                 <th className="p-3">Status</th>
@@ -48,26 +48,26 @@ export default async function PlatformEmailTemplatesPage() {
                 <th className="p-3 text-right">Akcija</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {templates.map((t) => (
-                <tr key={t.def.type} className="hover:bg-gray-50">
+                <tr key={t.def.type} className="hover:bg-[#f6f6f5]">
                   <td className="p-3">
-                    <div className="font-medium text-slate-900">{t.def.label}</div>
-                    <div className="mt-0.5 text-xs text-slate-500">{t.def.description}</div>
+                    <div className="font-medium text-[#1d1d1f]">{t.def.label}</div>
+                    <div className="mt-0.5 text-xs text-[#55565c]">{t.def.description}</div>
                   </td>
-                  <td className="p-3 text-slate-700">{t.fields.subject}</td>
+                  <td className="p-3 text-[#1d1d1f]">{t.fields.subject}</td>
                   <td className="p-3">
                     {t.override ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
                         Override aktivan
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#f6f6f5] px-2 py-0.5 text-xs font-medium text-[#55565c] ring-1 ring-[#dadadd]">
                         Default
                       </span>
                     )}
                   </td>
-                  <td className="p-3 text-xs text-slate-600">
+                  <td className="p-3 text-xs text-[#55565c]">
                     {t.override?.updatedAt ? dateFmt.format(t.override.updatedAt) : "—"}
                   </td>
                   <td className="p-3 text-right">

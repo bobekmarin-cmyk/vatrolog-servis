@@ -42,8 +42,8 @@ export default async function DeliveryNotesRegistryPage() {
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Evidencija otpremnica</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold text-[#1d1d1f]">Evidencija otpremnica</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Tvrtka: {company.name} · prefiks broja:{" "}
             <span className="font-mono">
               {(company.deliveryNoteNumberPrefix?.trim() || "auto iz šifre servisa").toString()}
@@ -58,7 +58,7 @@ export default async function DeliveryNotesRegistryPage() {
 
       <section className="surface overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <thead className="border-b border-[#dadadd] bg-[#f6f6f5] text-left text-xs font-semibold uppercase tracking-wide text-[#55565c]">
             <tr>
               <th className="px-3 py-2">Broj otpremnice</th>
               <th className="px-3 py-2">Datum izdavanja</th>
@@ -68,10 +68,10 @@ export default async function DeliveryNotesRegistryPage() {
               <th className="px-3 py-2">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#dadadd]">
             {notes.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-slate-500">
+                <td colSpan={6} className="px-3 py-8 text-center text-[#55565c]">
                   Još nema izdanih otpremnica.
                 </td>
               </tr>
@@ -85,9 +85,9 @@ export default async function DeliveryNotesRegistryPage() {
                       ? "Zamijenjena"
                       : "Aktivna";
                 return (
-                  <tr key={n.id} className="hover:bg-slate-50/80">
-                    <td className="px-3 py-2 font-mono font-medium text-slate-900">{n.number}</td>
-                    <td className="px-3 py-2 whitespace-nowrap text-slate-700">
+                  <tr key={n.id} className="hover:bg-[#f6f6f5]/80">
+                    <td className="px-3 py-2 font-mono font-medium text-[#1d1d1f]">{n.number}</td>
+                    <td className="px-3 py-2 whitespace-nowrap text-[#1d1d1f]">
                       {formatDateDdMmYyyy(n.issuedAt)}
                     </td>
                     <td className="px-3 py-2">
@@ -101,7 +101,7 @@ export default async function DeliveryNotesRegistryPage() {
                     <td className="px-3 py-2 max-w-[220px] truncate" title={customerDisplayName(cust)}>
                       {customerDisplayName(cust)}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs text-slate-600">
+                    <td className="px-3 py-2 font-mono text-xs text-[#55565c]">
                       {n.issuedByAccountUser?.username ?? "—"}
                     </td>
                     <td className="px-3 py-2">

@@ -21,6 +21,7 @@ import {
   WorkOrderItemRow,
   WorkOrderRowHighlightProvider,
 } from "@/components/WorkOrderRowHighlight";
+import { Lock } from "lucide-react";
 import {
   WorkOrderServiceDrawerButton,
   WorkOrderServiceDrawerProvider,
@@ -104,7 +105,7 @@ function ValidUntilBadge({
   titleOk: string;
   titleBad: string;
 }) {
-  if (!date) return <span className="text-gray-400">-</span>;
+  if (!date) return <span className="text-[#55565c]">-</span>;
 
   const ok = isStillValid(date);
   return (
@@ -317,9 +318,9 @@ export default async function ServiceViewPage({
       {/* NASLOV + SVI GUMBI U JEDNOM REDU */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold leading-none">Servisni nalog</h1>
-          <span className="text-lg leading-none text-slate-600 font-medium">{order.orderNumber}</span>
-          <span className="text-sm leading-none text-slate-600">{fmtDotDate(order.receivedAt)}</span>
+          <h1 className="text-2xl font-semibold leading-none">Servisni nalog</h1>
+          <span className="text-lg leading-none text-[#55565c] font-medium">{order.orderNumber}</span>
+          <span className="text-sm leading-none text-[#55565c]">{fmtDotDate(order.receivedAt)}</span>
           <WorkOrderStatusBadge status={order.status} hasShippedDeliveryNote={hasShippedDeliveryNote} />
         </div>
 
@@ -402,10 +403,11 @@ export default async function ServiceViewPage({
             </PendingSubmitForm>
           ) : unlockBlocked ? (
             <span
-              className="btn btn-outline cursor-not-allowed px-4 text-slate-400"
+              className="btn btn-outline inline-flex cursor-not-allowed items-center gap-1.5 px-4 text-[#55565c]"
               title="Za nalog postoji račun u e-računima pa se više ne može otključati. U iznimnim slučajevima otključavanje može napraviti VatroLog podrška."
             >
-              🔒 Zaključano (račun)
+              <Lock size={14} strokeWidth={1.75} aria-hidden />
+              Zaključano (račun)
             </span>
           ) : (
             <PendingSubmitForm
@@ -423,9 +425,9 @@ export default async function ServiceViewPage({
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs text-slate-700 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-xs text-[#1d1d1f] flex flex-wrap items-center gap-x-4 gap-y-1">
         <span>
-          <span className="font-medium text-slate-500">Lokacija:</span>{" "}
+          <span className="font-medium text-[#55565c]">Lokacija:</span>{" "}
           {order.serviceLocation ? (
             <span className="inline-flex items-center gap-1">
               <span
@@ -436,31 +438,31 @@ export default async function ServiceViewPage({
               {order.serviceLocation.label}
             </span>
           ) : (
-            <span className="text-slate-400">—</span>
+            <span className="text-[#55565c]">—</span>
           )}
         </span>
         <span>
-          <span className="font-medium text-slate-500">Način servisa:</span>{" "}
+          <span className="font-medium text-[#55565c]">Način servisa:</span>{" "}
           {describeWorkOrderServiceContext({
             deliveryMode: order.deliveryMode,
             serviceLocationKind: order.serviceLocation?.kind,
           })}
         </span>
         <span>
-          <span className="font-medium text-slate-500">Kreirao:</span>{" "}
+          <span className="font-medium text-[#55565c]">Kreirao:</span>{" "}
           {order.createdByAccountUser?.username ? (
             <span className="font-mono">{order.createdByAccountUser.username}</span>
           ) : (
-            <span className="text-slate-400">—</span>
+            <span className="text-[#55565c]">—</span>
           )}
         </span>
       </div>
 
       {/* INFO BLOKOVI */}
       <div className="grid gap-3 xl:grid-cols-4">
-        <div className="rounded-xl border border-black/10 bg-slate-50 p-3 text-sm">
+        <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
           <div className="flex items-start justify-between gap-2">
-            <div className="text-base font-bold text-slate-900 clamp-2">
+            <div className="text-base font-bold text-[#1d1d1f] clamp-2">
               {customerDisplayName(order.customer)}
             </div>
             {!isLocked ? (
@@ -480,20 +482,20 @@ export default async function ServiceViewPage({
               />
             ) : null}
           </div>
-          <div className="mt-1 space-y-0.5 text-xs text-slate-600">
+          <div className="mt-1 space-y-0.5 text-xs text-[#55565c]">
             {order.customer.address ? <div>{order.customer.address}</div> : null}
             {order.customer.email ? <div>{order.customer.email}</div> : null}
             {order.customer.phone ? <div>{order.customer.phone}</div> : null}
-            {order.department?.name ? <div className="text-slate-500">{order.department.name}</div> : null}
+            {order.department?.name ? <div className="text-[#55565c]">{order.department.name}</div> : null}
             {order.note ? (
-              <div className="mt-1 border-t border-black/5 pt-1 text-slate-500">
-                <span className="font-medium text-slate-600">Napomena:</span> {order.note}
+              <div className="mt-1 border-t border-[#dadadd] pt-1 text-[#55565c]">
+                <span className="font-medium text-[#55565c]">Napomena:</span> {order.note}
               </div>
             ) : null}
           </div>
         </div>
 
-        <div className="rounded-xl border border-black/10 bg-slate-50 p-3 text-sm">
+        <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
           <WorkOrderDateForm
             orderId={order.id}
             defaultValue={fmtDotDate(order.receivedAt)}
@@ -508,15 +510,15 @@ export default async function ServiceViewPage({
           />
         </div>
 
-        <div className="rounded-xl border border-black/10 bg-slate-50 p-3 text-sm">
+        <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
           <div className="flex items-center gap-3">
-            <span className={`text-2xl font-bold tabular-nums ${allDone ? "text-emerald-600" : "text-indigo-700"}`}>
+            <span className={`text-2xl font-bold tabular-nums ${allDone ? "text-emerald-600" : "text-[#b41238]"}`}>
               {servicedCount}/{total}
             </span>
             <div className="flex-1">
-              <div className="h-3 w-full rounded-full bg-slate-200">
+              <div className="h-3 w-full rounded-full bg-[#dadadd]">
                 <div
-                  className={`h-3 rounded-full transition-all ${allDone ? "bg-emerald-500" : "bg-indigo-500"}`}
+                  className={`h-3 rounded-full transition-all ${allDone ? "bg-emerald-500" : "bg-[#b41238]"}`}
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -524,8 +526,8 @@ export default async function ServiceViewPage({
           </div>
           <div className="mt-2 grid grid-cols-3 gap-1 text-center">
             <div className="rounded-lg bg-white px-2 py-1">
-              <div className="text-[10px] text-slate-500 uppercase tracking-wide">Ukupno</div>
-              <div className="text-lg font-bold tabular-nums text-slate-800">{total}</div>
+              <div className="text-[10px] text-[#55565c] uppercase tracking-wide">Ukupno</div>
+              <div className="text-lg font-bold tabular-nums text-[#1d1d1f]">{total}</div>
             </div>
             <div className="rounded-lg bg-white px-2 py-1">
               <div className="text-[10px] text-emerald-700 uppercase tracking-wide">Servisirano</div>
@@ -533,14 +535,14 @@ export default async function ServiceViewPage({
             </div>
             <div className="rounded-lg bg-white px-2 py-1">
               <div className="text-[10px] text-amber-700 uppercase tracking-wide">Preostalo</div>
-              <div className={`text-lg font-bold tabular-nums ${remaining > 0 ? "text-amber-700" : "text-slate-400"}`}>{remaining}</div>
+              <div className={`text-lg font-bold tabular-nums ${remaining > 0 ? "text-amber-700" : "text-[#55565c]"}`}>{remaining}</div>
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-black/10 bg-slate-50 px-3 py-2 text-sm">
+        <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-sm">
           {isLocked ? (
-            <div className="text-xs text-gray-500">Nalog je zaključan — nije moguće dodavati ili brisati stavke.</div>
+            <div className="text-xs text-[#55565c]">Nalog je zaključan — nije moguće dodavati ili brisati stavke.</div>
           ) : (
             <ApparatusQtyPanel orderId={order.id} initialTotalQty={order.receivedQty} />
           )}
@@ -570,8 +572,8 @@ export default async function ServiceViewPage({
         <section className="surface">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Rb</th>
                 <th className="p-3">Interni broj</th>
                 <th className="p-3">Status</th>
@@ -586,7 +588,7 @@ export default async function ServiceViewPage({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {order.items.map((item, idx) => {
                 const ex = item.extinguisher;
 
@@ -613,7 +615,7 @@ export default async function ServiceViewPage({
 
                 return (
                   <WorkOrderItemRow key={item.id} itemId={item.id}>
-                    <td className="p-3 text-gray-500">{idx + 1}</td>
+                    <td className="p-3 text-[#55565c]">{idx + 1}</td>
 
                     <td className="p-3 font-mono text-xs">{internalCode}</td>
 
@@ -625,20 +627,20 @@ export default async function ServiceViewPage({
                     <td className="p-3">
                       {typeParts ? (
                         <>
-                          <div className="font-medium text-slate-900">{typeParts.main}</div>
+                          <div className="font-medium text-[#1d1d1f]">{typeParts.main}</div>
                           {typeParts.meta ? (
-                            <div className="text-xs text-gray-500">{typeParts.meta}</div>
+                            <div className="text-xs text-[#55565c]">{typeParts.meta}</div>
                           ) : null}
                         </>
                       ) : (
                         <div>{typeFallback}</div>
                       )}
-                      {typeDescription ? <div className="text-xs text-gray-500">{typeDescription}</div> : null}
+                      {typeDescription ? <div className="text-xs text-[#55565c]">{typeDescription}</div> : null}
                     </td>
 
                     <td className="p-3">
                       <div className="font-mono text-xs">{serial}</div>
-                      <div className="text-xs text-gray-500">{year}</div>
+                      <div className="text-xs text-[#55565c]">{year}</div>
                     </td>
 
                     <td className="p-3 font-mono text-xs">{label}</td>
@@ -665,7 +667,7 @@ export default async function ServiceViewPage({
 
                     <td className="p-3">
                       {!canAct ? (
-                        <span className="text-gray-400">Zaključano</span>
+                        <span className="text-[#55565c]">Zaključano</span>
                       ) : (
                         <div className="flex items-center gap-2">
                           {item.isPlaceholder ? (
@@ -700,7 +702,7 @@ export default async function ServiceViewPage({
 
               {order.items.length === 0 && (
                 <tr>
-                  <td className="p-6 text-gray-500" colSpan={11}>
+                  <td className="p-6 text-[#55565c]" colSpan={11}>
                     Nema stavki u nalogu.
                   </td>
                 </tr>
@@ -713,7 +715,7 @@ export default async function ServiceViewPage({
       </WorkOrderServiceDrawerProvider>
       </WorkOrderRowHighlightProvider>
 
-      <p className="mt-4 text-xs text-gray-600">
+      <p className="mt-4 text-xs text-[#55565c]">
         Pravilo PP roka: datum radnog naloga 10.01.2026. → vrijedi do 01/2027 (kraj mjeseca + 1 godina).
       </p>
     </main>

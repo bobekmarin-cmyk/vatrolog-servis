@@ -71,7 +71,7 @@ export default function AuditClient({ companies }: { companies: Company[] }) {
       <section className="surface space-y-3 p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div>
-            <label className="text-xs uppercase text-slate-500">Tvrtka</label>
+            <label className="text-xs uppercase text-[#55565c]">Tvrtka</label>
             <select className="input mt-1 w-full" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
               <option value="">— Sve —</option>
               {companies.map((c) => (
@@ -82,15 +82,15 @@ export default function AuditClient({ companies }: { companies: Company[] }) {
             </select>
           </div>
           <div>
-            <label className="text-xs uppercase text-slate-500">Akcija (contains)</label>
+            <label className="text-xs uppercase text-[#55565c]">Akcija (contains)</label>
             <input className="input mt-1 w-full" value={action} onChange={(e) => setAction(e.target.value)} placeholder="npr. company.impersonate" />
           </div>
           <div>
-            <label htmlFor="audit-from" className="text-xs uppercase text-slate-500">Od</label>
+            <label htmlFor="audit-from" className="text-xs uppercase text-[#55565c]">Od</label>
             <input id="audit-from" type="date" className="input mt-1 w-full" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Datum od" />
           </div>
           <div>
-            <label htmlFor="audit-to" className="text-xs uppercase text-slate-500">Do</label>
+            <label htmlFor="audit-to" className="text-xs uppercase text-[#55565c]">Do</label>
             <input id="audit-to" type="date" className="input mt-1 w-full" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Datum do" />
           </div>
         </div>
@@ -120,15 +120,15 @@ export default function AuditClient({ companies }: { companies: Company[] }) {
           >
             Resetiraj
           </button>
-          <span className="ml-auto text-sm text-slate-500">{total} zapisa</span>
+          <span className="ml-auto text-sm text-[#55565c]">{total} zapisa</span>
         </div>
       </section>
 
-      {err && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
+      {err && <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#b41238]">{err}</div>}
 
       <section className="surface overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50">
+          <thead className="bg-[#f6f6f5]">
             <tr className="text-left">
               <th className="px-3 py-2">Datum</th>
               <th className="px-3 py-2">Tvrtka</th>
@@ -142,21 +142,21 @@ export default function AuditClient({ companies }: { companies: Company[] }) {
             {rows.map((r) => {
               const isImp = r.action.startsWith("company.impersonate");
               return (
-                <tr key={r.id} className="hover:bg-slate-50/60">
+                <tr key={r.id} className="hover:bg-[#f6f6f5]">
                   <td className="px-3 py-2 whitespace-nowrap text-xs">
                     {new Date(r.createdAt).toLocaleString("hr-HR")}
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-xs">
                     {r.company ? (
-                      <Link href={`/platform/companies/${r.company.id}`} className="text-blue-700 hover:underline">
+                      <Link href={`/platform/companies/${r.company.id}`} className="text-[#b41238] hover:underline">
                         {r.company.serviceCode} · {r.company.name}
                       </Link>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-[#55565c]">—</span>
                     )}
                   </td>
                   <td className="px-3 py-2 text-xs">
-                    {r.actor ? r.actor.username : <span className="text-slate-400">{r.actorType}</span>}
+                    {r.actor ? r.actor.username : <span className="text-[#55565c]">{r.actorType}</span>}
                   </td>
                   <td className="px-3 py-2 text-xs">
                     <span className="font-mono">{r.action}</span>
@@ -166,13 +166,13 @@ export default function AuditClient({ companies }: { companies: Company[] }) {
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-xs text-slate-600">
+                  <td className="px-3 py-2 text-xs text-[#55565c]">
                     {r.entity ? `${r.entity}${r.entityId ? ` · ${r.entityId.slice(0, 8)}…` : ""}` : "—"}
                   </td>
                   <td className="px-3 py-2 text-right">
                     <button
                       type="button"
-                      className="text-xs text-blue-700 hover:underline"
+                      className="text-xs text-[#b41238] hover:underline"
                       onClick={() => setOpenMeta(openMeta === r.id ? null : r.id)}
                     >
                       {openMeta === r.id ? "Sakrij" : "Detalji"}
@@ -183,7 +183,7 @@ export default function AuditClient({ companies }: { companies: Company[] }) {
             })}
             {rows.length === 0 && !loading && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={6} className="px-4 py-8 text-center text-[#55565c]">
                   Nema zapisa za odabrane filtere.
                 </td>
               </tr>
@@ -198,10 +198,10 @@ export default function AuditClient({ companies }: { companies: Company[] }) {
         return (
           <section className="surface space-y-2 p-4 text-xs">
             <div className="font-semibold">Meta · {r.action}</div>
-            <pre className="whitespace-pre-wrap break-all rounded-lg bg-slate-50 p-3 text-[11px] text-slate-700">
+            <pre className="whitespace-pre-wrap break-all rounded-md bg-[#f6f6f5] p-3 text-[11px] text-[#1d1d1f]">
               {JSON.stringify(r.meta, null, 2)}
             </pre>
-            {r.ip && <div className="text-slate-500">IP: {r.ip}</div>}
+            {r.ip && <div className="text-[#55565c]">IP: {r.ip}</div>}
           </section>
         );
       })()}
@@ -216,7 +216,7 @@ export default function AuditClient({ companies }: { companies: Company[] }) {
           >
             ← Prethodna
           </button>
-          <span className="text-sm text-slate-500">Stranica {page} od {totalPages}</span>
+          <span className="text-sm text-[#55565c]">Stranica {page} od {totalPages}</span>
           <button
             type="button"
             className="btn btn-outline px-3 py-1 text-xs"

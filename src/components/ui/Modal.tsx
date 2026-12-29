@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 
 export type ModalVariant = "info" | "error" | "warning" | "success" | "danger" | "neutral";
 
@@ -32,23 +33,24 @@ function headerClasses(variant: ModalVariant): string {
       return "bg-sky-600 text-white";
     case "neutral":
     default:
-      return "bg-slate-100 text-slate-900 border-b border-slate-200";
+      return "bg-[#f6f6f5] text-[#1d1d1f] border-b border-[#dadadd]";
   }
 }
 
-function defaultIcon(variant: ModalVariant): string {
+function DefaultIcon({ variant }: { variant: ModalVariant }) {
+  const props = { size: 16, strokeWidth: 1.75, "aria-hidden": true as const };
   switch (variant) {
     case "error":
     case "danger":
-      return "⚠";
+      return <CircleAlert {...props} />;
     case "warning":
-      return "⚠";
+      return <TriangleAlert {...props} />;
     case "success":
-      return "✓";
+      return <CircleCheck {...props} />;
     case "info":
-      return "ℹ";
+      return <Info {...props} />;
     default:
-      return "";
+      return null;
   }
 }
 
@@ -70,7 +72,6 @@ export default function Modal({
   open,
   title,
   variant = "neutral",
-  icon,
   onClose,
   closeOnBackdrop = true,
   closeOnEsc = true,
@@ -101,8 +102,6 @@ export default function Modal({
 
   if (!open || !mounted) return null;
 
-  const resolvedIcon = icon ?? defaultIcon(variant);
-
   const dialog = (
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
@@ -114,20 +113,20 @@ export default function Modal({
       }}
     >
       <div
-        className={`w-full ${sizeClasses(size)} rounded-xl bg-white shadow-2xl`}
+        className={`w-full ${sizeClasses(size)} rounded-md border border-[#dadadd] bg-white`}
         onClick={(e) => e.stopPropagation()}
       >
         {header ?? (title ? (
-          <div className={`flex items-center gap-2 rounded-t-xl px-5 py-3 text-base font-bold ${headerClasses(variant)}`}>
-            {resolvedIcon ? <span aria-hidden="true">{resolvedIcon}</span> : null}
+          <div className={`flex items-center gap-2 rounded-t-md px-5 py-3 text-base font-semibold ${headerClasses(variant)}`}>
+            <DefaultIcon variant={variant} />
             <span className="min-w-0 flex-1 truncate">{title}</span>
           </div>
         ) : null)}
 
-        <div className="space-y-3 px-5 py-4 text-sm text-slate-800">{children}</div>
+        <div className="space-y-3 px-5 py-4 text-sm text-[#1d1d1f]">{children}</div>
 
         {footer ? (
-          <div className="flex justify-end gap-2 rounded-b-xl border-t border-black/10 bg-slate-50 px-5 py-3">
+          <div className="flex justify-end gap-2 rounded-b-md border-t border-[#dadadd] bg-[#f6f6f5] px-5 py-3">
             {footer}
           </div>
         ) : null}

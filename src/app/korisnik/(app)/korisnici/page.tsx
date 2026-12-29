@@ -19,8 +19,8 @@ export default async function OwnerAccountsPage() {
   return (
     <>
       <section>
-        <h1 className="text-2xl font-bold text-slate-900">Korisnici</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold text-[#1d1d1f]">Korisnici</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Upravljajte korisničkim računima svoje tvrtke. Pozovite kolege, dodijelite im ulogu (administrator ili član) i
           po potrebi povucite pristup. Svi računi vide iste aparate, naloge i dokumente vaše tvrtke.
         </p>

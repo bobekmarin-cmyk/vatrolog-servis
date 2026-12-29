@@ -22,7 +22,7 @@ export default function BackButton({ fallbackHref }: { fallbackHref: string }) {
     return (
       <Link
         href={fallbackHref}
-        className="inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-900 hover:underline"
+        className="inline-flex items-center gap-1 text-sm font-medium text-[#1d1d1f] hover:text-[#1d1d1f] hover:underline"
       >
         ← Natrag
       </Link>
@@ -33,7 +33,7 @@ export default function BackButton({ fallbackHref }: { fallbackHref: string }) {
     <button
       type="button"
       onClick={() => router.back()}
-      className="inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-900 hover:underline"
+      className="inline-flex items-center gap-1 text-sm font-medium text-[#1d1d1f] hover:text-[#1d1d1f] hover:underline"
     >
       ← Natrag
     </button>

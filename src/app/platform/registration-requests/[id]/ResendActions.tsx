@@ -135,7 +135,7 @@ export default function ResendActions(props: Props) {
           </button>
         )}
         {!isPending && !isConverted && (
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-[#55565c]">
             Nema dostupnih akcija za trenutni status.
           </span>
         )}

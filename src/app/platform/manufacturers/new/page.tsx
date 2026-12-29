@@ -8,8 +8,8 @@ export default async function PlatformNewManufacturerPage() {
     <main className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 max-w-7xl">
       <aside className="lg:col-span-1 space-y-4 shrink-0">
         <div>
-          <h1 className="text-2xl font-bold">Novi proizvođač</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Novi proizvođač</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Unesi proizvođača. Tipove aparata dodaješ na stranici Aparati.
           </p>
         </div>

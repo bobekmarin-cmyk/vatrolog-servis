@@ -34,14 +34,14 @@ export default function SettingsClient(props: {
 
   return (
     <div className="space-y-6">
-      <nav className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200">
+      <nav className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dadadd]">
         <div className="flex flex-wrap gap-2">
           <TabBtn active={tab === "email"} onClick={() => setTab("email")} label="Email integracija" />
           <TabBtn active={tab === "branding"} onClick={() => setTab("branding")} label="Branding" />
         </div>
         <Link
           href="/platform/health"
-          className="-mb-px rounded-t-lg border-b-2 border-transparent px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-800"
+          className="-mb-px rounded-t-lg border-b-2 border-transparent px-3 py-2 text-sm font-medium text-[#55565c] hover:text-[#1d1d1f]"
         >
           Zdravlje sustava →
         </Link>
@@ -64,7 +64,7 @@ function TabBtn({ active, onClick, label }: { active: boolean; onClick: () => vo
         "-mb-px rounded-t-lg border-b-2 px-4 py-2 text-sm font-medium transition-colors",
         active
           ? "border-red-600 text-red-600"
-          : "border-transparent text-slate-500 hover:text-slate-800",
+          : "border-transparent text-[#55565c] hover:text-[#1d1d1f]",
       ].join(" ")}
     >
       {label}
@@ -127,7 +127,7 @@ function EmailTab({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Vendor Gmail</h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#55565c]">
             Vendor mail (npr. <code>info@vatrolog.com</code>) za sve sistemske mailove: reset lozinki, pozivnice,
             verifikacije, podsjetnici pretplate.
           </p>
@@ -137,13 +137,13 @@ function EmailTab({
             "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold",
             vendor.connected
               ? "bg-emerald-50 text-emerald-700"
-              : "bg-slate-100 text-slate-600",
+              : "bg-[#f6f6f5] text-[#55565c]",
           ].join(" ")}
         >
           <span
             className={[
               "h-2 w-2 rounded-full",
-              vendor.connected ? "bg-emerald-500" : "bg-slate-400",
+              vendor.connected ? "bg-emerald-500" : "bg-[#dadadd]",
             ].join(" ")}
           />
           {vendor.connected ? "Spojen" : "Nije spojen"}
@@ -151,41 +151,41 @@ function EmailTab({
       </div>
 
       {flash === "connected" && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
           Gmail uspješno spojen.
         </div>
       )}
       {flash === "disconnected" && (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+        <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-sm text-[#55565c]">
           Gmail odspojen.
         </div>
       )}
       {flash === "error" && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#b41238]">
           Greška: {reason ?? "nepoznato"}.
         </div>
       )}
 
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-xs uppercase text-slate-400">Email</dt>
-          <dd className="font-medium text-slate-800">{vendor.email ?? "—"}</dd>
+          <dt className="text-xs uppercase text-[#55565c]">Email</dt>
+          <dd className="font-medium text-[#1d1d1f]">{vendor.email ?? "—"}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase text-slate-400">Spojeno</dt>
-          <dd className="font-medium text-slate-800">
+          <dt className="text-xs uppercase text-[#55565c]">Spojeno</dt>
+          <dd className="font-medium text-[#1d1d1f]">
             {vendor.connectedAt ? new Date(vendor.connectedAt).toLocaleString("hr-HR") : "—"}
           </dd>
         </div>
         <div>
-          <dt className="text-xs uppercase text-slate-400">Token istječe</dt>
-          <dd className="font-medium text-slate-800">
+          <dt className="text-xs uppercase text-[#55565c]">Token istječe</dt>
+          <dd className="font-medium text-[#1d1d1f]">
             {vendor.expiresAt ? new Date(vendor.expiresAt).toLocaleString("hr-HR") : "—"}
           </dd>
         </div>
         <div>
-          <dt className="text-xs uppercase text-slate-400">Scope</dt>
-          <dd className="break-all text-xs text-slate-600">{vendor.scope ?? "—"}</dd>
+          <dt className="text-xs uppercase text-[#55565c]">Scope</dt>
+          <dd className="break-all text-xs text-[#55565c]">{vendor.scope ?? "—"}</dd>
         </div>
       </dl>
 
@@ -203,7 +203,7 @@ function EmailTab({
             </a>
             <button
               type="button"
-              className="btn btn-outline px-4 text-red-600 hover:bg-red-50"
+              className="btn btn-outline px-4 text-red-600 hover:bg-[#fff2f4]"
               onClick={disconnect}
               disabled={pending}
             >
@@ -214,12 +214,12 @@ function EmailTab({
       </div>
 
       {!vendor.connected && (
-        <p className="text-[11px] leading-relaxed text-slate-500">
+        <p className="text-[11px] leading-relaxed text-[#55565c]">
           Klikom na „Poveži Gmail” bit ćete preusmjereni na Googleov ekran za odobrenje pristupa.
           Povezivanjem prihvaćate{" "}
           <a
             href="/legal/privacy#google-api"
-            className="underline hover:text-slate-700"
+            className="underline hover:text-[#1d1d1f]"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -228,7 +228,7 @@ function EmailTab({
           i{" "}
           <a
             href="/legal/google-api"
-            className="underline hover:text-slate-700"
+            className="underline hover:text-[#1d1d1f]"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -238,12 +238,12 @@ function EmailTab({
         </p>
       )}
       {vendor.connected && (
-        <p className="text-[11px] leading-relaxed text-slate-500">
+        <p className="text-[11px] leading-relaxed text-[#55565c]">
           Odspajanjem brišemo OAuth tokene iz baze i opozivamo refresh token kod Googlea. Pristup
           možete dodatno opozvati i izravno na{" "}
           <a
             href="https://myaccount.google.com/permissions"
-            className="underline hover:text-slate-700"
+            className="underline hover:text-[#1d1d1f]"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -254,9 +254,9 @@ function EmailTab({
       )}
 
       {vendor.connected && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-4">
           <div className="text-sm font-semibold">Testni mail</div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#55565c]">
             Pošalji kratku testnu poruku da provjeriš da kanal radi (rate-limit 5/min).
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -286,8 +286,8 @@ function EmailTab({
 
 function VendorGmailDisclosure() {
   return (
-    <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
-      <p className="font-semibold text-slate-800">Što tražimo od Googlea:</p>
+    <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-xs leading-relaxed text-[#1d1d1f]">
+      <p className="font-semibold text-[#1d1d1f]">Što tražimo od Googlea:</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-4">
         <li>
           <code className="rounded bg-white px-1 text-[11px]">gmail.send</code> — slanje sistemskih
@@ -298,13 +298,13 @@ function VendorGmailDisclosure() {
           spojenog vendor računa u sučelju.
         </li>
       </ul>
-      <p className="mt-2 font-semibold text-slate-800">Ne radimo:</p>
+      <p className="mt-2 font-semibold text-[#1d1d1f]">Ne radimo:</p>
       <p>
         ne čitamo inbox, ne pohranjujemo tijela poruka, ne dijelimo Gmail podatke s trećim stranama,
         ne koristimo ih za oglašavanje ni za treniranje AI/ML modela. Korištenje je sukladno{" "}
         <a
           href="https://developers.google.com/terms/api-services-user-data-policy"
-          className="underline hover:text-slate-900"
+          className="underline hover:text-[#1d1d1f]"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -313,7 +313,7 @@ function VendorGmailDisclosure() {
         i Limited Use zahtjevima. Detalji:{" "}
         <a
           href="/legal/google-api"
-          className="underline hover:text-slate-900"
+          className="underline hover:text-[#1d1d1f]"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -364,7 +364,7 @@ function BrandingTab({ initial }: { initial: Branding }) {
     <section className="surface space-y-5 p-6">
       <div>
         <h2 className="text-lg font-semibold">Branding sistemskih mailova</h2>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-[#55565c]">
           Ako su prazna, koriste se default vrijednosti iz <code>.env</code> (`VENDOR_FROM_NAME`,
           `VENDOR_FROM_EMAIL`).
         </p>
@@ -384,7 +384,7 @@ function BrandingTab({ initial }: { initial: Branding }) {
       </div>
 
       <div>
-        <label className="text-xs font-medium uppercase text-slate-500">Signature (HTML)</label>
+        <label className="text-xs font-medium uppercase text-[#55565c]">Signature (HTML)</label>
         <textarea
           className="input mt-1 h-32 w-full"
           value={form.signatureHtml ?? ""}
@@ -413,7 +413,7 @@ function Field(props: {
 }) {
   return (
     <div>
-      <label className="text-xs font-medium uppercase text-slate-500">{props.label}</label>
+      <label className="text-xs font-medium uppercase text-[#55565c]">{props.label}</label>
       <input
         type={props.type ?? "text"}
         className="input mt-1 w-full"

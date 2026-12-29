@@ -309,22 +309,22 @@ export default function NewCustomerFromOibForm({
       ) : null}
 
       {lookupError ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{lookupError}</div>
+        <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{lookupError}</div>
       ) : null}
       {lookupSuccess ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Podaci su uspješno dohvaćeni iz Sudskog registra.
         </div>
       ) : null}
       {lastLookupAt ? <p className="help">Zadnje osvježeno iz registra: {lastLookupAt.toLocaleString("hr-HR")}</p> : null}
       {likelyCraft ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Nije pronađeno u Sudskom registru — nastavi ručni unos (vjerojatno obrt).
         </div>
       ) : null}
 
       {(lookupDone || name || shortName || street || postalCode || city) ? (
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="space-y-3 rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Naziv subjekta</label>
@@ -370,7 +370,7 @@ export default function NewCustomerFromOibForm({
           </div>
         </div>
       ) : (
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="space-y-3 rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Naziv subjekta</label>
@@ -464,16 +464,16 @@ export default function NewCustomerFromOibForm({
         ) : null}
       </div>
 
-      <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+      <div className="flex items-center gap-3 rounded-lg border border-[#dadadd] bg-[#f6f6f5] px-3 py-2">
         <input
           type="checkbox"
           name="autoNotify"
           id="autoNotifyNew"
-          className="h-4 w-4 rounded border-gray-300 text-blue-600"
+          className="h-4 w-4 rounded border-[#dadadd] text-[#b41238]"
         />
         <div>
           <label htmlFor="autoNotifyNew" className="text-sm font-medium cursor-pointer">Automatske email obavijesti</label>
-          <p className="text-xs text-slate-500">Kupac će automatski dobivati obavijesti o isteku servisa vatrogasnih aparata.</p>
+          <p className="text-xs text-[#55565c]">Kupac će automatski dobivati obavijesti o isteku servisa vatrogasnih aparata.</p>
         </div>
       </div>
 
@@ -481,13 +481,13 @@ export default function NewCustomerFromOibForm({
       <div className="space-y-2">
         <button
           type="button"
-          className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50"
+          className="flex w-full items-center justify-between rounded-md border border-[#dadadd] bg-white px-3 py-2 text-left text-sm font-semibold hover:bg-[#f6f6f5]"
           onClick={() => setShowDepartments((s) => !s)}
           aria-expanded={showDepartments}
           aria-controls="customer-departments-section"
         >
           <span>Odjeljenja (opcionalno)</span>
-          <span className="text-slate-500">{showDepartments ? "▾" : "▸"}</span>
+          <span className="text-[#55565c]">{showDepartments ? "▾" : "▸"}</span>
         </button>
         {!showDepartments ? (
           <p className="help">Rijetko se koristi — možeš preskočiti i dodati kasnije.</p>

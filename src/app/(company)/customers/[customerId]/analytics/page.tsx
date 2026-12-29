@@ -135,12 +135,18 @@ export default async function CustomerAnalyticsPage({ params }: { params: Promis
     return (statusOrder[a.ppStatus] ?? 9) - (statusOrder[b.ppStatus] ?? 9);
   });
 
+  const expiringRows = rows.filter(
+    (r) =>
+      r.status !== "scrapped" &&
+      (r.ppStatus === "expired" || r.ppStatus === "soon" || r.upStatus === "expired" || r.upStatus === "soon"),
+  );
+
   return (
     <main className="max-w-6xl space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{customerDisplayName(customer)}</h1>
-          <p className="text-sm text-slate-500">Analitika aparata</p>
+          <h1 className="text-2xl font-semibold text-[#1d1d1f]">{customerDisplayName(customer)}</h1>
+          <p className="text-sm text-[#55565c]">Analitika aparata</p>
         </div>
         <div className="flex gap-2">
           <Link className="btn btn-outline px-4" href={`/customers/${customerId}`}>Uredi kupca</Link>
@@ -148,35 +154,109 @@ export default async function CustomerAnalyticsPage({ params }: { params: Promis
         </div>
       </div>
 
-      {/* KPI */}
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="surface p-4 text-center">
-          <div className="text-xs text-slate-500">Ukupno aparata</div>
-          <div className="text-2xl font-bold tabular-nums text-slate-800">{totalCount}</div>
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="surface p-4">
+          <div className="text-xs text-[#55565c]">Ukupno aparata</div>
+          <div className="text-2xl font-semibold tabular-nums text-[#1d1d1f]">{totalCount}</div>
         </div>
-        <div className="surface p-4 text-center">
-          <div className="text-xs text-emerald-600">Ispravan servis</div>
-          <div className="text-2xl font-bold tabular-nums text-emerald-700">{validCount}</div>
+        <div className="surface p-4">
+          <div className="text-xs text-[#55565c]">Ispravan servis</div>
+          <div className="text-2xl font-semibold tabular-nums text-emerald-700">{validCount}</div>
         </div>
-        <div className="surface p-4 text-center">
-          <div className="text-xs text-amber-600">Istekao servis</div>
-          <div className="text-2xl font-bold tabular-nums text-amber-700">{expiredCount}</div>
+        <div className="surface p-4">
+          <div className="text-xs text-[#55565c]">Istekao servis</div>
+          <div className={`text-2xl font-semibold tabular-nums ${expiredCount > 0 ? "text-amber-800" : "text-[#1d1d1f]"}`}>
+            {expiredCount}
+          </div>
         </div>
-        <div className="surface p-4 text-center">
-          <div className="text-xs text-rose-600">Rashodovano</div>
-          <div className="text-2xl font-bold tabular-nums text-rose-700">{scrappedCount}</div>
+        <div className="surface p-4">
+          <div className="text-xs text-[#55565c]">Rashodovano</div>
+          <div className="text-2xl font-semibold tabular-nums text-[#1d1d1f]">{scrappedCount}</div>
         </div>
-        <div className="surface p-4 text-center">
-          <div className="text-xs text-orange-600">Dospijeva (30d)</div>
-          <div className="text-2xl font-bold tabular-nums text-orange-700">{due30Count}</div>
+        <div className="surface p-4">
+          <div className="text-xs text-[#55565c]">Dospijeva (30d)</div>
+          <div className={`text-2xl font-semibold tabular-nums ${due30Count > 0 ? "text-amber-800" : "text-[#1d1d1f]"}`}>
+            {due30Count}
+          </div>
         </div>
-        <div className="surface p-4 text-center">
-          <div className="text-xs text-orange-600">Dospijeva (90d)</div>
-          <div className="text-2xl font-bold tabular-nums text-orange-700">{due90Count}</div>
+        <div className="surface p-4">
+          <div className="text-xs text-[#55565c]">Dospijeva (90d)</div>
+          <div className={`text-2xl font-semibold tabular-nums ${due90Count > 0 ? "text-amber-800" : "text-[#1d1d1f]"}`}>
+            {due90Count}
+          </div>
         </div>
+      </section>
+
+      <section className="surface">
+        <div className="surface-header pb-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#1d1d1f]">Rokovi koji ističu</h2>
+            <p className="text-xs text-[#55565c]">
+              PP ili UP rok istekao ili dospijeva u 30 dana. Brojke dolaze iz istih redaka kao tablica aparata.
+            </p>
+          </div>
+        </div>
+        <div className="h-px bg-[#dadadd]" />
+        {expiringRows.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-[#55565c]">Nema aparata s rokom koji ističe u sljedećih 30 dana.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[#dadadd] text-left text-xs font-medium uppercase text-[#55565c]">
+                  <th className="px-4 py-2">Interni kod</th>
+                  <th className="px-4 py-2">PP rok</th>
+                  <th className="px-4 py-2">UP rok</th>
+                  <th className="px-4 py-2">Nalog</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#dadadd]">
+                {expiringRows.map((r) => (
+                  <tr key={r.id} className="hover:bg-[#f6f6f5]">
+                    <td className="px-4 py-2 font-mono text-xs font-medium">{r.internalCode}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      <DueMark status={r.ppStatus} date={r.ppDue} />
+                    </td>
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      <DueMark status={r.upStatus} date={r.upDue} />
+                    </td>
+                    <td className="px-4 py-2">
+                      <Link href={`/work-orders/${r.workOrderId}`} className="text-xs text-[#b41238] hover:underline">
+                        {r.orderNumber}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <CustomerExtinguisherTable rows={rows} />
     </main>
+  );
+}
+
+function DueMark({
+  status,
+  date,
+}: {
+  status: "valid" | "expired" | "soon" | "none";
+  date: string;
+}) {
+  const tone =
+    status === "expired"
+      ? "text-[#b41238]"
+      : status === "soon"
+        ? "text-amber-800"
+        : "text-[#55565c]";
+  const label =
+    status === "expired" ? "Istekao" : status === "soon" ? "Uskoro" : status === "none" ? "Nema" : "Vrijedi";
+  return (
+    <span className={`text-xs font-medium ${tone}`}>
+      {label}
+      <span className="ml-1 font-normal text-[#55565c]">{date}</span>
+    </span>
   );
 }

@@ -131,13 +131,13 @@ export default function SharedCodesPanel(props: {
                 setDirty(false);
                 setUnlocked(!isLocked);
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-md border border-[#dadadd] bg-white px-3 py-1.5 text-sm text-[#1d1d1f] hover:bg-[#f6f6f5]"
             >
               Odustani
             </button>
           ) : null}
           {savedAt ? (
-            <span className="text-xs font-medium text-emerald-700">Spremljeno ✓</span>
+            <span className="text-xs font-medium text-emerald-700">Spremljeno</span>
           ) : null}
           <span className="text-xs text-emerald-900/70">
             Sve tri šifre moraju biti međusobno različite.
@@ -162,7 +162,7 @@ function FieldInput(props: {
         type="text"
         className={
           "input h-9 font-mono text-sm " +
-          (props.disabled ? "cursor-not-allowed bg-slate-100 text-slate-500" : "")
+          (props.disabled ? "cursor-not-allowed bg-[#f6f6f5] text-[#55565c]" : "")
         }
         value={props.value}
         placeholder={props.placeholder ?? "—"}

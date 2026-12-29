@@ -64,9 +64,9 @@ export function OperationalFocus({
 
   if (items.length === 0) {
     return (
-      <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-6">
+      <section className="rounded-md border border-emerald-200 bg-emerald-50 p-6">
         <h2 className="text-base font-semibold text-emerald-900">
-          Sve operacije su pod kontrolom ☕
+          Sve operacije su pod kontrolom
         </h2>
         <p className="mt-1 text-sm text-emerald-700">
           Nema otvorenih zahtjeva, isteka pretplate ili email gresaka. Idealan
@@ -83,13 +83,13 @@ export function OperationalFocus({
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6">
+    <section className="rounded-md border border-[#dadadd] bg-white p-6">
       <h2 className="text-base font-semibold">Operativni fokus</h2>
       <ul className="mt-3 space-y-2 text-sm">
         {items.map((it) => {
           const toneClass =
             it.tone === "danger"
-              ? "text-red-700"
+              ? "text-[#b41238]"
               : it.tone === "warning"
                 ? "text-amber-700"
                 : "text-sky-700";

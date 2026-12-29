@@ -18,7 +18,7 @@ function runLabel(r: Run): { text: string; className: string } {
     return { text: "u tijeku…", className: "text-sky-700" };
   }
   if (r.conclusion === "success") return { text: "uspješno", className: "text-emerald-700" };
-  if (r.conclusion === "cancelled") return { text: "otkazano", className: "text-slate-500" };
+  if (r.conclusion === "cancelled") return { text: "otkazano", className: "text-[#55565c]" };
   return { text: r.conclusion ?? "greška", className: "text-rose-700" };
 }
 
@@ -113,11 +113,11 @@ export default function BackupRunButton() {
   const latest = runs[0];
 
   return (
-    <div className="rounded-md border border-slate-200 bg-white p-4">
+    <div className="rounded-md border border-[#dadadd] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold text-slate-900">Ručni backup baze</div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <div className="text-sm font-semibold text-[#1d1d1f]">Ručni backup baze</div>
+          <p className="mt-0.5 text-xs text-[#55565c]">
             Pokreće isti workflow kao noćni backup: pg_dump → enkripcija → upload na R2.
           </p>
         </div>
@@ -151,16 +151,16 @@ export default function BackupRunButton() {
 
       {latest ? (
         <div className="mt-3 space-y-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[#55565c]">
             Zadnja pokretanja
           </div>
           {runs.slice(0, 3).map((r) => {
             const l = runLabel(r);
             return (
               <div key={r.id} className="flex items-center justify-between gap-3 text-xs">
-                <span className="text-slate-600">
+                <span className="text-[#55565c]">
                   {formatWhen(r.createdAt)}
-                  <span className="ml-2 text-slate-400">
+                  <span className="ml-2 text-[#55565c]">
                     {r.event === "workflow_dispatch" ? "ručno" : "automatski"}
                   </span>
                 </span>

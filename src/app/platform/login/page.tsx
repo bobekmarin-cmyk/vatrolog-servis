@@ -35,14 +35,14 @@ export default async function PlatformLoginPage({
     : null;
 
   return (
-    <main className="min-h-dvh flex items-center justify-center p-4">
-      <div className="w-full max-w-sm surface p-5 shadow-lg rounded-xl">
-        <h1 className="text-xl font-bold">Vendor login</h1>
+    <main className="vl-app flex min-h-dvh items-center justify-center p-4">
+      <div className="w-full max-w-sm surface p-5 rounded-md">
+        <h1 className="text-xl font-semibold">Vendor login</h1>
 
         {errLabel && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
             {errLabel}
           </div>
@@ -75,10 +75,10 @@ export default async function PlatformLoginPage({
               Prijava Google računom
             </a>
             {passwordEnabled && (
-              <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
-                <div className="h-px flex-1 bg-slate-200" />
+              <div className="mt-4 flex items-center gap-3 text-xs text-[#55565c]">
+                <div className="h-px flex-1 bg-[#dadadd]" />
                 <span>ili</span>
-                <div className="h-px flex-1 bg-slate-200" />
+                <div className="h-px flex-1 bg-[#dadadd]" />
               </div>
             )}
           </div>
@@ -89,7 +89,7 @@ export default async function PlatformLoginPage({
             <PlatformLoginForm />
           </div>
         ) : !googleEnabled ? (
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Nijedan način prijave nije aktivan. Postavi <code>GOOGLE_CLIENT_ID</code>{" "}
             + <code>PLATFORM_GOOGLE_ALLOWED_EMAILS</code>, ili postavi{" "}
             <code>PLATFORM_PASSWORD_LOGIN_ENABLED=true</code>.

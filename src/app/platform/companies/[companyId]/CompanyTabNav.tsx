@@ -10,7 +10,7 @@ export type CompanyTab = {
 };
 
 const BADGE_TONE: Record<NonNullable<CompanyTab["badgeTone"]>, string> = {
-  neutral: "bg-slate-200 text-slate-700",
+  neutral: "bg-[#dadadd] text-[#1d1d1f]",
   warning: "bg-amber-200 text-amber-900",
   danger: "bg-red-200 text-red-900",
 };
@@ -27,7 +27,7 @@ export default function CompanyTabNav({
   return (
     <nav
       aria-label="Detalji tvrtke"
-      className="flex flex-wrap gap-1 border-b border-slate-200"
+      className="flex flex-wrap gap-1 border-b border-[#dadadd]"
     >
       {tabs.map((t) => {
         const isActive = t.id === activeTab;
@@ -43,8 +43,8 @@ export default function CompanyTabNav({
             className={
               "inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium -mb-px transition-colors " +
               (isActive
-                ? "border-b-2 border-slate-900 text-slate-900"
-                : "text-slate-500 hover:text-slate-700")
+                ? "border-b-2 border-[#1d1d1f] text-[#1d1d1f]"
+                : "text-[#55565c] hover:text-[#1d1d1f]")
             }
           >
             {t.label}

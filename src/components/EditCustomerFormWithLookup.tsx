@@ -221,15 +221,15 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
       {lastLookupAt ? <p className="help">Zadnje osvježeno iz registra: {lastLookupAt.toLocaleString("hr-HR")}</p> : null}
 
       {lookupError ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{lookupError}</div>
+        <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{lookupError}</div>
       ) : null}
       {lookupSuccess ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Podaci su uspješno dohvaćeni iz Sudskog registra.
         </div>
       ) : null}
       {likelyCraft ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Nije pronađeno u Sudskom registru — vjerojatno se radi o obrtu/fizičkoj osobi. Podatke unesi ručno.
         </div>
       ) : null}
@@ -319,9 +319,9 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
         <textarea name="note" className="textarea" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
 
-      <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">
+      <div className="rounded-lg border border-[#dadadd] bg-[#f6f6f5] px-3 py-3">
         <div className="text-sm font-medium">Rabati za fakturiranje</div>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <p className="mt-0.5 text-xs text-[#55565c]">
           Postotak popusta po kategorijama — primjenjuje se na stavke pri kreiranju računa u e-računima.
           Prazno = bez rabata.
         </p>
@@ -371,18 +371,18 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
         </div>
       </div>
 
-      <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+      <div className="flex items-center gap-3 rounded-lg border border-[#dadadd] bg-[#f6f6f5] px-3 py-2">
         <input
           type="checkbox"
           name="autoNotify"
           id="autoNotify"
-          className="h-4 w-4 rounded border-gray-300 text-blue-600"
+          className="h-4 w-4 rounded border-[#dadadd] text-[#b41238]"
           checked={autoNotify}
           onChange={(e) => setAutoNotify(e.target.checked)}
         />
         <div>
           <label htmlFor="autoNotify" className="text-sm font-medium cursor-pointer">Automatske email obavijesti</label>
-          <p className="text-xs text-slate-500">Kupac će automatski dobivati obavijesti o isteku servisa vatrogasnih aparata.</p>
+          <p className="text-xs text-[#55565c]">Kupac će automatski dobivati obavijesti o isteku servisa vatrogasnih aparata.</p>
         </div>
       </div>
 

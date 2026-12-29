@@ -67,8 +67,8 @@ function Section({
   right?: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white">
-      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+    <section className="rounded-md border border-[#dadadd] bg-white">
+      <div className="flex items-center justify-between border-b border-[#dadadd] px-5 py-3">
         <h2 className="text-base font-semibold">{title}</h2>
         {right}
       </div>
@@ -85,7 +85,7 @@ function StatusDot({ tone }: { tone: "ok" | "warn" | "off" | "down" }) {
         ? "bg-amber-500"
         : tone === "down"
           ? "bg-red-500"
-          : "bg-slate-400";
+          : "bg-[#dadadd]";
   return <span className={`inline-block h-2.5 w-2.5 rounded-full ${cls}`} aria-hidden="true" />;
 }
 
@@ -102,13 +102,13 @@ function Row({
 }) {
   return (
     <div className="flex items-start justify-between gap-3 py-1.5">
-      <div className="flex items-center gap-2 text-sm text-slate-700">
+      <div className="flex items-center gap-2 text-sm text-[#1d1d1f]">
         {tone ? <StatusDot tone={tone} /> : null}
         <span>{label}</span>
       </div>
       <div className="text-right text-sm">
-        <div className="font-medium text-slate-900">{value}</div>
-        {hint ? <div className="text-xs text-slate-500">{hint}</div> : null}
+        <div className="font-medium text-[#1d1d1f]">{value}</div>
+        {hint ? <div className="text-xs text-[#55565c]">{hint}</div> : null}
       </div>
     </div>
   );
@@ -126,7 +126,7 @@ function SummaryCard({
   href?: string;
 }) {
   const body = (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 h-full">
+    <div className="rounded-md border border-[#dadadd] bg-white p-4 h-full">
       <div className="flex items-center justify-between gap-2">
         <div className="text-sm font-semibold">{title}</div>
         <span
@@ -139,7 +139,7 @@ function SummaryCard({
           {ok ? "OK" : "Provjeri"}
         </span>
       </div>
-      <div className="mt-2 text-xs text-slate-600">{detail}</div>
+      <div className="mt-2 text-xs text-[#55565c]">{detail}</div>
     </div>
   );
   if (!href) return body;
@@ -204,8 +204,8 @@ export default async function PlatformHealthPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Zdravlje sustava</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Zdravlje sustava</h1>
+          <p className="text-sm text-[#55565c]">
             Jedinstveni pregled baze, backupa, maila, naplate i env konfiguracije. Read-only —
             osvježi stranicu za novi snapshot.
           </p>
@@ -214,7 +214,7 @@ export default async function PlatformHealthPage() {
           <Link href="/platform/settings" className="btn btn-outline px-3 text-sm">
             Postavke →
           </Link>
-          <Link href="/platform" className="text-sm font-medium text-slate-600 hover:text-slate-900">
+          <Link href="/platform" className="text-sm font-medium text-[#55565c] hover:text-[#1d1d1f]">
             ← Dashboard
           </Link>
         </div>
@@ -291,7 +291,7 @@ export default async function PlatformHealthPage() {
           <Row
             label="DATABASE_URL"
             value={
-              <span className="font-mono text-xs text-slate-600">
+              <span className="font-mono text-xs text-[#55565c]">
                 {maskUrl(process.env.DATABASE_URL)}
               </span>
             }
@@ -320,7 +320,7 @@ export default async function PlatformHealthPage() {
             href={githubBackupUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-medium text-slate-600 hover:text-slate-900"
+            className="text-xs font-medium text-[#55565c] hover:text-[#1d1d1f]"
           >
             GitHub Actions workflow →
           </Link>
@@ -331,7 +331,7 @@ export default async function PlatformHealthPage() {
         </div>
 
         {!backups.configured ? (
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+          <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-4 text-sm text-[#55565c]">
             {backups.errorMessage}
           </div>
         ) : !backups.ok ? (
@@ -347,27 +347,27 @@ export default async function PlatformHealthPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr className="text-left text-xs uppercase tracking-wide text-[#55565c]">
                   <th className="py-2 font-semibold">Datum</th>
                   <th className="py-2 font-semibold">Veličina</th>
                   <th className="py-2 font-semibold">Key</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#dadadd]">
                 {backups.objects.map((o) => (
                   <tr key={o.key}>
                     <td className="py-2 pr-3 tabular-nums">
                       {formatDateTimeHr(o.lastModified)}
                     </td>
-                    <td className="py-2 pr-3 tabular-nums text-slate-600">
+                    <td className="py-2 pr-3 tabular-nums text-[#55565c]">
                       {formatBytes(o.size)}
                     </td>
-                    <td className="py-2 font-mono text-xs text-slate-500">{o.key}</td>
+                    <td className="py-2 font-mono text-xs text-[#55565c]">{o.key}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-[#55565c]">
               Bucket: <code>{backups.bucket}</code> · Prefix: <code>{backups.prefix}</code>
               {!backupFresh ? (
                 <span className="ml-2 text-amber-700">· zadnji backup stariji od 36 h</span>
@@ -517,9 +517,9 @@ export default async function PlatformHealthPage() {
       <Section
         title="Env varijable"
         right={
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-[#55565c]">
             {issues.length === 0
-              ? "Sve OK ✓"
+              ? "Sve OK"
               : `${errorsCount} error · ${warnsCount} warn · ${issues.length - errorsCount - warnsCount} info`}
           </span>
         }
@@ -535,7 +535,7 @@ export default async function PlatformHealthPage() {
               return (
                 <li
                   key={`${i.key}-${idx}`}
-                  className="flex items-start gap-3 rounded-md border border-slate-100 px-3 py-2"
+                  className="flex items-start gap-3 rounded-md border border-[#dadadd] px-3 py-2"
                 >
                   <span
                     className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${t.dot}`}
@@ -548,9 +548,9 @@ export default async function PlatformHealthPage() {
                       >
                         {t.label}
                       </span>
-                      <code className="font-mono text-xs text-slate-700">{i.key}</code>
+                      <code className="font-mono text-xs text-[#1d1d1f]">{i.key}</code>
                     </div>
-                    <p className="mt-1 text-sm text-slate-700">{i.message}</p>
+                    <p className="mt-1 text-sm text-[#1d1d1f]">{i.message}</p>
                   </div>
                 </li>
               );
@@ -559,7 +559,7 @@ export default async function PlatformHealthPage() {
         )}
       </Section>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-[#55565c]">
         Snapshot: {formatDateTimeHr(snapshotAt)} · konfiguracija Vendor Gmaila i brandinga je
         u <Link href="/platform/settings" className="text-sky-700 hover:underline">Postavkama</Link>.
       </p>

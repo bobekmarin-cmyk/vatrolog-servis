@@ -43,7 +43,7 @@ function YesNo({
         onClick={() => onChange(true)}
         className={[
           "h-9 rounded-md px-3 text-sm font-medium transition",
-          value ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+          value ? "bg-emerald-600 text-white" : "bg-[#f6f6f5] text-[#55565c] hover:bg-[#dadadd]",
         ].join(" ")}
       >
         U redu
@@ -53,7 +53,7 @@ function YesNo({
         onClick={() => onChange(false)}
         className={[
           "h-9 rounded-md px-3 text-sm font-medium transition",
-          !value ? "bg-red-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+          !value ? "bg-red-600 text-white" : "bg-[#f6f6f5] text-[#55565c] hover:bg-[#dadadd]",
         ].join(" ")}
       >
         Nije u redu
@@ -114,16 +114,16 @@ export default function RegularInspectionForm(props: Props) {
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Aparat</div>
-        <div className="mt-1 text-lg font-bold text-slate-900">{props.internalCode}</div>
-        <div className="mt-1 text-sm text-slate-600">
+      <div className="rounded-md border border-[#dadadd] bg-white p-4">
+        <div className="text-xs font-semibold uppercase tracking-wide text-[#55565c]">Aparat</div>
+        <div className="mt-1 text-lg font-semibold text-[#1d1d1f]">{props.internalCode}</div>
+        <div className="mt-1 text-sm text-[#55565c]">
           {props.typeCode ?? "—"} · {props.manufacturerName} · serijski {props.serialNumber}
         </div>
-        <div className="mt-0.5 text-sm text-slate-500">Servis: {props.servicerName}</div>
+        <div className="mt-0.5 text-sm text-[#55565c]">Servis: {props.servicerName}</div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-md border border-[#dadadd] bg-white p-4">
         <label className="label" htmlFor="inspectedAt">Datum pregleda</label>
         <input
           id="inspectedAt"
@@ -135,14 +135,14 @@ export default function RegularInspectionForm(props: Props) {
         />
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Kontrolna lista</h2>
-        <div className="mt-3 divide-y divide-slate-100">
+      <div className="rounded-md border border-[#dadadd] bg-white p-4">
+        <h2 className="text-base font-semibold text-[#1d1d1f]">Kontrolna lista</h2>
+        <div className="mt-3 divide-y divide-[#dadadd]">
           {CHECK_ITEMS.map((it) => (
             <div key={it.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-[200px] flex-1">
-                <div className="text-sm font-medium text-slate-800">{it.label}</div>
-                <div className="text-xs text-slate-500">{it.hint}</div>
+                <div className="text-sm font-medium text-[#1d1d1f]">{it.label}</div>
+                <div className="text-xs text-[#55565c]">{it.hint}</div>
               </div>
               <YesNo value={checks[it.key]} onChange={(v) => setCheck(it.key, v)} />
             </div>
@@ -150,8 +150,8 @@ export default function RegularInspectionForm(props: Props) {
 
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-[200px] flex-1">
-              <div className="text-sm font-medium text-slate-800">Manometar (kazaljka u zelenom)</div>
-              <div className="text-xs text-slate-500">
+              <div className="text-sm font-medium text-[#1d1d1f]">Manometar (kazaljka u zelenom)</div>
+              <div className="text-xs text-[#55565c]">
                 Samo za „P“ aparate sa stalnim tlakom. Ako nije primjenjivo, odaberite „Nije primjenjivo“.
               </div>
             </div>
@@ -161,7 +161,7 @@ export default function RegularInspectionForm(props: Props) {
                 onClick={() => setGauge("ok")}
                 className={[
                   "h-9 rounded-md px-3 text-sm font-medium transition",
-                  gauge === "ok" ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+                  gauge === "ok" ? "bg-emerald-600 text-white" : "bg-[#f6f6f5] text-[#55565c] hover:bg-[#dadadd]",
                 ].join(" ")}
               >
                 U redu
@@ -171,7 +171,7 @@ export default function RegularInspectionForm(props: Props) {
                 onClick={() => setGauge("bad")}
                 className={[
                   "h-9 rounded-md px-3 text-sm font-medium transition",
-                  gauge === "bad" ? "bg-red-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+                  gauge === "bad" ? "bg-red-600 text-white" : "bg-[#f6f6f5] text-[#55565c] hover:bg-[#dadadd]",
                 ].join(" ")}
               >
                 Nije u redu
@@ -181,7 +181,7 @@ export default function RegularInspectionForm(props: Props) {
                 onClick={() => setGauge("na")}
                 className={[
                   "h-9 rounded-md px-3 text-sm font-medium transition",
-                  gauge === "na" ? "bg-slate-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+                  gauge === "na" ? "bg-[#1d1d1f] text-white" : "bg-[#f6f6f5] text-[#55565c] hover:bg-[#dadadd]",
                 ].join(" ")}
               >
                 Nije primjenjivo
@@ -191,7 +191,7 @@ export default function RegularInspectionForm(props: Props) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-md border border-[#dadadd] bg-white p-4">
         <label className="label" htmlFor="performedByName">Pregled obavio (ime i prezime)</label>
         <input
           id="performedByName"
@@ -213,7 +213,7 @@ export default function RegularInspectionForm(props: Props) {
         />
       </div>
 
-      {error ? <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div> : null}
+      {error ? <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-[#b41238]">{error}</div> : null}
 
       <div className="flex items-center gap-3">
         <button type="submit" disabled={busy} className="btn btn-primary h-10">

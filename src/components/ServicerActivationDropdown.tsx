@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 
 type Servicer = {
   id: string;
@@ -116,23 +117,23 @@ export default function ServicerActivationDropdown({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 w-72 rounded-xl border border-slate-200 bg-white shadow-xl">
-          <div className="px-3 py-2 border-b border-slate-100">
-            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Aktivacija servisera</div>
+        <div className="absolute right-0 top-full mt-1 z-50 w-72 rounded-md border border-[#dadadd] bg-white">
+          <div className="px-3 py-2 border-b border-[#dadadd]">
+            <div className="text-xs font-semibold text-[#55565c] uppercase tracking-wide">Aktivacija servisera</div>
           </div>
 
           {loading ? (
-            <div className="px-3 py-4 text-center text-xs text-slate-400">Učitavam...</div>
+            <div className="px-3 py-4 text-center text-xs text-[#55565c]">Učitavam...</div>
           ) : servicers.length === 0 ? (
-            <div className="px-3 py-4 text-center text-xs text-slate-400">Nema servisera.</div>
+            <div className="px-3 py-4 text-center text-xs text-[#55565c]">Nema servisera.</div>
           ) : (
-            <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+            <div className="divide-y divide-[#dadadd] max-h-80 overflow-y-auto">
               {servicers.map((s) => (
                 <div key={s.id} className="px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className={`inline-block h-2.5 w-2.5 rounded-full shrink-0 ${s.activeToday ? "bg-emerald-500" : "bg-slate-300"}`} />
-                      <span className="text-sm font-medium text-slate-800 truncate">{s.fullName}</span>
+                      <span className={`inline-block h-2.5 w-2.5 rounded-full shrink-0 ${s.activeToday ? "bg-emerald-500" : "bg-[#dadadd]"}`} />
+                      <span className="text-sm font-medium text-[#1d1d1f] truncate">{s.fullName}</span>
                     </div>
                     {s.activeToday ? (
                       <button
@@ -143,7 +144,7 @@ export default function ServicerActivationDropdown({
                         Isključi
                       </button>
                     ) : !s.hasPin ? (
-                      <span className="text-[10px] text-slate-400 shrink-0">Nema PIN</span>
+                      <span className="text-[10px] text-[#55565c] shrink-0">Nema PIN</span>
                     ) : pinFor === s.id ? null : (
                       <button
                         type="button"
@@ -179,10 +180,10 @@ export default function ServicerActivationDropdown({
                         </button>
                         <button
                           type="button"
-                          className="text-xs text-slate-400 hover:text-slate-600"
+                          className="text-xs text-[#55565c] hover:text-[#55565c]"
                           onClick={() => { setPinFor(null); setPinValue(""); setPinError(""); }}
                         >
-                          ✕
+                          <X size={14} strokeWidth={1.75} aria-hidden />
                         </button>
                       </div>
                       {pinError && <div className="mt-1 text-[11px] text-red-600">{pinError}</div>}

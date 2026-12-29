@@ -136,17 +136,17 @@ export default function EditExtinguisherForm(props: {
       {title ? (
         <div>
           <h1 className="text-2xl font-bold">{title}</h1>
-          {subtitle ? <p className="mt-1 text-sm text-slate-600">{subtitle}</p> : null}
+          {subtitle ? <p className="mt-1 text-sm text-[#55565c]">{subtitle}</p> : null}
         </div>
       ) : null}
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-        Interni broj: <span className="font-mono font-semibold text-slate-900">{initial.internalCode}</span>{" "}
+      <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-xs text-[#55565c]">
+        Interni broj: <span className="font-mono font-semibold text-[#1d1d1f]">{initial.internalCode}</span>{" "}
         (nije moguće mijenjati)
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+        <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
           {error}
         </div>
       ) : null}

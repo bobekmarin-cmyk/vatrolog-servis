@@ -262,7 +262,7 @@ export default function NotificationComposer(props: Props) {
       <section className="surface p-4 space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
-            <span className="block text-xs font-medium text-slate-700">Kategorija *</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Kategorija *</span>
             <select
               className="input mt-1 w-full"
               value={state.categoryId}
@@ -278,7 +278,7 @@ export default function NotificationComposer(props: Props) {
             </select>
           </label>
           <label className="text-sm">
-            <span className="block text-xs font-medium text-slate-700">Naslov *</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Naslov *</span>
             <input
               className="input mt-1 w-full"
               value={state.title}
@@ -287,7 +287,7 @@ export default function NotificationComposer(props: Props) {
             />
           </label>
           <label className="text-sm sm:col-span-2">
-            <span className="block text-xs font-medium text-slate-700">Sažetak (1-2 rečenice)</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Sažetak (1-2 rečenice)</span>
             <input
               className="input mt-1 w-full"
               value={state.summary}
@@ -296,7 +296,7 @@ export default function NotificationComposer(props: Props) {
             />
           </label>
           <label className="text-sm sm:col-span-2">
-            <span className="block text-xs font-medium text-slate-700">Tekst poruke</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Tekst poruke</span>
             <textarea
               className="input mt-1 w-full font-mono text-xs"
               rows={isUpdate ? 4 : 10}
@@ -336,7 +336,7 @@ export default function NotificationComposer(props: Props) {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
-              <span className="block text-xs font-medium text-slate-700">Verzija *</span>
+              <span className="block text-xs font-medium text-[#1d1d1f]">Verzija *</span>
               <input
                 className="input mt-1 w-full font-mono"
                 value={update?.version ?? ""}
@@ -350,7 +350,7 @@ export default function NotificationComposer(props: Props) {
               />
             </label>
             <label className="text-sm">
-              <span className="block text-xs font-medium text-slate-700">Datum objave</span>
+              <span className="block text-xs font-medium text-[#1d1d1f]">Datum objave</span>
               <input
                 type="date"
                 className="input mt-1 w-full"
@@ -369,7 +369,7 @@ export default function NotificationComposer(props: Props) {
             {(update?.sections ?? []).map((s, sIdx) => (
               <div
                 key={sIdx}
-                className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 space-y-2"
+                className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -405,7 +405,7 @@ export default function NotificationComposer(props: Props) {
                 <div className="space-y-1.5">
                   {s.items.map((it, iIdx) => (
                     <div key={iIdx} className="flex items-start gap-2">
-                      <span className="mt-2 text-slate-400">•</span>
+                      <span className="mt-2 text-[#55565c]">•</span>
                       <textarea
                         className="input flex-1 text-sm"
                         rows={2}
@@ -415,7 +415,7 @@ export default function NotificationComposer(props: Props) {
                       />
                       <button
                         type="button"
-                        className="mt-1 text-xs text-slate-500 hover:text-rose-600"
+                        className="mt-1 text-xs text-[#55565c] hover:text-rose-600"
                         onClick={() => removeItem(sIdx, iIdx)}
                       >
                         ×
@@ -424,7 +424,7 @@ export default function NotificationComposer(props: Props) {
                   ))}
                   <button
                     type="button"
-                    className="text-xs text-blue-600 hover:underline"
+                    className="text-xs text-[#b41238] hover:underline"
                     onClick={() => addItem(sIdx)}
                   >
                     + Dodaj stavku

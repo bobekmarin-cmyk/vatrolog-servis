@@ -66,10 +66,10 @@ export default function PlatformSubscriptionManager({ companyId, activeUntil, bl
                   save({ plan: p.value });
                 }}
                 className={[
-                  "rounded-lg border px-3 py-1.5 text-sm font-medium transition",
+                  "rounded-md border px-3 py-1.5 text-sm font-medium transition",
                   active
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-300 bg-white text-slate-700 hover:border-slate-400",
+                    ? "border-[#1d1d1f] bg-[#1d1d1f] text-white"
+                    : "border-[#dadadd] bg-white text-[#1d1d1f] hover:border-[#b41238]",
                 ].join(" ")}
               >
                 {p.label}
@@ -77,7 +77,7 @@ export default function PlatformSubscriptionManager({ companyId, activeUntil, bl
             );
           })}
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-[#55565c]">
           {PLAN_OPTIONS.find((p) => p.value === currentPlan)?.hint}
         </p>
       </div>
@@ -111,7 +111,7 @@ export default function PlatformSubscriptionManager({ companyId, activeUntil, bl
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="text-sm font-medium text-slate-700">Status:</span>
+        <span className="text-sm font-medium text-[#1d1d1f]">Status:</span>
         {isBlocked ? (
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600">
             <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" />
@@ -137,7 +137,7 @@ export default function PlatformSubscriptionManager({ companyId, activeUntil, bl
 
       <div className="flex items-center gap-3">
         <button
-          className={`btn px-4 ${isBlocked ? "btn-primary" : "btn-outline text-red-600 border-red-300 hover:bg-red-50"}`}
+          className={`btn px-4 ${isBlocked ? "btn-primary" : "btn-outline text-red-600 border-red-300 hover:bg-[#fff2f4]"}`}
           disabled={saving}
           onClick={() => {
             const next = !isBlocked;
@@ -148,7 +148,7 @@ export default function PlatformSubscriptionManager({ companyId, activeUntil, bl
           {isBlocked ? "Deblokiraj" : "Blokiraj pristup"}
         </button>
         {isBlocked && (
-          <span className="text-xs text-slate-500">Korisnici se ne mogu prijaviti dok je tvrtka blokirana.</span>
+          <span className="text-xs text-[#55565c]">Korisnici se ne mogu prijaviti dok je tvrtka blokirana.</span>
         )}
       </div>
     </div>

@@ -19,8 +19,8 @@ export default async function PlatformCatalogPage() {
   return (
     <main className="max-w-5xl space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Katalog</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Katalog</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Upravljanje izvedbama aparata i sredstvima gašenja. Ove vrijednosti koristi cijela platforma kod unosa novih tipova aparata.
         </p>
       </div>

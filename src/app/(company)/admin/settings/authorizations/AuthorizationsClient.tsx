@@ -103,9 +103,9 @@ export default function AuthorizationsClient(props: {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="text-sm font-semibold text-slate-900">Način šifriranja naljepnica</div>
-        <div className="mt-1 text-xs text-slate-500">
+      <div className="rounded-lg border border-[#dadadd] bg-white p-4">
+        <div className="text-sm font-semibold text-[#1d1d1f]">Način šifriranja naljepnica</div>
+        <div className="mt-1 text-xs text-[#55565c]">
           Odaberi kako se vode interne šifre naljepnica u tvojem servisu. Promjena u bilo kojem
           trenutku.
         </div>
@@ -133,9 +133,9 @@ export default function AuthorizationsClient(props: {
         <SharedCodesPanel initial={props.initialSharedCodes} totalManufacturers={props.rows.length} />
       ) : null}
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="text-sm font-semibold text-slate-900">Cijene naljepnica</div>
-        <div className="text-xs text-slate-500">
+      <div className="rounded-lg border border-[#dadadd] bg-white p-4">
+        <div className="text-sm font-semibold text-[#1d1d1f]">Cijene naljepnica</div>
+        <div className="text-xs text-[#55565c]">
           Jedinstvene cijene po vrsti naljepnice — primjenjuju se neovisno o proizvođaču.
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -172,7 +172,7 @@ function StrategyOption(props: {
         "flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors " +
         (selected
           ? "border-emerald-500 bg-emerald-50 ring-1 ring-emerald-200"
-          : "border-slate-200 bg-white hover:bg-slate-50") +
+          : "border-[#dadadd] bg-white hover:bg-[#f6f6f5]") +
         (props.disabled ? " opacity-60" : "")
       }
       aria-pressed={selected}
@@ -181,14 +181,14 @@ function StrategyOption(props: {
         <span
           className={
             "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ring-2 " +
-            (selected ? "ring-emerald-600" : "ring-slate-300")
+            (selected ? "ring-emerald-600" : "ring-[#dadadd]")
           }
         >
           {selected ? <span className="block h-2 w-2 rounded-full bg-emerald-600" /> : null}
         </span>
-        <span className="text-sm font-semibold text-slate-900">{props.title}</span>
+        <span className="text-sm font-semibold text-[#1d1d1f]">{props.title}</span>
       </div>
-      <div className="pl-6 text-xs text-slate-500">{props.description}</div>
+      <div className="pl-6 text-xs text-[#55565c]">{props.description}</div>
     </button>
   );
 }
@@ -196,10 +196,10 @@ function StrategyOption(props: {
 function PriceField({ label }: { label: string }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-slate-600">{label}</span>
+      <span className="text-xs font-medium text-[#55565c]">{label}</span>
       <input
         type="text"
-        className="input h-9 cursor-not-allowed bg-slate-50 text-sm text-slate-400"
+        className="input h-9 cursor-not-allowed bg-[#f6f6f5] text-sm text-[#55565c]"
         placeholder="Uskoro"
         disabled
         title="Polje cijene bit će aktivirano u budućnosti."

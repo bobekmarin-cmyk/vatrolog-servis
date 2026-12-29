@@ -225,7 +225,7 @@ export default function CustomServicesTable({ initialRows }: { initialRows: Cust
 
       <MinimalTableShell className="max-h-[28rem] overflow-y-auto">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 z-[1] border-b border-slate-200 bg-white text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          <thead className="sticky top-0 z-[1] border-b border-[#dadadd] bg-white text-left text-[11px] font-medium uppercase tracking-wide text-[#55565c]">
             <tr>
               <th className={MIN_TABLE_TH + " w-[140px]"}>Šifra</th>
               <th className={MIN_TABLE_TH}>Usluga</th>
@@ -233,17 +233,17 @@ export default function CustomServicesTable({ initialRows }: { initialRows: Cust
               <th className={MIN_TABLE_TH + " w-[200px] text-right"}>Akcije</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#dadadd]">
             {visible.map((r) => (
               <tr
                 key={r.id}
-                className={"hover:bg-slate-50/60 " + (!r.isActive ? "opacity-60" : "")}
+                className={"hover:bg-[#f6f6f5] " + (!r.isActive ? "opacity-60" : "")}
               >
-                <td className={MIN_TABLE_TD + " font-mono text-xs text-slate-900"}>
-                  {(r.code ?? "").length > 0 ? r.code : <span className="text-slate-400">—</span>}
+                <td className={MIN_TABLE_TD + " font-mono text-xs text-[#1d1d1f]"}>
+                  {(r.code ?? "").length > 0 ? r.code : <span className="text-[#55565c]">—</span>}
                 </td>
-                <td className={MIN_TABLE_TD + " font-medium text-slate-900"}>{r.name}</td>
-                <td className={MIN_TABLE_TD + " text-right tabular-nums text-slate-700"}>
+                <td className={MIN_TABLE_TD + " font-medium text-[#1d1d1f]"}>{r.name}</td>
+                <td className={MIN_TABLE_TD + " text-right tabular-nums text-[#1d1d1f]"}>
                   {formatHrPrice(r.price)}
                 </td>
                 <td className={MIN_TABLE_TD}>
@@ -258,14 +258,14 @@ export default function CustomServicesTable({ initialRows }: { initialRows: Cust
             ))}
             {visible.length === 0 && initialRows.length > 0 && (
               <tr>
-                <td className="p-6 text-center text-sm text-slate-500" colSpan={4}>
+                <td className="p-6 text-center text-sm text-[#55565c]" colSpan={4}>
                   Nema redaka koji odgovaraju pretrazi.
                 </td>
               </tr>
             )}
             {initialRows.length === 0 && (
               <tr>
-                <td className="p-6 text-center text-sm text-slate-500" colSpan={4}>
+                <td className="p-6 text-center text-sm text-[#55565c]" colSpan={4}>
                   Još nemate vlastitih usluga. Dodajte ih gumbom „+ Dodaj uslugu“.
                 </td>
               </tr>
@@ -274,7 +274,7 @@ export default function CustomServicesTable({ initialRows }: { initialRows: Cust
         </table>
       </MinimalTableShell>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-[#55565c]">
         Savjet: <b>Uredi</b> otvara prozor za naziv, šifru, cijenu i status. Deaktivirana usluga se više
         ne nudi u izbornicima, ali ostaje na već povezanim stavkama radnog naloga.
       </p>
@@ -410,10 +410,10 @@ export default function CustomServicesTable({ initialRows }: { initialRows: Cust
                 inputMode="decimal"
               />
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-800">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-[#1d1d1f]">
               <input
                 type="checkbox"
-                className="rounded border-slate-300"
+                className="rounded border-[#dadadd]"
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
               />

@@ -64,7 +64,7 @@ export function WorkOrderItemRow({
         "transition-colors duration-500",
         highlighted
           ? "bg-emerald-50 ring-2 ring-inset ring-emerald-300"
-          : "hover:bg-gray-50",
+          : "hover:bg-[#f6f6f5]",
       ].join(" ")}
     >
       {children}

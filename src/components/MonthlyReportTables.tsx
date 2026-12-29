@@ -42,7 +42,7 @@ function formatDate(iso: string) {
 
 function TotalCell({ totalDue }: { totalDue: number }) {
   return (
-    <span className="whitespace-nowrap tabular-nums font-semibold text-slate-700">
+    <span className="whitespace-nowrap tabular-nums font-semibold text-[#1d1d1f]">
       {totalDue}
     </span>
   );
@@ -63,13 +63,13 @@ function DoneCell({
     ? "text-emerald-700"
     : partialDone
       ? "text-amber-700"
-      : "text-slate-300";
+      : "text-[#55565c]";
   return (
     <span className={`whitespace-nowrap tabular-nums font-semibold ${colorClass}`}>
       {alreadyServiced > 0 ? alreadyServiced : "—"}
       {pickedUp > 0 && (
         <span
-          className="ml-1 text-[10px] font-normal text-slate-400"
+          className="ml-1 text-[10px] font-normal text-[#55565c]"
           title="preuzeto na otvoreni nalog (čekaju servis)"
         >
           ({pickedUp} u radu)
@@ -82,19 +82,19 @@ function DoneCell({
 function ProgressBar({ done, total }: { done: number; total: number }) {
   if (total <= 0) return null;
   const pct = Math.min(100, Math.round((done / total) * 100));
-  const barColor = pct >= 100 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-400" : "bg-blue-400";
+  const barColor = pct >= 100 ? "bg-emerald-600" : pct > 0 ? "bg-[#b41238]" : "bg-[#dadadd]";
   return (
     <div className="px-4 pb-3">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-slate-500">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#55565c]">
         <span>
           Odrađeno{" "}
-          <span className="font-semibold tabular-nums text-slate-700">
+          <span className="font-semibold tabular-nums text-[#1d1d1f]">
             {done} od {total}
           </span>
         </span>
-        <span className="font-semibold tabular-nums text-slate-600">{pct}%</span>
+        <span className="font-semibold tabular-nums text-[#55565c]">{pct}%</span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[#f6f6f5]">
         <div
           className={`h-full rounded-full transition-all ${barColor}`}
           style={{ width: `${pct}%` }}
@@ -160,18 +160,18 @@ export default function MonthlyReportTables({
     <div className="space-y-6">
       {/* Filter toggle */}
       <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-slate-500">Prikaži:</span>
-        <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
+        <span className="text-xs font-medium text-[#55565c]">Prikaži:</span>
+        <div className="inline-flex rounded-md border border-[#dadadd] bg-[#f6f6f5] p-0.5">
           <button
             type="button"
-            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${filter === "all" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${filter === "all" ? "bg-white text-[#1d1d1f]" : "text-[#55565c] hover:text-[#1d1d1f]"}`}
             onClick={() => setFilter("all")}
           >
             Svi
           </button>
           <button
             type="button"
-            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${filter === "pending" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${filter === "pending" ? "bg-white text-[#1d1d1f]" : "text-[#55565c] hover:text-[#1d1d1f]"}`}
             onClick={() => setFilter("pending")}
           >
             Neodrađeni
@@ -184,17 +184,17 @@ export default function MonthlyReportTables({
         <div className="flex items-center justify-between px-4 pt-2.5 pb-2">
           <h2 className="text-sm font-semibold">
             Ističe ovaj mjesec
-            <span className="ml-1.5 font-normal text-slate-400">
+            <span className="ml-1.5 font-normal text-[#55565c]">
               ({totalDueItems} aparata, {filteredDue.length} kupaca)
             </span>
           </h2>
         </div>
         <ProgressBar done={totalDoneDue} total={totalDueItems} />
-        <div className="h-px bg-black/10" />
+        <div className="h-px bg-[#dadadd]" />
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-xs font-medium text-slate-500">
+              <tr className="border-b border-[#dadadd] bg-[#f6f6f5] text-left text-xs font-medium text-[#55565c]">
                 <th className="w-10 px-3 py-1.5 text-center">#</th>
                 <th className="px-3 py-1.5">Kupac</th>
                 <th className="w-24 whitespace-nowrap px-3 py-1.5 text-right">Ukupno</th>
@@ -202,17 +202,17 @@ export default function MonthlyReportTables({
                 <th className="w-44 px-3 py-1.5 text-right">Obavijest</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-[#dadadd]">
               {filteredDue.map((c, idx) => {
                 const rowKey = c.departmentId ? `${c.id}::${c.departmentId}` : c.id;
                 const sentAt = sentMap.get(c.id);
                 return (
-                  <tr key={rowKey} className="hover:bg-slate-50/60">
-                    <td className="px-3 py-1 text-center text-xs text-slate-300">{idx + 1}</td>
+                  <tr key={rowKey} className="hover:bg-[#f6f6f5]">
+                    <td className="px-3 py-1 text-center text-xs text-[#55565c]">{idx + 1}</td>
                     <td className="px-3 py-1">
-                      <span className="font-medium text-slate-800">{c.name}</span>
+                      <span className="font-medium text-[#1d1d1f]">{c.name}</span>
                       {c.autoNotify && (
-                        <span className="ml-1.5 rounded-full bg-blue-100 px-1.5 py-px text-[10px] font-medium text-blue-700" title="Automatske obavijesti">AUTO</span>
+                        <span className="ml-1.5 rounded-full bg-[#fff2f4] px-1.5 py-px text-[10px] font-medium text-[#b41238]" title="Automatske obavijesti">AUTO</span>
                       )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-1 text-right">
@@ -228,7 +228,7 @@ export default function MonthlyReportTables({
                     <td className="px-3 py-1 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {sentAt && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700">
                             <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
                             {formatDate(sentAt)}
                           </span>
@@ -236,14 +236,14 @@ export default function MonthlyReportTables({
                         {c.email && mailConnected ? (
                           <Link
                             href={composeUrl(c, "due")}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#dadadd] bg-white px-2 py-0.5 text-[11px] font-medium text-[#55565c] transition-colors hover:border-[#b41238] hover:bg-[#fff2f4] hover:text-[#b41238]"
                           >
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
                             Mail
                           </Link>
                         ) : (
                           !sentAt && (
-                            <span className="text-[11px] text-slate-300">{!c.email ? "Nema emaila" : ""}</span>
+                            <span className="text-[11px] text-[#55565c]">{!c.email ? "Nema emaila" : ""}</span>
                           )
                         )}
                       </div>
@@ -253,7 +253,7 @@ export default function MonthlyReportTables({
               })}
               {filteredDue.length === 0 && (
                 <tr>
-                  <td className="px-3 py-4 text-center text-slate-400" colSpan={5}>
+                  <td className="px-3 py-4 text-center text-[#55565c]" colSpan={5}>
                     {filter === "pending" ? "Svi aparati su servisirani." : "Nema aparata koji ističu u ovom mjesecu."}
                   </td>
                 </tr>
@@ -268,33 +268,33 @@ export default function MonthlyReportTables({
         <div className="px-4 pt-2.5 pb-2">
           <h2 className="text-sm font-semibold">
             Zaostaci — isteklo ranije
-            <span className="ml-1.5 font-normal text-slate-400">
+            <span className="ml-1.5 font-normal text-[#55565c]">
               ({totalOverdueItems} aparata, {totalOverdueCustomers} kupaca)
             </span>
           </h2>
         </div>
-        <div className="h-px bg-black/10" />
+        <div className="h-px bg-[#dadadd]" />
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-xs font-medium text-slate-500">
+              <tr className="border-b border-[#dadadd] bg-[#f6f6f5] text-left text-xs font-medium text-[#55565c]">
                 <th className="w-10 px-3 py-1.5 text-center">#</th>
                 <th className="px-3 py-1.5">Kupac</th>
                 <th className="w-24 whitespace-nowrap px-3 py-1.5 text-right">Količina</th>
                 <th className="w-44 px-3 py-1.5 text-right">Obavijest</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-[#dadadd]">
               {filteredOverdue.map((c, idx) => {
                 const rowKey = c.departmentId ? `${c.id}::${c.departmentId}` : c.id;
                 const sentAt = sentMap.get(c.id);
                 return (
-                  <tr key={rowKey} className="hover:bg-slate-50/60">
-                    <td className="px-3 py-1 text-center text-xs text-slate-300">{idx + 1}</td>
+                  <tr key={rowKey} className="hover:bg-[#f6f6f5]">
+                    <td className="px-3 py-1 text-center text-xs text-[#55565c]">{idx + 1}</td>
                     <td className="px-3 py-1">
-                      <span className="font-medium text-slate-800">{c.name}</span>
+                      <span className="font-medium text-[#1d1d1f]">{c.name}</span>
                       {c.autoNotify && (
-                        <span className="ml-1.5 rounded-full bg-blue-100 px-1.5 py-px text-[10px] font-medium text-blue-700" title="Automatske obavijesti">AUTO</span>
+                        <span className="ml-1.5 rounded-full bg-[#fff2f4] px-1.5 py-px text-[10px] font-medium text-[#b41238]" title="Automatske obavijesti">AUTO</span>
                       )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-1 text-right">
@@ -303,7 +303,7 @@ export default function MonthlyReportTables({
                     <td className="px-3 py-1 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {sentAt && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700">
                             <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
                             {formatDate(sentAt)}
                           </span>
@@ -311,14 +311,14 @@ export default function MonthlyReportTables({
                         {c.email && mailConnected ? (
                           <Link
                             href={composeUrl(c, "overdue")}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#dadadd] bg-white px-2 py-0.5 text-[11px] font-medium text-[#55565c] transition-colors hover:border-[#b41238] hover:bg-[#fff2f4] hover:text-[#b41238]"
                           >
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
                             Mail
                           </Link>
                         ) : (
                           !sentAt && (
-                            <span className="text-[11px] text-slate-300">{!c.email ? "Nema emaila" : ""}</span>
+                            <span className="text-[11px] text-[#55565c]">{!c.email ? "Nema emaila" : ""}</span>
                           )
                         )}
                       </div>
@@ -328,7 +328,7 @@ export default function MonthlyReportTables({
               })}
               {filteredOverdue.length === 0 && (
                 <tr>
-                  <td className="px-3 py-4 text-center text-slate-400" colSpan={4}>
+                  <td className="px-3 py-4 text-center text-[#55565c]" colSpan={4}>
                     {filter === "pending" ? "Svi zaostali aparati su preuzeti ili servisirani." : "Nema zaostataka."}
                   </td>
                 </tr>
@@ -337,7 +337,7 @@ export default function MonthlyReportTables({
           </table>
         </div>
         {overdueHidden > 0 && (
-          <div className="border-t border-slate-100 px-4 py-2 text-center text-xs text-slate-400">
+          <div className="border-t border-[#dadadd] px-4 py-2 text-center text-xs text-[#55565c]">
             i još {overdueHidden} kupaca…
           </div>
         )}

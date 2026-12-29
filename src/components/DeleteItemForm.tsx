@@ -82,8 +82,8 @@ export default function DeleteItemForm({
       className={[
         "inline-flex h-9 w-9 items-center justify-center rounded-lg border cursor-pointer",
         disabled || busy
-          ? "cursor-not-allowed border-gray-200 text-gray-300"
-          : "border-gray-200 text-red-600 hover:bg-red-50",
+          ? "cursor-not-allowed border-[#dadadd] text-[#dadadd]"
+          : "border-[#dadadd] text-red-600 hover:bg-red-50",
       ].join(" ")}
     >
       {busy ? (

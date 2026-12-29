@@ -15,8 +15,8 @@ export default async function PlatformAuditPage() {
   return (
     <main className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Audit log</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Audit log</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Cross-tenant pregled svih audit zapisa (tenant + platform akcije).
         </p>
       </div>

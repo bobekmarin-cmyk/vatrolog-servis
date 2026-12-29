@@ -33,7 +33,7 @@ export default function CustomerDepartmentsFields(props: { defaultRows?: Row[] }
         </button>
       </div>
 
-      <div className="rounded-2xl bg-white shadow-sm">
+      <div className="rounded-md bg-white">
         <div className="divide-y">
           {rows.map((r, idx) => (
             <div key={idx} className="p-3">
@@ -113,7 +113,7 @@ export default function CustomerDepartmentsFields(props: { defaultRows?: Row[] }
         </div>
       </div>
 
-      {!hasAny ? <div className="text-xs text-slate-500">Nema odjeljenja (možeš dodati kasnije u “Uredi”).</div> : null}
+      {!hasAny ? <div className="text-xs text-[#55565c]">Nema odjeljenja (možeš dodati kasnije u “Uredi”).</div> : null}
     </div>
   );
 }

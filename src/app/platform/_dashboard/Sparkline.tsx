@@ -17,7 +17,7 @@ export function Sparkline({
   values,
   width = 80,
   height = 24,
-  className = "text-slate-400",
+  className = "text-[#55565c]",
   ariaLabel,
 }: Props) {
   if (values.length < 2) {

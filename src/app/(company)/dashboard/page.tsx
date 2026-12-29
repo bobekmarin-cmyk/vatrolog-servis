@@ -2,6 +2,13 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import {
+  CalendarClock,
+  CalendarDays,
+  CircleCheck,
+  ClipboardList,
+  Wrench,
+} from "lucide-react";
 import WorkOrderStatusBadge from "@/components/WorkOrderStatusBadge";
 import { customerDisplayName } from "@/lib/customerDisplay";
 import WeeklyChart, { type DayData, type WeekData } from "@/components/WeeklyChart";
@@ -56,99 +63,38 @@ function relativeDueLabel(due: Date, todayStart: Date): { text: string; tone: Du
 }
 
 const DUE_TONE_CLASSES: Record<DueTone, string> = {
-  overdue: "bg-rose-100 text-rose-700 ring-1 ring-rose-200",
-  today: "bg-red-50 text-red-700 ring-1 ring-red-200",
-  soon: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
-  later: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
+  overdue: "bg-[#fff2f4] text-[#b41238]",
+  today: "bg-amber-50 text-amber-800",
+  soon: "bg-amber-50 text-amber-800",
+  later: "bg-[#f6f6f5] text-[#55565c]",
 };
 
-type StatCardTone = "neutral" | "success" | "danger" | "brand" | "warning";
-
-const STAT_TONE: Record<
-  StatCardTone,
-  { ring: string; iconBg: string; iconText: string; value: string }
-> = {
-  neutral: {
-    ring: "ring-slate-200",
-    iconBg: "bg-slate-100",
-    iconText: "text-slate-600",
-    value: "text-slate-900",
-  },
-  success: {
-    ring: "ring-emerald-200",
-    iconBg: "bg-emerald-50",
-    iconText: "text-emerald-600",
-    value: "text-emerald-700",
-  },
-  danger: {
-    ring: "ring-rose-200",
-    iconBg: "bg-rose-50",
-    iconText: "text-rose-600",
-    value: "text-rose-700",
-  },
-  brand: {
-    ring: "ring-red-200",
-    iconBg: "bg-red-50",
-    iconText: "text-red-600",
-    value: "text-red-700",
-  },
-  warning: {
-    ring: "ring-amber-200",
-    iconBg: "bg-amber-50",
-    iconText: "text-amber-700",
-    value: "text-amber-700",
-  },
-};
-
-function StatCard({
+function MetricLink({
+  href,
   label,
   value,
-  icon,
-  tone,
-  emphasize,
+  icon: Icon,
+  valueClass,
 }: {
+  href: string;
   label: string;
-  value: number | string;
-  icon: string;
-  tone: StatCardTone;
-  emphasize?: boolean;
+  value: number;
+  icon: typeof Wrench;
+  valueClass: string;
 }) {
-  const t = STAT_TONE[tone];
   return (
-    <div
-      className={[
-        "rounded-2xl bg-white p-4 shadow-sm ring-1 transition-shadow hover:shadow",
-        t.ring,
-        emphasize ? "ring-2" : "",
-      ].join(" ")}
+    <Link
+      href={href}
+      className="surface flex items-center gap-3 px-4 py-3 hover:bg-[#f6f6f5]"
     >
-      <div className="flex items-center gap-3">
-        <div
-          className={[
-            "flex h-9 w-9 items-center justify-center rounded-xl text-base",
-            t.iconBg,
-            t.iconText,
-          ].join(" ")}
-          aria-hidden
-        >
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            {label}
-          </div>
-          <div
-            className={[
-              "tabular-nums leading-tight",
-              emphasize ? "text-3xl font-black" : "text-2xl font-bold",
-              t.value,
-            ].join(" ")}
-          >
-            {value}
-          </div>
-        </div>
-      </div>
-    </div>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#dadadd] bg-white text-[#55565c]">
+        <Icon size={16} strokeWidth={1.75} aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-xs text-[#55565c]">{label}</span>
+        <span className={`block text-2xl font-semibold tabular-nums leading-tight ${valueClass}`}>{value}</span>
+      </span>
+    </Link>
   );
 }
 
@@ -185,9 +131,7 @@ export default async function DashboardPage() {
   });
 
   const allItems = activeOrders.flatMap((o) => o.items);
-  const totalInService = allItems.length;
-  const servicedCount = allItems.filter((i) => i.servicedAt).length;
-  const remainingCount = totalInService - servicedCount;
+  const remainingCount = allItems.filter((i) => !i.servicedAt).length;
 
   const todayDueItems = await prisma.workOrderItem.count({
     where: {
@@ -269,8 +213,6 @@ export default async function DashboardPage() {
   }
 
   const todayServiced = dailyBuckets.get(todayStart.getTime()) ?? 0;
-  const thisWeekTotal =
-    weeklyChart.length > 0 ? weeklyChart[weeklyChart.length - 1].count : 0;
 
   const upcomingDueOrders = await prisma.workOrder.findMany({
     where: {
@@ -295,14 +237,13 @@ export default async function DashboardPage() {
     return { ...o, total, serviced, remaining };
   });
 
-  const pct = totalInService > 0 ? Math.round((servicedCount / totalInService) * 100) : 0;
-
   return (
-    <main className="space-y-6">
-      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-sm font-semibold uppercase tracking-wider text-red-700">
-          Pregled servisa
-        </h1>
+    <main className="space-y-5">
+      <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="h1 text-2xl">Dashboard</h1>
+          <p className="mt-1 text-sm text-[#55565c]">Otvoreni nalozi, rokovi i servisirani aparati.</p>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Link className="btn btn-outline px-3 text-sm" href="/work-orders">
             Svi nalozi
@@ -311,47 +252,48 @@ export default async function DashboardPage() {
             Plan servisa
           </Link>
           <Link className="btn btn-primary px-3 text-sm" href="/work-orders/new">
-            + Novi radni nalog
+            Novi radni nalog
           </Link>
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <StatCard label="U servisu" value={totalInService} icon="📦" tone="neutral" />
-        <StatCard label="Servisirano" value={servicedCount} icon="✅" tone="success" />
-        <StatCard
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <MetricLink
+          href="/work-orders"
           label="Preostalo"
           value={remainingCount}
-          icon="🛠️"
-          tone="danger"
-          emphasize
+          icon={Wrench}
+          valueClass="text-[#1d1d1f]"
         />
-        <StatCard label="Danas" value={todayDueItems} icon="📅" tone="brand" />
-        <StatCard label="Sutra" value={tomorrowDueItems} icon="⏭️" tone="warning" />
+        <MetricLink
+          href="/work-orders"
+          label="Kasni ili dospijeva danas"
+          value={todayDueItems}
+          icon={CalendarClock}
+          valueClass={todayDueItems > 0 ? "text-[#b41238]" : "text-[#1d1d1f]"}
+        />
+        <MetricLink
+          href="/work-orders"
+          label="Sutra"
+          value={tomorrowDueItems}
+          icon={CalendarDays}
+          valueClass={tomorrowDueItems > 0 ? "text-amber-800" : "text-[#1d1d1f]"}
+        />
+        <MetricLink
+          href="/work-orders"
+          label="Servisirano danas"
+          value={todayServiced}
+          icon={CircleCheck}
+          valueClass={todayServiced > 0 ? "text-emerald-700" : "text-[#1d1d1f]"}
+        />
       </section>
 
-      <section className="surface px-4 py-3">
-        <div className="flex items-center justify-between text-xs text-slate-600">
-          <span className="font-semibold text-slate-700">Napredak servisiranja</span>
-          <span className="tabular-nums text-slate-500">
-            {servicedCount} / {totalInService} ·{" "}
-            <span className={pct === 100 ? "text-emerald-700" : "text-red-700"}>{pct}%</span>
-          </span>
-        </div>
-        <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-100">
-          <div
-            className={`h-3 rounded-full transition-all ${pct === 100 ? "bg-emerald-500" : "bg-red-600"}`}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid gap-4 lg:grid-cols-5">
         <section className="surface lg:col-span-3">
           <div className="surface-header pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Otvoreni nalozi</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-[#1d1d1f]">Otvoreni nalozi</h2>
+              <p className="text-xs text-[#55565c]">
                 {activeOrders.length === 0 && totalWorkOrdersCount > 0 ? (
                   <>Riješili ste sve aktivne naloge — otvorite novi kad zatreba.</>
                 ) : (
@@ -359,12 +301,12 @@ export default async function DashboardPage() {
                 )}
               </p>
             </div>
-            <Link className="text-xs font-medium text-red-600 hover:underline" href="/work-orders">
-              Svi nalozi →
+            <Link className="text-xs font-medium text-[#b41238] hover:underline" href="/work-orders">
+              Svi nalozi
             </Link>
           </div>
-          <div className="h-px bg-black/5" />
-          <div className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
+          <div className="h-px bg-[#dadadd]" />
+          <div className="max-h-[420px] divide-y divide-[#dadadd] overflow-y-auto">
             {ordersForList.map((o) => {
               const orderPct = o.total > 0 ? Math.round((o.serviced / o.total) * 100) : 0;
               const allDone = o.remaining === 0 && o.total > 0;
@@ -372,25 +314,25 @@ export default async function DashboardPage() {
                 <Link
                   key={o.id}
                   href={`/work-orders/${o.id}`}
-                  className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50"
+                  className="group flex items-center gap-3 px-4 py-2.5 hover:bg-[#f6f6f5]"
                 >
-                  <span className="shrink-0 font-mono text-xs text-slate-500">{o.orderNumber}</span>
+                  <span className="shrink-0 font-mono text-xs text-[#55565c]">{o.orderNumber}</span>
                   <WorkOrderStatusBadge status={o.status} />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 group-hover:text-slate-900">
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#1d1d1f]">
                     {customerDisplayName(o.customer)}
                     {o.department?.name ? (
-                      <span className="text-slate-500"> · {o.department.name}</span>
+                      <span className="text-[#55565c]"> · {o.department.name}</span>
                     ) : null}
                   </span>
                   <span
-                    className={`shrink-0 tabular-nums text-sm font-semibold ${allDone ? "text-emerald-600" : "text-slate-700"}`}
+                    className={`shrink-0 tabular-nums text-sm font-semibold ${allDone ? "text-emerald-700" : "text-[#1d1d1f]"}`}
                   >
                     {o.serviced}/{o.total}
                   </span>
                   <div className="hidden w-20 shrink-0 sm:block">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ececeb]">
                       <div
-                        className={`h-1.5 rounded-full ${allDone ? "bg-emerald-500" : "bg-red-600"}`}
+                        className={`h-1.5 rounded-full ${allDone ? "bg-emerald-600" : "bg-[#b41238]"}`}
                         style={{ width: `${orderPct}%` }}
                       />
                     </div>
@@ -400,14 +342,14 @@ export default async function DashboardPage() {
             })}
             {activeOrders.length === 0 && (
               <div className="px-4 py-10 text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-2xl">
-                  🧾
+                <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-[#dadadd] text-[#55565c]">
+                  <ClipboardList size={18} strokeWidth={1.75} aria-hidden />
                 </div>
                 {totalWorkOrdersCount > 0 ? (
                   <>
-                    <div className="text-sm font-semibold text-slate-700">Riješili ste sve aktivne naloge.</div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Trenutačno ništa nije u radu — otvorite novi radni nalog kad zatreba, ili pogledajte arhivu.
+                    <div className="text-sm font-semibold text-[#1d1d1f]">Riješili ste sve aktivne naloge.</div>
+                    <p className="mt-1 text-xs text-[#55565c]">
+                      Trenutačno ništa nije u radu — otvorite novi radni nalog kad zatreba, ili pogledajte popis.
                     </p>
                     <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
                       <Link className="btn btn-outline px-3 text-sm" href="/work-orders">
@@ -420,8 +362,8 @@ export default async function DashboardPage() {
                   </>
                 ) : (
                   <>
-                    <div className="text-sm font-semibold text-slate-700">Još nema otvorenih naloga.</div>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <div className="text-sm font-semibold text-[#1d1d1f]">Još nema otvorenih naloga.</div>
+                    <p className="mt-1 text-xs text-[#55565c]">
                       Za početak dodajte prvog kupca ili odmah otvorite radni nalog.
                     </p>
                     <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
@@ -439,97 +381,84 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        <div className="lg:col-span-2 flex flex-col gap-6">
-          <section className="surface p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">Servisirano</h2>
-                <p className="text-xs text-slate-500">
-                  Po danu: zadnjih 7 aktivnih dana · Po tjednu: zadnjih {WEEKS_TO_SHOW} tjedana
-                </p>
-              </div>
-              <div className="flex gap-3 text-[11px] text-slate-500">
-                <div className="text-right">
-                  <div>Danas</div>
-                  <div className="text-sm font-semibold text-emerald-700">{todayServiced}</div>
-                </div>
-                <div className="text-right">
-                  <div>Ovaj tjedan</div>
-                  <div className="text-sm font-semibold text-red-700">{thisWeekTotal}</div>
-                </div>
-              </div>
+        <section className="surface lg:col-span-2">
+          <div className="surface-header pb-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[#1d1d1f]">Nadolazeći rokovi</h2>
+              <p className="text-xs text-[#55565c]">Sljedećih 5 naloga po roku</p>
             </div>
-            <div className="mt-3">
-              <WeeklyChart daily={dailyChart} weekly={weeklyChart} />
+            <Link className="text-xs font-medium text-[#b41238] hover:underline" href="/work-orders">
+              Svi nalozi
+            </Link>
+          </div>
+          <div className="h-px bg-[#dadadd]" />
+          {upcomingDueOrders.length === 0 ? (
+            <div className="px-4 py-8 text-center text-xs text-[#55565c]">
+              Nema naloga s postavljenim rokom.
             </div>
-          </section>
-
-          <section className="surface">
-            <div className="surface-header pb-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">Nadolazeći rokovi</h2>
-                <p className="text-xs text-slate-500">Sljedećih 5 naloga po roku</p>
-              </div>
-              <Link
-                className="text-xs font-medium text-red-600 hover:underline"
-                href="/work-orders"
-              >
-                Svi →
-              </Link>
-            </div>
-            <div className="h-px bg-black/5" />
-            {upcomingDueOrders.length === 0 ? (
-              <div className="px-4 py-6 text-center text-xs text-slate-500">
-                Nema naloga s postavljenim rokom.
-              </div>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {upcomingDueOrders.map((o) => {
-                  const due = o.dueAt as Date;
-                  const rel = relativeDueLabel(due, todayStart);
-                  const servicedItems = o.items.filter((i) => i.servicedAt).length;
-                  const remainingItems = o.items.length - servicedItems;
-                  return (
-                    <li key={o.id}>
-                      <Link
-                        href={`/work-orders/${o.id}`}
-                        className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium text-slate-800">
-                            {customerDisplayName(o.customer)}
-                            {o.department?.name ? (
-                              <span className="text-slate-500"> · {o.department.name}</span>
-                            ) : null}
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
-                            <span className="font-mono">{o.orderNumber}</span>
-                            <span aria-hidden>·</span>
-                            <span>{HR_SHORT_DATE.format(due)}</span>
-                            <span aria-hidden>·</span>
-                            <span>
-                              <b className="tabular-nums text-slate-700">{remainingItems}</b>{" "}
-                              {remainingItems === 1 ? "aparat" : "aparata"} za servis
-                            </span>
-                          </div>
+          ) : (
+            <ul className="divide-y divide-[#dadadd]">
+              {upcomingDueOrders.map((o) => {
+                const due = o.dueAt as Date;
+                const rel = relativeDueLabel(due, todayStart);
+                const servicedItems = o.items.filter((i) => i.servicedAt).length;
+                const remainingItems = o.items.length - servicedItems;
+                return (
+                  <li key={o.id}>
+                    <Link
+                      href={`/work-orders/${o.id}`}
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#f6f6f5]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium text-[#1d1d1f]">
+                          {customerDisplayName(o.customer)}
+                          {o.department?.name ? (
+                            <span className="text-[#55565c]"> · {o.department.name}</span>
+                          ) : null}
                         </div>
-                        <span
-                          className={[
-                            "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                            DUE_TONE_CLASSES[rel.tone],
-                          ].join(" ")}
-                        >
-                          {rel.text}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#55565c]">
+                          <span className="font-mono">{o.orderNumber}</span>
+                          <span>{HR_SHORT_DATE.format(due)}</span>
+                          <span>
+                            <b className="tabular-nums text-[#1d1d1f]">{remainingItems}</b>{" "}
+                            {remainingItems === 1 ? "aparat" : "aparata"} za servis
+                          </span>
+                        </div>
+                      </div>
+                      <span
+                        className={[
+                          "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                          DUE_TONE_CLASSES[rel.tone],
+                        ].join(" ")}
+                      >
+                        {rel.text}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
+
+      <section className="surface p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#1d1d1f]">Servisirano</h2>
+            <p className="text-xs text-[#55565c]">
+              Po danu: zadnjih 7 aktivnih dana · Po tjednu: zadnjih {WEEKS_TO_SHOW} tjedana
+            </p>
+          </div>
+          <div className="text-right">
+            <div className="text-[11px] text-[#55565c]">Danas</div>
+            <div className="text-sm font-semibold tabular-nums text-[#1d1d1f]">{todayServiced}</div>
+          </div>
+        </div>
+        <div className="mt-3">
+          <WeeklyChart daily={dailyChart} weekly={weeklyChart} />
+        </div>
+      </section>
     </main>
   );
 }

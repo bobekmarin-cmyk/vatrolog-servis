@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import DatePickerInput from "@/components/DatePickerInput";
 import { useDialog } from "@/components/ui/useDialog";
+import { TriangleAlert } from "lucide-react";
 
 export default function WorkOrderDateForm({
   orderId,
@@ -59,8 +60,10 @@ export default function WorkOrderDateForm({
       <div>
         <label className="label">Datum radnog naloga</label>
         <div className="mt-1 flex items-center gap-2">
-          <span className="text-sm font-medium text-slate-400">{defaultValue}</span>
-          <span className="text-amber-500" title={disabledReason}>⚠</span>
+          <span className="text-sm font-medium text-[#55565c]">{defaultValue}</span>
+          <span className="text-amber-600" title={disabledReason}>
+            <TriangleAlert size={14} strokeWidth={1.75} aria-hidden />
+          </span>
         </div>
       </div>
     );

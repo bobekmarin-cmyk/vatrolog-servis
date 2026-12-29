@@ -272,19 +272,19 @@ export default function AddExtinguisherForm(props: {
       >
       {title ? (
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-          {subtitle ? <p className="mt-1 text-sm text-slate-500">{subtitle}</p> : null}
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1d1d1f]">{title}</h1>
+          {subtitle ? <p className="mt-1 text-sm text-[#55565c]">{subtitle}</p> : null}
         </div>
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+        <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
           {error}
         </div>
       ) : null}
 
       {/* Interni broj */}
-      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 to-white p-4 ring-1 ring-black/[0.03]">
+      <div className="rounded-md border border-[#dadadd] bg-white p-4">
         <label className="label">Interni broj (opcionalno)</label>
 
         <div className="mt-1 flex items-center gap-2">
@@ -299,7 +299,7 @@ export default function AddExtinguisherForm(props: {
 
           <div className="flex h-10 w-10 shrink-0 items-center justify-center">
             {lookup.status === "checking" && (
-              <span className="text-slate-400" title="Provjeravam…">…</span>
+              <span className="text-[#55565c]" title="Provjeravam…">…</span>
             )}
             {lookup.status === "found" && (
               <span className="text-emerald-600" title="Interni broj postoji">✔</span>
@@ -310,26 +310,26 @@ export default function AddExtinguisherForm(props: {
           </div>
         </div>
 
-        <p className="mt-2 text-xs leading-relaxed text-slate-500">
+        <p className="mt-2 text-xs leading-relaxed text-[#55565c]">
           Ako upišeš interni broj, sustav mora pronaći postojeći aparat i automatski će popuniti polja ispod.
           Ako nema internog broja, ostavi prazno — novi broj dodjeljuje se automatski u formatu šifra servisa (2) + težina (3) + redni broj (5), npr. 0100300001.
         </p>
 
         {internalCode.trim().length === 0 && extinguisherTypeId && lookup.status !== "found" && (
-          <div className="mt-3 text-xs text-slate-700">
+          <div className="mt-3 text-xs text-[#1d1d1f]">
             {previewLoading ? (
-              <span className="text-slate-400">Predloženi interni broj: …</span>
+              <span className="text-[#55565c]">Predloženi interni broj: …</span>
             ) : previewCode ? (
-              <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-sm">
+              <span className="inline-flex items-center gap-2 rounded-lg border border-[#dadadd] bg-white px-2.5 py-1.5">
                 Predloženi interni broj:{" "}
-                <span className="font-mono text-sm font-semibold text-slate-900">{previewCode}</span>
+                <span className="font-mono text-sm font-semibold text-[#1d1d1f]">{previewCode}</span>
               </span>
             ) : null}
           </div>
         )}
 
         {lookup.status === "found" && (
-          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+          <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
             Nađen aparat: <span className="font-mono">{lookup.extinguisher.internalCode}</span>
             {lookup.extinguisher.typeName ? ` · ${lookup.extinguisher.typeName}` : ""}
             {lookup.extinguisher.manufacturerName ? ` · ${lookup.extinguisher.manufacturerName}` : ""}
@@ -337,13 +337,13 @@ export default function AddExtinguisherForm(props: {
         )}
 
         {lookup.status === "not_found" && (
-          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+          <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
             Interni broj nije pronađen. Ako je to novi aparat, ostavi polje prazno i unesi podatke ručno.
           </div>
         )}
 
         {qrCodeValue && qrPreviewDataUrl ? (
-          <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+          <div className="mt-3 flex items-center gap-3 rounded-md border border-[#dadadd] bg-white p-3">
             <Image
               src={qrPreviewDataUrl}
               alt={`QR ${qrCodeValue}`}
@@ -353,11 +353,11 @@ export default function AddExtinguisherForm(props: {
               className="rounded-md"
             />
             <div className="min-w-0 text-xs">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              <div className="text-[11px] font-medium uppercase tracking-wide text-[#55565c]">
                 QR (interni broj)
               </div>
-              <div className="mt-0.5 font-mono text-sm font-semibold text-slate-900">{qrCodeValue}</div>
-              <div className="mt-1 text-slate-500">
+              <div className="mt-0.5 font-mono text-sm font-semibold text-[#1d1d1f]">{qrCodeValue}</div>
+              <div className="mt-1 text-[#55565c]">
                 Naljepnicu možeš ispisati kasnije iz popisa aparata.
               </div>
             </div>
@@ -415,7 +415,7 @@ export default function AddExtinguisherForm(props: {
                     placeholder={selectedM ? "-- odaberi --" : "Prvo odaberi proizvođača"}
                   />
                   {noTypesForManufacturer ? (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                       Ovaj proizvođač nema unesene tipove aparata. Odaberi drugog proizvođača ili se javi vendoru.
                     </div>
                   ) : null}
@@ -486,11 +486,11 @@ export default function AddExtinguisherForm(props: {
       </div>
 
       {embedded ? null : (
-        <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+        <div className="flex flex-wrap gap-2 border-t border-[#dadadd] pt-4">
           <button
             className={[
               "btn px-5",
-              canSubmit && !submitting ? "btn-primary" : "cursor-not-allowed bg-slate-200 text-slate-500",
+              canSubmit && !submitting ? "btn-primary" : "cursor-not-allowed bg-[#dadadd] text-[#55565c]",
             ].join(" ")}
             type="submit"
             disabled={!canSubmit || submitting}

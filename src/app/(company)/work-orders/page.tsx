@@ -8,6 +8,7 @@ import { customerDisplayName } from "@/lib/customerDisplay";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
 import Pagination from "@/components/Pagination";
 import EmptyState from "@/components/EmptyState";
+import { Check, ClipboardList, Search, TriangleAlert, X } from "lucide-react";
 
 const PAGE_SIZE = 100;
 
@@ -146,7 +147,7 @@ export default async function WorkOrdersPage({
   return (
     <main className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Radni nalozi</h1>
+        <h1 className="text-2xl font-semibold text-[#1d1d1f]">Radni nalozi</h1>
         <div className="flex gap-2">
           <Link className="btn btn-outline px-4" href="/dashboard">
             ← Dashboard
@@ -190,7 +191,7 @@ export default async function WorkOrdersPage({
                 title="Primijeni filter"
                 aria-label="Primijeni filter"
               >
-                ✓
+                <Check size={16} strokeWidth={1.75} aria-hidden />
               </button>
             </form>
 
@@ -208,7 +209,7 @@ export default async function WorkOrdersPage({
                 title="Traži"
                 aria-label="Traži"
               >
-                🔍
+                <Search size={16} strokeWidth={1.75} aria-hidden />
               </button>
               {q ? (
                 <Link
@@ -217,14 +218,14 @@ export default async function WorkOrdersPage({
                   title="Očisti pretragu"
                   aria-label="Očisti pretragu"
                 >
-                  ✕
+                  <X size={16} strokeWidth={1.75} aria-hidden />
                 </Link>
               ) : null}
             </form>
           </div>
 
           {q ? (
-            <p className="mt-2 text-[11px] text-slate-500">
+            <p className="mt-2 text-[11px] text-[#55565c]">
               Pretraga se izvršava samo unutar aktualne godine. Za starije naloge koristi Kupci → Radni nalozi kupca.
             </p>
           ) : null}
@@ -241,7 +242,7 @@ export default async function WorkOrdersPage({
         />
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
+            <thead className="bg-[#f6f6f5]">
               <tr className="text-left">
                 <th className="px-2 py-2">Nalog</th>
                 <th className="px-2 py-2">Datum</th>
@@ -266,7 +267,7 @@ export default async function WorkOrdersPage({
                 const disabledReason = "Nije moguće obrisati: u nalogu postoji servisirana stavka / naljepnica.";
 
                 return (
-                  <tr key={o.id} className="hover:bg-slate-50 whitespace-nowrap">
+                  <tr key={o.id} className="hover:bg-[#f6f6f5] whitespace-nowrap">
                     <td className="px-2 py-2">
                       <div className="flex items-center gap-2">
                         <Link className="underline font-semibold whitespace-nowrap" href={`/work-orders/${o.id}`}>
@@ -277,17 +278,17 @@ export default async function WorkOrdersPage({
                             className="text-amber-500"
                             title="Količina na primci ne poklapa se s brojem stavki u nalogu"
                           >
-                            ⚠
+                            <TriangleAlert size={14} strokeWidth={1.75} aria-hidden />
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-2 py-2 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="px-2 py-2 text-xs text-[#55565c] whitespace-nowrap">
                       {formatDateDdMmYyyy(o.receivedAt)}
                     </td>
                     <td className="px-2 py-2">
                       <div
-                        className="truncate max-w-[360px] font-semibold text-slate-900"
+                        className="truncate max-w-[360px] font-semibold text-[#1d1d1f]"
                         title={
                           o.department?.name
                             ? `${customerDisplayName(o.customer)} · ${o.department.name}`
@@ -296,11 +297,11 @@ export default async function WorkOrdersPage({
                       >
                         {customerDisplayName(o.customer)}
                         {o.department?.name ? (
-                          <span className="font-normal text-slate-500"> · {o.department.name}</span>
+                          <span className="font-normal text-[#55565c]"> · {o.department.name}</span>
                         ) : null}
                       </div>
                     </td>
-                    <td className="px-2 py-2 text-xs text-slate-600 max-w-[140px]">
+                    <td className="px-2 py-2 text-xs text-[#55565c] max-w-[140px]">
                       {o.serviceLocation ? (
                         <div className="flex flex-col gap-0.5">
                           <span className="flex items-center gap-1 whitespace-nowrap">
@@ -317,14 +318,14 @@ export default async function WorkOrdersPage({
                           </span>
                         </div>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-[#55565c]">—</span>
                       )}
                     </td>
-                    <td className="px-2 py-2 text-xs text-slate-500 font-mono whitespace-nowrap">
+                    <td className="px-2 py-2 text-xs text-[#55565c] font-mono whitespace-nowrap">
                       {o.createdByAccountUser?.username ? (
                         o.createdByAccountUser.username
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-[#55565c]">—</span>
                       )}
                     </td>
                     <td className="px-2 py-2 whitespace-nowrap">
@@ -334,13 +335,13 @@ export default async function WorkOrdersPage({
                         return (
                           <div className="flex items-center gap-2">
                             <span
-                              className={`text-base font-bold tabular-nums ${allDone ? "text-emerald-600" : "text-indigo-700"}`}
+                              className={`text-base font-bold tabular-nums ${allDone ? "text-emerald-600" : "text-[#b41238]"}`}
                             >
                               {serviced}/{inOrder}
                             </span>
-                            <div className="h-2 w-16 rounded-full bg-slate-200">
+                            <div className="h-2 w-16 rounded-full bg-[#dadadd]">
                               <div
-                                className={`h-2 rounded-full transition-all ${allDone ? "bg-emerald-500" : "bg-indigo-500"}`}
+                                className={`h-2 rounded-full transition-all ${allDone ? "bg-emerald-500" : "bg-[#b41238]"}`}
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
@@ -376,12 +377,12 @@ export default async function WorkOrdersPage({
                 <tr>
                   <td className="p-0" colSpan={8}>
                     {q ? (
-                      <div className="px-4 py-6 text-center text-sm text-slate-500">
+                      <div className="px-4 py-6 text-center text-sm text-[#55565c]">
                         Nema naloga koji odgovaraju pretrazi <b>{q}</b> u zadanom razdoblju.
                       </div>
                     ) : total === 0 ? (
                       <EmptyState
-                        icon="🧾"
+                        icon={ClipboardList}
                         title="Još nema radnih naloga."
                         description="Otvorite prvi radni nalog za odabranog kupca i njegove aparate. PDF dostavnice se generiraju automatski po zaključavanju naloga."
                         actions={[
@@ -395,7 +396,7 @@ export default async function WorkOrdersPage({
                         hint="Ako još nemate kupca, odmah ga možete dodati iz forme novog naloga."
                       />
                     ) : (
-                      <div className="px-4 py-6 text-center text-sm text-slate-500">
+                      <div className="px-4 py-6 text-center text-sm text-[#55565c]">
                         Nema naloga u zadanom razdoblju.
                       </div>
                     )}
@@ -414,7 +415,7 @@ export default async function WorkOrdersPage({
         />
       </section>
 
-      <p className="mt-3 text-xs text-gray-500">
+      <p className="mt-3 text-xs text-[#55565c]">
         Brisanje naloga je moguće samo ako nema servisiranih stavki (naljepnica/servis).
       </p>
     </main>

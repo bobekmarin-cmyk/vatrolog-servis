@@ -13,7 +13,7 @@ function InfoDot({ text }: { text: string }) {
   return (
     <button
       type="button"
-      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-bold leading-none text-slate-600 hover:bg-slate-100"
+      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#dadadd] bg-[#f6f6f5] text-[10px] font-bold leading-none text-[#55565c] hover:bg-[#f6f6f5]"
       title={text}
       aria-label={text}
     >
@@ -69,13 +69,13 @@ export default function ServiceDrawerForm({
       extinguisherSummaryLeft={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="font-mono text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            <div className="font-mono text-xl font-bold tracking-tight text-[#1d1d1f] sm:text-2xl">
               {data.serialNumber}/{data.productionYear}
             </div>
-            <div className="mt-0.5 text-sm text-slate-700">
-              <span className="font-bold text-slate-900">{data.typeLabel}</span>
-              <span className="text-slate-500"> · </span>
-              <span className="text-slate-600">{data.manufacturerName}</span>
+            <div className="mt-0.5 text-sm text-[#1d1d1f]">
+              <span className="font-bold text-[#1d1d1f]">{data.typeLabel}</span>
+              <span className="text-[#55565c]"> · </span>
+              <span className="text-[#55565c]">{data.manufacturerName}</span>
             </div>
           </div>
           <a

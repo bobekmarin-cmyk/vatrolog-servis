@@ -40,10 +40,10 @@ export default function OwnerOrgSwitcher({
       value={activeOrgId ?? ""}
       disabled={busy}
       onChange={(e) => switchOrg(e.target.value)}
-      className="h-9 max-w-[200px] rounded-md border border-white/30 bg-white/10 px-2 text-sm font-medium text-white outline-none transition hover:bg-white/20 disabled:opacity-60"
+      className="h-9 max-w-[200px] rounded-md border border-[#dadadd] bg-white px-2 text-sm font-medium text-[#1d1d1f] outline-none hover:bg-[#f6f6f5] disabled:opacity-60"
     >
       {orgs.map((o) => (
-        <option key={o.ownerOrgId} value={o.ownerOrgId} className="text-slate-900">
+        <option key={o.ownerOrgId} value={o.ownerOrgId} className="text-[#1d1d1f]">
           {o.name ?? o.oib}
         </option>
       ))}

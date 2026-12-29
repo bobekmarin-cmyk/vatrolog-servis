@@ -20,9 +20,9 @@ export function RiskView({
 
   if (atRisk.length === 0) {
     return (
-      <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-6">
+      <section className="rounded-md border border-emerald-200 bg-emerald-50 p-6">
         <h2 className="text-base font-semibold text-emerald-900">
-          Sve tvrtke su u zdravoj zoni ✓
+          Sve tvrtke su u zdravoj zoni
         </h2>
         <p className="mt-1 text-sm text-emerald-700">
           {scores.length === 0
@@ -37,11 +37,11 @@ export function RiskView({
   const atRiskCount = atRisk.filter((s) => s.klass === "at-risk").length;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white">
-      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+    <section className="rounded-md border border-[#dadadd] bg-white">
+      <div className="flex items-center justify-between border-b border-[#dadadd] px-5 py-3">
         <div>
           <h2 className="text-base font-semibold">Tvrtke koje treba pratiti</h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#55565c]">
             {criticalCount > 0
               ? `${criticalCount} kriticna · ${atRiskCount} rizicna`
               : `${atRiskCount} rizicna`}
@@ -52,36 +52,35 @@ export function RiskView({
         </div>
         <Link
           href="/platform/companies?health=at-risk"
-          className="text-xs font-medium text-slate-600 hover:text-slate-900"
+          className="text-xs font-medium text-[#55565c] hover:text-[#1d1d1f]"
         >
           Sve rizicne →
         </Link>
       </div>
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-[#dadadd]">
         {atRisk.map((s) => {
           const badge = healthClassToBadge(s.klass);
           return (
             <li key={s.companyId} className="flex items-center gap-3 px-5 py-3">
-              <span className="font-mono text-xs text-slate-400 w-8 shrink-0 tabular-nums">
+              <span className="font-mono text-xs text-[#55565c] w-8 shrink-0 tabular-nums">
                 {s.score}
               </span>
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${badge.badgeClass}`}
               >
-                <span aria-hidden="true">{badge.emoji}</span>
                 {badge.label}
               </span>
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/platform/companies/${s.companyId}`}
-                  className="block truncate text-sm font-medium text-slate-900 hover:text-slate-700"
+                  className="block truncate text-sm font-medium text-[#1d1d1f] hover:text-[#1d1d1f]"
                 >
                   {s.companyName}
                 </Link>
-                <div className="truncate text-xs text-slate-500">
+                <div className="truncate text-xs text-[#55565c]">
                   {s.topReason?.label ?? "Bez ocitog razloga"}
                   {s.serviceCode ? (
-                    <span className="ml-2 text-slate-400">· {s.serviceCode}</span>
+                    <span className="ml-2 text-[#55565c]">· {s.serviceCode}</span>
                   ) : null}
                 </div>
               </div>

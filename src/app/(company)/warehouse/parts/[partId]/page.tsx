@@ -138,7 +138,7 @@ export default async function PartStockCardPage({
       </div>
 
       <div>
-        <div className="text-xs uppercase tracking-wide text-slate-500">
+        <div className="text-xs uppercase tracking-wide text-[#55565c]">
           <Link href="/warehouse/parts" className="hover:underline">
             Skladište dijelova
           </Link>{" "}
@@ -149,23 +149,23 @@ export default async function PartStockCardPage({
           / Kartica stanja
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <h1 className="text-3xl font-bold">{part.name}</h1>
+          <h1 className="text-2xl font-semibold">{part.name}</h1>
           {isCustom ? (
-            <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800">
+            <span className="rounded-full bg-[#fff2f4] px-2 py-0.5 text-xs font-semibold text-[#b41238]">
               Vlastiti dio
             </span>
           ) : (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+            <span className="rounded-full bg-[#f6f6f5] px-2 py-0.5 text-xs font-semibold text-[#1d1d1f]">
               Dio iz kataloga proizvođača
             </span>
           )}
           {!isCatalogActive && (
-            <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">
+            <span className="rounded-full bg-[#dadadd] px-2 py-0.5 text-xs font-semibold text-[#1d1d1f]">
               Neaktivan u katalogu
             </span>
           )}
         </div>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-[#55565c]">
           Šifra: <span className="font-mono">{displayCode}</span>
           {!isCustom && mfrCode && mfrCode !== displayCode ? (
             <>
@@ -181,18 +181,18 @@ export default async function PartStockCardPage({
       {/* Stanje */}
       <section className="grid gap-4 md:grid-cols-3">
         <div
-          className={`rounded-xl border p-5 ${
+          className={`rounded-md border p-5 ${
             isNegative
               ? "border-rose-200 bg-rose-50"
               : isLow
                 ? "border-amber-200 bg-amber-50"
-                : "border-slate-200 bg-white"
+                : "border-[#dadadd] bg-white"
           }`}
         >
-          <div className="text-xs uppercase tracking-wide text-slate-500">Trenutno stanje</div>
+          <div className="text-xs uppercase tracking-wide text-[#55565c]">Trenutno stanje</div>
           <div
             className={`mt-1 text-4xl font-bold tabular-nums ${
-              isNegative ? "text-rose-700" : isLow ? "text-amber-700" : "text-slate-900"
+              isNegative ? "text-rose-700" : isLow ? "text-amber-700" : "text-[#1d1d1f]"
             }`}
           >
             {stockQty}
@@ -201,14 +201,14 @@ export default async function PartStockCardPage({
           {!isNegative && isLow && <div className="mt-1 text-xs text-amber-700">Ispod minimuma.</div>}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="text-xs uppercase tracking-wide text-slate-500">Minimalna zaliha</div>
+        <div className="rounded-md border border-[#dadadd] bg-white p-5">
+          <div className="text-xs uppercase tracking-wide text-[#55565c]">Minimalna zaliha</div>
           <MinStockEditor partId={part.id} initial={minStockQty} />
-          <div className="mt-2 text-xs text-slate-500">{"Postavite 0 za „bez upozorenja\"."}</div>
+          <div className="mt-2 text-xs text-[#55565c]">{"Postavite 0 za „bez upozorenja\"."}</div>
         </div>
 
-        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-5">
-          <div className="text-xs uppercase tracking-wide text-slate-500">Akcije</div>
+        <div className="flex flex-col gap-2 rounded-md border border-[#dadadd] bg-[#f6f6f5] p-5">
+          <div className="text-xs uppercase tracking-wide text-[#55565c]">Akcije</div>
           <AdjustStockButton partId={part.id} />
           <Link
             href={`/warehouse/receipts/new?partId=${part.id}`}
@@ -230,13 +230,13 @@ export default async function PartStockCardPage({
       {/* Povijest */}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Povijest ulaza</h2>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#55565c]">
           Prikazuju se primke i ručne korekcije. Izdavanja na radnim nalozima se ne prikazuju ovdje —
           vidljiva su u samom nalogu.
         </p>
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="px-3 py-2">Datum</th>
                 <th className="px-3 py-2">Tip</th>
@@ -249,7 +249,7 @@ export default async function PartStockCardPage({
             </thead>
             <tbody className="divide-y">
               {history.map((h) => (
-                <tr key={`${h.type}-${h.id}`} className="hover:bg-slate-50">
+                <tr key={`${h.type}-${h.id}`} className="hover:bg-[#f6f6f5]">
                   <td className="px-3 py-2 whitespace-nowrap">{formatDateDdMmYyyy(h.date)}</td>
                   <td className="px-3 py-2">
                     <span
@@ -270,7 +270,7 @@ export default async function PartStockCardPage({
                     {h.delta > 0 ? `+${h.delta}` : h.delta}
                   </td>
                   <td className="px-3 py-2">{h.label}</td>
-                  <td className="px-3 py-2 text-slate-600">{h.reference ?? "—"}</td>
+                  <td className="px-3 py-2 text-[#55565c]">{h.reference ?? "—"}</td>
                   <td className="px-3 py-2 font-mono text-xs">
                     {h.receiptId ? (
                       <Link href={`/warehouse/receipts/${h.receiptId}`} className="hover:underline">
@@ -280,12 +280,12 @@ export default async function PartStockCardPage({
                       "—"
                     )}
                   </td>
-                  <td className="px-3 py-2 text-slate-600">{h.actor ?? "—"}</td>
+                  <td className="px-3 py-2 text-[#55565c]">{h.actor ?? "—"}</td>
                 </tr>
               ))}
               {history.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-10 text-center text-slate-500">
+                  <td colSpan={7} className="px-3 py-10 text-center text-[#55565c]">
                     Još nema ulaza za ovaj dio.
                   </td>
                 </tr>

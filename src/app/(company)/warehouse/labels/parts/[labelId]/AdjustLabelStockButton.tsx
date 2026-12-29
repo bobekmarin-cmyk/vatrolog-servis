@@ -77,7 +77,7 @@ export default function AdjustLabelStockButton({
           <>
             <button
               type="button"
-              className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5] disabled:opacity-50"
               onClick={close}
               disabled={saving}
             >
@@ -85,7 +85,7 @@ export default function AdjustLabelStockButton({
             </button>
             <button
               type="button"
-              className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-md bg-[#b41238] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#c21b43] disabled:opacity-50"
               onClick={submit}
               disabled={saving}
             >
@@ -96,7 +96,7 @@ export default function AdjustLabelStockButton({
       >
         <div className="space-y-3 p-5">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
+            <label className="mb-1 block text-sm font-medium text-[#1d1d1f]">
               Promjena (delta)
             </label>
             <input
@@ -107,12 +107,12 @@ export default function AdjustLabelStockButton({
               className="input h-10 w-full"
               disabled={saving}
             />
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-[#55565c]">
               Pozitivan broj povećava stanje, negativan smanjuje. Stanje smije ići u minus.
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Razlog</label>
+            <label className="mb-1 block text-sm font-medium text-[#1d1d1f]">Razlog</label>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}

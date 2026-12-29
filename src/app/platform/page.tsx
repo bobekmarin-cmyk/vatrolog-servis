@@ -57,8 +57,8 @@ export default async function PlatformIndexPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Platform dashboard</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Platform dashboard</h1>
+          <p className="text-sm text-[#55565c]">
             Brzi pregled SaaS operacija prije i nakon launch-a.
           </p>
         </div>

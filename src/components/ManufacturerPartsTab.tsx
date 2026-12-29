@@ -257,7 +257,7 @@ export default function ManufacturerPartsTab(props: {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-base font-semibold">Dijelovi</h3>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-[#55565c]">
               {props.parts.length} u katalogu · uređivanje u modalu
             </p>
           </div>
@@ -285,7 +285,7 @@ export default function ManufacturerPartsTab(props: {
       <section className="surface">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="p-3">Šifra</th>
                 <th className="p-3">Naziv</th>
@@ -297,27 +297,27 @@ export default function ManufacturerPartsTab(props: {
                 <th className="p-3 text-right">Akcije</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {visibleParts.map((p) => {
                 const summary = summarizeTypes(p.typeIds, props.availableTypes);
                 return (
-                  <tr key={p.id} className="hover:bg-slate-50">
+                  <tr key={p.id} className="hover:bg-[#f6f6f5]">
                     <td className="p-3 font-mono text-xs">{p.code}</td>
                     <td className="p-3">{p.name}</td>
-                    <td className="p-3 text-xs text-slate-600">
+                    <td className="p-3 text-xs text-[#55565c]">
                       {p.unit === "KG" ? "kg" : p.unit === "L" ? "L" : "kom"}
                     </td>
-                    <td className="p-3 text-right tabular-nums text-xs text-slate-700">
+                    <td className="p-3 text-right tabular-nums text-xs text-[#1d1d1f]">
                       {fmtPrice(p.defaultPrice)}
                     </td>
                     <td className="p-3">
                       {p.common ? (
                         <span className="badge badge-success">DA</span>
                       ) : (
-                        <span className="text-slate-400 text-xs">—</span>
+                        <span className="text-[#55565c] text-xs">—</span>
                       )}
                     </td>
-                    <td className="p-3 text-xs text-slate-600" title={summary.title}>
+                    <td className="p-3 text-xs text-[#55565c]" title={summary.title}>
                       {summary.label}
                     </td>
                     <td className="p-3">
@@ -360,7 +360,7 @@ export default function ManufacturerPartsTab(props: {
               })}
               {visibleParts.length === 0 && (
                 <tr>
-                  <td className="p-6 text-slate-500 text-center" colSpan={8}>
+                  <td className="p-6 text-[#55565c] text-center" colSpan={8}>
                     {props.parts.length === 0
                       ? "Nema dijelova."
                       : "Nema dijelova koji odgovaraju pretrazi."}
@@ -458,11 +458,11 @@ export default function ManufacturerPartsTab(props: {
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+          <div className="rounded-lg border border-[#dadadd] bg-[#f6f6f5] p-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="text-sm font-semibold text-slate-900">Tipovi aparata</div>
-                <div className="text-xs text-slate-500">
+                <div className="text-sm font-semibold text-[#1d1d1f]">Tipovi aparata</div>
+                <div className="text-xs text-[#55565c]">
                   Odabrano {selectedCount}
                   {totalTypes > 0 ? ` / ${totalTypes}` : ""}
                   {selectedCount === totalTypes && totalTypes > 0 ? " · svi tipovi" : ""}
@@ -490,7 +490,7 @@ export default function ManufacturerPartsTab(props: {
             </div>
 
             {totalTypes === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">
+              <p className="mt-3 text-sm text-[#55565c]">
                 Ovaj proizvođač još nema tipova aparata. Prvo ih dodaj u tabu Aparati.
               </p>
             ) : (
@@ -523,7 +523,7 @@ export default function ManufacturerPartsTab(props: {
                     return (
                       <div
                         key={g.key}
-                        className="rounded-md border border-slate-200 bg-white"
+                        className="rounded-md border border-[#dadadd] bg-white"
                       >
                         <div className="flex items-center gap-2 px-3 py-2">
                           <button
@@ -531,33 +531,33 @@ export default function ManufacturerPartsTab(props: {
                             className="flex min-w-0 flex-1 items-center gap-2 text-left"
                             onClick={() => toggleGroupCollapse(g.key)}
                           >
-                            <span className="text-slate-400 text-xs w-3">
+                            <span className="text-[#55565c] text-xs w-3">
                               {collapsed ? "▸" : "▾"}
                             </span>
-                            <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-[#1d1d1f]">
                               {group.label}
                             </span>
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-[#55565c]">
                               {groupSelected}/{filteredTypes.length}
                             </span>
                           </button>
                           <button
                             type="button"
-                            className="text-xs text-slate-500 hover:text-slate-800 underline-offset-2 hover:underline"
+                            className="text-xs text-[#55565c] hover:text-[#1d1d1f] underline-offset-2 hover:underline"
                             onClick={() => selectGroup(filteredTypes)}
                           >
                             Sve
                           </button>
                           <button
                             type="button"
-                            className="text-xs text-slate-500 hover:text-slate-800 underline-offset-2 hover:underline"
+                            className="text-xs text-[#55565c] hover:text-[#1d1d1f] underline-offset-2 hover:underline"
                             onClick={() => clearGroup(filteredTypes)}
                           >
                             Ništa
                           </button>
                         </div>
                         {!collapsed && (
-                          <div className="flex flex-wrap gap-1.5 border-t border-slate-100 px-3 py-2.5">
+                          <div className="flex flex-wrap gap-1.5 border-t border-[#dadadd] px-3 py-2.5">
                             {filteredTypes.map((t) => {
                               const checked = draft.typeIds.includes(t.id);
                               return (
@@ -569,15 +569,15 @@ export default function ManufacturerPartsTab(props: {
                                   className={[
                                     "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition",
                                     checked
-                                      ? "border-slate-900 bg-slate-900 text-white"
-                                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-400",
+                                      ? "border-[#1d1d1f] bg-[#1d1d1f] text-white"
+                                      : "border-[#dadadd] bg-white text-[#1d1d1f] hover:border-[#b41238]",
                                   ].join(" ")}
                                 >
                                   <span className="font-mono font-medium">{t.code}</span>
                                   {t.agent?.label ? (
                                     <span
                                       className={
-                                        checked ? "text-slate-300" : "text-slate-400"
+                                        checked ? "text-[#55565c]" : "text-[#55565c]"
                                       }
                                     >
                                       {t.agent.label.toLowerCase()}

@@ -190,7 +190,7 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
     if (editing === field) {
       return (
         <textarea
-          className="w-full resize-none rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-red-200"
+          className="w-full resize-none rounded-lg border border-[#dadadd] bg-white px-2.5 py-2 text-sm text-[#1d1d1f] focus:outline-none focus:ring-2 focus:ring-red-200"
           rows={rows}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -204,7 +204,7 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
     }
     return (
       <div
-        className="group/ie cursor-text rounded-lg px-1 py-0.5 transition-colors hover:bg-slate-100"
+        className="group/ie cursor-text rounded-lg px-1 py-0.5 transition-colors hover:bg-[#f6f6f5]"
         onClick={() => setEditing(field)}
         role="button"
         tabIndex={0}
@@ -223,7 +223,7 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
-          className="ml-1.5 inline text-slate-300 opacity-0 transition-opacity group-hover/ie:opacity-100"
+          className="ml-1.5 inline text-[#55565c] opacity-0 transition-opacity group-hover/ie:opacity-100"
           aria-hidden
         >
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -234,13 +234,13 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
+    <div className="overflow-hidden rounded-md border border-[#dadadd] bg-white">
+      <div className="border-b border-[#dadadd] bg-[#f6f6f5] px-4 py-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-medium text-slate-500">Predmet</span>
+          <span className="font-medium text-[#55565c]">Predmet</span>
           {editing === "subject" ? (
             <input
-              className="min-w-[12rem] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-200"
+              className="min-w-[12rem] flex-1 rounded-lg border border-[#dadadd] bg-white px-2.5 py-1.5 text-sm text-[#1d1d1f] focus:outline-none focus:ring-2 focus:ring-red-200"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               onBlur={() => setEditing(null)}
@@ -251,7 +251,7 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
             />
           ) : (
             <span
-              className="group/sub min-w-0 flex-1 cursor-text rounded px-1 py-0.5 text-slate-800 hover:bg-slate-100"
+              className="group/sub min-w-0 flex-1 cursor-text rounded px-1 py-0.5 text-[#1d1d1f] hover:bg-[#f6f6f5]"
               onClick={() => setEditing("subject")}
               role="button"
               tabIndex={0}
@@ -270,7 +270,7 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
-                className="ml-1 inline text-slate-300 opacity-0 transition-opacity group-hover/sub:opacity-100"
+                className="ml-1 inline text-[#55565c] opacity-0 transition-opacity group-hover/sub:opacity-100"
                 aria-hidden
               >
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -284,15 +284,15 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
       <div className="px-5 py-4" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
         <div className={`mb-4 border-b-[3px] ${theme.borderColor} pb-2.5`}>
           <div className={`text-base font-bold ${theme.borderColor.replace("border-", "text-")}`}>{"{ tvrtka }"}</div>
-          <div className="mt-0.5 text-[11px] text-slate-400">{theme.headerText}</div>
+          <div className="mt-0.5 text-[11px] text-[#55565c]">{theme.headerText}</div>
         </div>
 
         <InlineEdit field="greeting" value={greeting} onChange={setGreeting}>
-          <p className="text-sm text-slate-700">{greeting}</p>
+          <p className="text-sm text-[#1d1d1f]">{greeting}</p>
         </InlineEdit>
 
         <InlineEdit field="bodyText" value={bodyText} onChange={setBodyText} rows={3}>
-          <p className="text-sm leading-relaxed text-slate-700">{bodyText}</p>
+          <p className="text-sm leading-relaxed text-[#1d1d1f]">{bodyText}</p>
         </InlineEdit>
 
         <div className="my-3">
@@ -304,16 +304,16 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
         </div>
 
         <InlineEdit field="closingText" value={closingText} onChange={setClosingText} rows={2}>
-          <p className="text-sm leading-relaxed text-slate-700">{closingText}</p>
+          <p className="text-sm leading-relaxed text-[#1d1d1f]">{closingText}</p>
         </InlineEdit>
 
-        <div className="mt-5 border-t border-slate-100 pt-2.5">
-          <p className="text-sm text-slate-500">S poštovanjem,</p>
-          <p className="text-sm font-semibold text-slate-700">{"{ tvrtka }"}</p>
+        <div className="mt-5 border-t border-[#dadadd] pt-2.5">
+          <p className="text-sm text-[#55565c]">S poštovanjem,</p>
+          <p className="text-sm font-semibold text-[#1d1d1f]">{"{ tvrtka }"}</p>
           {(footerNote || editing === "footerNote") && (
             <div className="mt-2">
               <InlineEdit field="footerNote" value={footerNote} onChange={setFooterNote}>
-                <p className="text-[11px] italic text-slate-400">
+                <p className="text-[11px] italic text-[#55565c]">
                   {footerNote || "Podnožje (kliknite za uređivanje)"}
                 </p>
               </InlineEdit>
@@ -322,7 +322,7 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-t border-[#dadadd] bg-[#f6f6f5] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {isDirty && (
             <button
@@ -336,7 +336,7 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
           )}
           <button
             type="button"
-            className="btn btn-ghost px-3 py-1.5 text-xs text-slate-600"
+            className="btn btn-ghost px-3 py-1.5 text-xs text-[#55565c]"
             onClick={handleReset}
             disabled={saving || resetting}
           >
@@ -350,7 +350,7 @@ function TemplateEditor({ tpl, onSaved }: { tpl: Template; onSaved: (t: Template
         </div>
         <div className="flex flex-wrap gap-1">
           {placeholders.map((p) => (
-            <code key={p} className="rounded bg-white px-1.5 py-0.5 text-[10px] text-slate-500 ring-1 ring-slate-200">
+            <code key={p} className="rounded bg-white px-1.5 py-0.5 text-[10px] text-[#55565c] ring-1 ring-[#dadadd]">
               {p}
             </code>
           ))}
@@ -386,7 +386,7 @@ export default function EmailTemplatesSettings({ templates }: Props) {
 
   return (
     <div className="w-full space-y-4">
-      <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+      <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 flex-1">
             <label className="label" htmlFor="email-template-select">
@@ -418,8 +418,8 @@ export default function EmailTemplatesSettings({ templates }: Props) {
           </button>
         </div>
         {!editorOpen && activeTpl ? (
-          <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">
-            <span className="font-semibold text-slate-700">Predmet: </span>
+          <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-[#55565c]">
+            <span className="font-semibold text-[#1d1d1f]">Predmet: </span>
             {activeTpl.subject}
           </p>
         ) : null}
@@ -428,13 +428,13 @@ export default function EmailTemplatesSettings({ templates }: Props) {
       {editorOpen && activeTpl ? (
         <div className="space-y-2">
           <TemplateEditor key={activeTpl.type} tpl={activeTpl} onSaved={handleSaved} />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#55565c]">
             Kliknite na dio teksta u pregledu za izmjenu. Dostupni su zamjenski tagovi ispod (npr.{" "}
-            <code className="rounded bg-slate-100 px-1">{"{mjesec}"}</code>).
+            <code className="rounded bg-[#f6f6f5] px-1">{"{mjesec}"}</code>).
           </p>
         </div>
       ) : (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#55565c]">
           Odaberite vrstu poruke gore i otvorite <strong>Uredi predložak</strong> kada želite mijenjati sadržaj.
         </p>
       )}

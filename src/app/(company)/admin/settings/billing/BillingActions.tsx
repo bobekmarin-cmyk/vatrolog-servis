@@ -77,7 +77,7 @@ export default function BillingActions({
         <button
           onClick={openPortal}
           disabled={loading}
-          className="w-full rounded-md border border-slate-300 py-2 font-medium hover:bg-slate-50 disabled:opacity-50"
+          className="w-full rounded-md border border-[#dadadd] py-2 font-medium hover:bg-[#f6f6f5] disabled:opacity-50"
         >
           {loading ? "..." : "Upravljanje pretplatom"}
         </button>

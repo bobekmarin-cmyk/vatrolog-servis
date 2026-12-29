@@ -14,13 +14,13 @@ const LEVEL_STYLES: Record<HealthLevel, { dot: string; text: string; ring: strin
   },
   down: {
     dot: "bg-red-500",
-    text: "text-red-700",
+    text: "text-[#b41238]",
     ring: "ring-red-200",
   },
   off: {
-    dot: "bg-slate-400",
-    text: "text-slate-600",
-    ring: "ring-slate-200",
+    dot: "bg-[#dadadd]",
+    text: "text-[#55565c]",
+    ring: "ring-[#dadadd]",
   },
 };
 
@@ -48,10 +48,10 @@ export function HealthStrip({ items }: { items: HealthItem[] }) {
   return (
     <section
       aria-label="Operativni status"
-      className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+      className="rounded-md border border-[#dadadd] bg-white px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="flex items-center gap-2 pr-3 border-r border-slate-200">
+        <div className="flex items-center gap-2 pr-3 border-r border-[#dadadd]">
           <span
             className={`inline-block h-2.5 w-2.5 rounded-full ring-2 ${LEVEL_STYLES[worst].dot} ${LEVEL_STYLES[worst].ring}`}
             aria-hidden="true"
@@ -72,9 +72,9 @@ export function HealthStrip({ items }: { items: HealthItem[] }) {
                 className={`inline-block h-2 w-2 rounded-full ${style.dot}`}
                 aria-hidden="true"
               />
-              <span className="font-medium text-slate-700">{item.label}</span>
-              <span className="hidden text-slate-500 sm:inline">·</span>
-              <span className="hidden text-slate-500 sm:inline truncate max-w-[18ch] lg:max-w-[28ch]">
+              <span className="font-medium text-[#1d1d1f]">{item.label}</span>
+              <span className="hidden text-[#55565c] sm:inline">·</span>
+              <span className="hidden text-[#55565c] sm:inline truncate max-w-[18ch] lg:max-w-[28ch]">
                 {item.detail}
               </span>
             </span>

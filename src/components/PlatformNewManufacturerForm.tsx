@@ -23,7 +23,7 @@ export default function PlatformNewManufacturerForm() {
           placeholder="npr. Klaleda d.o.o."
           required
         />
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-[#55565c]">
           Puni legalni naziv. Vidi se u platform admin sučelju.
         </p>
       </div>
@@ -36,7 +36,7 @@ export default function PlatformNewManufacturerForm() {
           className="input"
           placeholder="npr. KLALEDA"
         />
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-[#55565c]">
           Skraćeni naziv koji se prikazuje na otpremnicama, upisnicima, servisnim nalozima i ostalim
           dokumentima. Ako je prazno, koristi se puni naziv.
         </p>

@@ -123,7 +123,7 @@ export default function ServiceCatalogTable({ rows }: { rows: ServiceCatalogRow[
 
       <MinimalTableShell className="max-h-[28rem] overflow-y-auto">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 z-[1] border-b border-slate-200 bg-white text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          <thead className="sticky top-0 z-[1] border-b border-[#dadadd] bg-white text-left text-[11px] font-medium uppercase tracking-wide text-[#55565c]">
             <tr>
               <th className={MIN_TABLE_TH + " w-[140px]"}>Šifra</th>
               <th className={MIN_TABLE_TH}>Usluga</th>
@@ -132,17 +132,17 @@ export default function ServiceCatalogTable({ rows }: { rows: ServiceCatalogRow[
               <th className={MIN_TABLE_TH + " w-[100px] text-right"}>Akcije</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#dadadd]">
             {visible.map((r) => (
-              <tr key={r.id} className="hover:bg-slate-50/60">
-                <td className={MIN_TABLE_TD + " font-mono text-xs text-slate-900"}>
-                  {(r.code ?? "").length > 0 ? r.code : <span className="text-slate-400">—</span>}
+              <tr key={r.id} className="hover:bg-[#f6f6f5]">
+                <td className={MIN_TABLE_TD + " font-mono text-xs text-[#1d1d1f]"}>
+                  {(r.code ?? "").length > 0 ? r.code : <span className="text-[#55565c]">—</span>}
                 </td>
-                <td className={MIN_TABLE_TD + " whitespace-nowrap font-medium text-slate-900"}>
+                <td className={MIN_TABLE_TD + " whitespace-nowrap font-medium text-[#1d1d1f]"}>
                   {r.kindLabel}
                 </td>
-                <td className={MIN_TABLE_TD + " text-slate-700"}>{r.itemLabel}</td>
-                <td className={MIN_TABLE_TD + " text-right tabular-nums text-slate-700"}>
+                <td className={MIN_TABLE_TD + " text-[#1d1d1f]"}>{r.itemLabel}</td>
+                <td className={MIN_TABLE_TD + " text-right tabular-nums text-[#1d1d1f]"}>
                   {formatHrPrice(r.price)}
                 </td>
                 <td className={MIN_TABLE_TD + " text-right"}>
@@ -154,7 +154,7 @@ export default function ServiceCatalogTable({ rows }: { rows: ServiceCatalogRow[
             ))}
             {visible.length === 0 && (
               <tr>
-                <td className="p-6 text-center text-sm text-slate-500" colSpan={5}>
+                <td className="p-6 text-center text-sm text-[#55565c]" colSpan={5}>
                   Nema redaka koji odgovaraju pretrazi.
                 </td>
               </tr>
@@ -163,7 +163,7 @@ export default function ServiceCatalogTable({ rows }: { rows: ServiceCatalogRow[
         </table>
       </MinimalTableShell>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-[#55565c]">
         Savjet: ista šifra može se koristiti za više medija (npr. prah i pjena) kod istog aparata — ali
         samo kad se poklapaju izvedba, kapacitet i tip pregleda.
       </p>
@@ -194,11 +194,11 @@ export default function ServiceCatalogTable({ rows }: { rows: ServiceCatalogRow[
       >
         {editingRow ? (
           <div className="space-y-4">
-            <div className="rounded-lg bg-slate-50 px-3 py-2 text-sm">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Usluga</div>
-              <div className="font-medium text-slate-900">{editingRow.kindLabel}</div>
-              <div className="mt-2 text-xs font-medium uppercase tracking-wide text-slate-500">Aparat</div>
-              <div className="text-slate-800">{editingRow.itemLabel}</div>
+            <div className="rounded-lg bg-[#f6f6f5] px-3 py-2 text-sm">
+              <div className="text-xs font-medium uppercase tracking-wide text-[#55565c]">Usluga</div>
+              <div className="font-medium text-[#1d1d1f]">{editingRow.kindLabel}</div>
+              <div className="mt-2 text-xs font-medium uppercase tracking-wide text-[#55565c]">Aparat</div>
+              <div className="text-[#1d1d1f]">{editingRow.itemLabel}</div>
             </div>
             <div>
               <label className="label" htmlFor="catalog-edit-code">

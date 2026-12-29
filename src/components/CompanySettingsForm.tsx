@@ -71,18 +71,18 @@ export default function CompanySettingsForm(props: Props) {
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10 md:items-start">
         {/* Lijevo — tvrtka i adresa */}
         <div className="min-w-0 space-y-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tvrtka i adresa</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#55565c]">Tvrtka i adresa</h3>
 
           <fieldset className="space-y-4 border-0 p-0">
             <legend className="sr-only">Podaci o tvrtki (samo čitanje)</legend>
             <div>
               <label className="label">Naziv tvrtke</label>
-              <input className="input bg-slate-50 text-slate-700" value={props.name} disabled readOnly />
+              <input className="input bg-[#f6f6f5] text-[#1d1d1f]" value={props.name} disabled readOnly />
             </div>
             <div>
               <label className="label">OIB</label>
               <input
-                className="input bg-slate-50 text-slate-700 tabular-nums"
+                className="input bg-[#f6f6f5] text-[#1d1d1f] tabular-nums"
                 value={props.oib}
                 disabled
                 readOnly
@@ -90,7 +90,7 @@ export default function CompanySettingsForm(props: Props) {
             </div>
           </fieldset>
 
-          <div className="space-y-4 border-t border-slate-100 pt-5">
+          <div className="space-y-4 border-t border-[#dadadd] pt-5">
             <div>
               <label className="label">Ulica i broj</label>
               <input name="street" className="input" defaultValue={props.street} required />
@@ -116,8 +116,8 @@ export default function CompanySettingsForm(props: Props) {
         </div>
 
         {/* Desno — plaćanje i kontakt */}
-        <div className="min-w-0 space-y-5 border-t border-slate-200 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-10">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Plaćanje i kontakt</h3>
+        <div className="min-w-0 space-y-5 border-t border-[#dadadd] pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-10">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#55565c]">Plaćanje i kontakt</h3>
 
           <div className="space-y-4">
             <div>
@@ -162,7 +162,7 @@ export default function CompanySettingsForm(props: Props) {
                 autoComplete="tel"
               />
             </div>
-            <div className="border-t border-slate-100 pt-4">
+            <div className="border-t border-[#dadadd] pt-4">
               <label className="label">Prefiks broja otpremnice</label>
               <input
                 name="deliveryNoteNumberPrefix"
@@ -173,7 +173,7 @@ export default function CompanySettingsForm(props: Props) {
                 title="Dva znaka npr. 10 u broju 10-260001. Prazno = iz šifre servisa."
                 spellCheck={false}
               />
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#55565c]">
                 Dva znaka na početku službenog broja otpremnice (npr. <span className="font-mono">10-260001</span>).
                 Ostavite prazno za automatski izračun iz šifre servisa.
               </p>
@@ -182,7 +182,7 @@ export default function CompanySettingsForm(props: Props) {
         </div>
       </div>
 
-      <div className="mt-8 flex justify-end border-t border-slate-200 pt-6">
+      <div className="mt-8 flex justify-end border-t border-[#dadadd] pt-6">
         <button className="btn btn-primary min-w-[7.5rem] px-6" type="submit" disabled={saving}>
           {saving ? "Spremam…" : "Spremi"}
         </button>

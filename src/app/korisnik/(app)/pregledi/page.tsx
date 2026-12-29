@@ -12,16 +12,16 @@ type PageProps = { searchParams: Promise<{ spremljeno?: string }> };
 function StatCard({ label, value, tone }: { label: string; value: number; tone: "neutral" | "success" | "warning" | "danger" }) {
   const cls =
     tone === "danger"
-      ? "border-red-200 bg-red-50 text-red-700"
+      ? "border-red-200 bg-red-50 text-[#b41238]"
       : tone === "warning"
         ? "border-amber-200 bg-amber-50 text-amber-700"
         : tone === "success"
           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-slate-200 bg-white text-slate-700";
+          : "border-[#dadadd] bg-white text-[#1d1d1f]";
   return (
-    <div className={`rounded-xl border p-4 shadow-sm ${cls}`}>
+    <div className={`rounded-md border p-4 ${cls}`}>
       <div className="text-xs font-semibold uppercase tracking-wide">{label}</div>
-      <div className="mt-1 text-3xl font-bold">{value}</div>
+      <div className="mt-1 text-2xl font-semibold">{value}</div>
     </div>
   );
 }
@@ -53,14 +53,14 @@ export default async function OwnerInspectionsPage({ searchParams }: PageProps) 
     <>
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Redovni pregledi</h1>
-          <p className="mt-1 text-sm text-slate-600">Tromjesečni pregled aparata koji obavlja vlasnik.</p>
+          <h1 className="text-2xl font-semibold text-[#1d1d1f]">Redovni pregledi</h1>
+          <p className="mt-1 text-sm text-[#55565c]">Tromjesečni pregled aparata koji obavlja vlasnik.</p>
         </div>
         <Link href="/korisnik/pregledi/skeniraj" className="btn btn-primary h-9">Skeniraj / unesi pregled</Link>
       </section>
 
       {spremljeno ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
           Pregled je spremljen.
         </div>
       ) : null}
@@ -71,8 +71,8 @@ export default async function OwnerInspectionsPage({ searchParams }: PageProps) 
         <StatCard label="Pregledano na vrijeme" value={Math.max(0, upToDate)} tone="neutral" />
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <header className="border-b border-slate-200 p-4">
+      <section className="rounded-md border border-[#dadadd] bg-white">
+        <header className="border-b border-[#dadadd] p-4">
           <h2 className="text-lg font-semibold">Za pregled</h2>
         </header>
         <div className="overflow-x-auto">
@@ -96,7 +96,7 @@ export default async function OwnerInspectionsPage({ searchParams }: PageProps) 
                   <td className="px-3 py-2">{ext.servicerName}</td>
                   <td className="px-3 py-2">{ext.departmentName ?? "—"}</td>
                   <td className="px-3 py-2">
-                    {state?.lastInspectedAt ? state.lastInspectedAt.toLocaleDateString("hr-HR") : <span className="text-slate-500">nikad</span>}
+                    {state?.lastInspectedAt ? state.lastInspectedAt.toLocaleDateString("hr-HR") : <span className="text-[#55565c]">nikad</span>}
                   </td>
                   <td className="px-3 py-2">
                     {state?.nextDue ? state.nextDue.toLocaleDateString("hr-HR") : "—"}
@@ -114,7 +114,7 @@ export default async function OwnerInspectionsPage({ searchParams }: PageProps) 
               ))}
               {toInspect.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-10 text-center text-slate-500">
+                  <td colSpan={7} className="px-3 py-10 text-center text-[#55565c]">
                     Svi aparati su pregledani na vrijeme.
                   </td>
                 </tr>
@@ -124,8 +124,8 @@ export default async function OwnerInspectionsPage({ searchParams }: PageProps) 
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <header className="border-b border-slate-200 p-4">
+      <section className="rounded-md border border-[#dadadd] bg-white">
+        <header className="border-b border-[#dadadd] p-4">
           <h2 className="text-lg font-semibold">Povijest pregleda</h2>
         </header>
         <div className="overflow-x-auto">
@@ -154,12 +154,12 @@ export default async function OwnerInspectionsPage({ searchParams }: PageProps) 
                     )}
                   </td>
                   <td className="px-3 py-2">{h.performedByName ?? "—"}</td>
-                  <td className="px-3 py-2 text-slate-600">{h.note ?? "—"}</td>
+                  <td className="px-3 py-2 text-[#55565c]">{h.note ?? "—"}</td>
                 </tr>
               ))}
               {history.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-10 text-center text-slate-500">Još nema unesenih pregleda.</td>
+                  <td colSpan={6} className="px-3 py-10 text-center text-[#55565c]">Još nema unesenih pregleda.</td>
                 </tr>
               )}
             </tbody>
@@ -167,8 +167,8 @@ export default async function OwnerInspectionsPage({ searchParams }: PageProps) 
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-        <h2 className="text-base font-semibold text-slate-900">O redovnom pregledu</h2>
+      <section className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-4 text-sm text-[#55565c]">
+        <h2 className="text-base font-semibold text-[#1d1d1f]">O redovnom pregledu</h2>
         <p className="mt-2">
           Redovni pregled vatrogasnog aparata obavlja njegov vlasnik (korisnik), preporučeno je barem jednom u tri mjeseca.
           Obratite pažnju na dostupnost, položaj aparata, njegove oznake, kompletnost i eventualna oštećenja te na stanje

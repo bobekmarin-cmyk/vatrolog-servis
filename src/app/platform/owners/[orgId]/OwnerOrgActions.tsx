@@ -17,10 +17,10 @@ function StatusBadge({ s }: { s: OwnerOrgServicer }) {
   if (s.status === "REQUESTED")
     return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Zahtjev</span>;
   if (s.status === "PENDING_INVITE")
-    return <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800">Pozvan</span>;
+    return <span className="rounded-full bg-[#fff2f4] px-2 py-0.5 text-xs font-semibold text-[#b41238]">Pozvan</span>;
   if (s.linkedToOtherOrg)
-    return <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">Drugi vlasnik</span>;
-  return <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Nije povezano</span>;
+    return <span className="rounded-full bg-[#f6f6f5] px-2 py-0.5 text-xs font-semibold text-[#55565c]">Drugi vlasnik</span>;
+  return <span className="rounded-full bg-[#f6f6f5] px-2 py-0.5 text-xs font-semibold text-[#55565c]">Nije povezano</span>;
 }
 
 export function ServicerTable({ orgId, servicers }: { orgId: string; servicers: OwnerOrgServicer[] }) {
@@ -70,9 +70,9 @@ export function ServicerTable({ orgId, servicers }: { orgId: string; servicers: 
 
   return (
     <div className="space-y-2">
-      {error ? <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}
+      {error ? <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#b41238]">{error}</div> : null}
       <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+        <thead className="bg-[#f6f6f5] text-left text-xs uppercase text-[#55565c]">
           <tr>
             <th className="px-3 py-2">Servis / kupac</th>
             <th className="px-3 py-2">Aparata</th>
@@ -84,10 +84,10 @@ export function ServicerTable({ orgId, servicers }: { orgId: string; servicers: 
           {servicers.map((s) => {
             const busy = busyId === s.linkId || busyId === s.customerId;
             return (
-              <tr key={s.customerId} className="border-t border-slate-100">
+              <tr key={s.customerId} className="border-t border-[#dadadd]">
                 <td className="px-3 py-2">
-                  <div className="font-medium text-slate-800">{s.companyName}</div>
-                  <div className="text-xs text-slate-500">{s.customerName}</div>
+                  <div className="font-medium text-[#1d1d1f]">{s.companyName}</div>
+                  <div className="text-xs text-[#55565c]">{s.customerName}</div>
                 </td>
                 <td className="px-3 py-2">{s.apparatusCount}</td>
                 <td className="px-3 py-2"><StatusBadge s={s} /></td>
@@ -97,7 +97,7 @@ export function ServicerTable({ orgId, servicers }: { orgId: string; servicers: 
                       type="button"
                       disabled={busy}
                       onClick={() => toggleVisibility(s.linkId!, !s.hidden)}
-                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                      className="rounded-md border border-[#dadadd] bg-white px-2.5 py-1 text-xs font-medium text-[#1d1d1f] hover:bg-[#f6f6f5] disabled:opacity-60"
                     >
                       {s.hidden ? "Prikaži" : "Sakrij"}
                     </button>
@@ -106,12 +106,12 @@ export function ServicerTable({ orgId, servicers }: { orgId: string; servicers: 
                       type="button"
                       disabled={busy}
                       onClick={() => force(s.customerId)}
-                      className="rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
+                      className="rounded-md bg-[#1d1d1f] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1d1d1f] disabled:opacity-60"
                     >
                       Prisilno uključi
                     </button>
                   ) : (
-                    <span className="text-xs text-slate-400">—</span>
+                    <span className="text-xs text-[#55565c]">—</span>
                   )}
                 </td>
               </tr>
@@ -119,7 +119,7 @@ export function ServicerTable({ orgId, servicers }: { orgId: string; servicers: 
           })}
           {servicers.length === 0 && (
             <tr>
-              <td colSpan={4} className="px-3 py-8 text-center text-slate-500">Nema servisa za ovaj OIB.</td>
+              <td colSpan={4} className="px-3 py-8 text-center text-[#55565c]">Nema servisa za ovaj OIB.</td>
             </tr>
           )}
         </tbody>
@@ -167,7 +167,7 @@ export function AccountActions({
         type="button"
         disabled={busy !== null}
         onClick={() => call("setRole", { role: role === "ADMIN" ? "MEMBER" : "ADMIN" }, "role")}
-        className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        className="rounded-md border border-[#dadadd] bg-white px-2.5 py-1 text-xs font-medium text-[#1d1d1f] hover:bg-[#f6f6f5] disabled:opacity-60"
       >
         {busy === "role" ? "…" : role === "ADMIN" ? "→ Član" : "→ Admin"}
       </button>
@@ -177,7 +177,7 @@ export function AccountActions({
         onClick={() => {
           if (confirm("Povući pristup ovom računu?")) void call("revoke", {}, "revoke");
         }}
-        className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+        className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-[#b41238] hover:bg-[#fff2f4] disabled:opacity-60"
       >
         {busy === "revoke" ? "…" : "Povuci"}
       </button>
@@ -240,8 +240,8 @@ export function InviteAccountForm({ orgId }: { orgId: string }) {
           {busy ? "Šaljem…" : "Pošalji pozivnicu"}
         </button>
       </div>
-      {msg ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{msg}</div> : null}
-      {error ? <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}
+      {msg ? <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{msg}</div> : null}
+      {error ? <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#b41238]">{error}</div> : null}
     </div>
   );
 }

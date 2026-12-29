@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
+import { TriangleAlert } from "lucide-react";
 
 type Props = {
   daysUntilExpiry: number;
@@ -52,16 +53,16 @@ export default function SubscriptionExpiryBadge({ daysUntilExpiry, activeUntilIs
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-md rounded-xl bg-white shadow-2xl"
+        className="w-full max-w-md rounded-md bg-white"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="rounded-t-xl bg-rose-600 px-5 py-3 text-white">
+        <div className="rounded-t-md bg-[#b41238] px-5 py-3 text-white">
           <div className="flex items-center gap-2 text-base font-bold">
-            <span aria-hidden="true">⚠</span>
+            <TriangleAlert size={16} strokeWidth={1.75} aria-hidden />
             <span>{label}</span>
           </div>
         </div>
-        <div className="space-y-3 px-5 py-4 text-sm text-slate-800">
+        <div className="space-y-3 px-5 py-4 text-sm text-[#1d1d1f]">
           <div>
             Datum isteka pretplate:{" "}
             <b className="tabular-nums">{formatDateDdMmYyyy(activeUntil)}</b>
@@ -71,16 +72,16 @@ export default function SubscriptionExpiryBadge({ daysUntilExpiry, activeUntilIs
             biti <b> onemogućen</b> dok se pretplata ne obnovi.
           </div>
         </div>
-        <div className="flex flex-col justify-end gap-2 rounded-b-xl border-t border-black/10 bg-slate-50 px-5 py-3 sm:flex-row">
+        <div className="flex flex-col justify-end gap-2 rounded-b-md border-t border-[#dadadd] bg-[#f6f6f5] px-5 py-3 sm:flex-row">
           <a
             href="mailto:info@vatrolog.com?subject=Obnova%20VatroLog%20pretplate"
-            className="rounded-md bg-indigo-600 px-4 py-1.5 text-center text-sm font-medium text-white hover:bg-indigo-500"
+            className="rounded-md bg-[#b41238] px-4 py-1.5 text-center text-sm font-medium text-white hover:bg-[#b41238]"
           >
             Zatraži obnovu
           </a>
           <button
             type="button"
-            className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-md border border-[#dadadd] bg-white px-4 py-1.5 text-sm font-medium text-[#1d1d1f] hover:bg-[#f6f6f5]"
             onClick={() => setOpen(false)}
           >
             Zatvori
@@ -95,10 +96,10 @@ export default function SubscriptionExpiryBadge({ daysUntilExpiry, activeUntilIs
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400 whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400 whitespace-nowrap"
         aria-label={label}
       >
-        <span aria-hidden="true">⚠</span>
+        <TriangleAlert size={14} strokeWidth={1.75} aria-hidden />
         <span>{label}</span>
       </button>
 

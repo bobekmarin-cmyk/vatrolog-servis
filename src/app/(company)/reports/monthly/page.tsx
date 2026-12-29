@@ -93,8 +93,8 @@ export default async function MonthlyReportPage({
     <main className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Plan servisa</h1>
-          <p className="text-sm text-slate-500">{monthLabel(month)}</p>
+          <h1 className="text-2xl font-semibold text-[#1d1d1f]">Plan servisa</h1>
+          <p className="text-sm text-[#55565c]">{monthLabel(month)}</p>
         </div>
         <Link className="btn btn-outline px-4" href="/dashboard">← Dashboard</Link>
       </div>
@@ -105,7 +105,6 @@ export default async function MonthlyReportPage({
         </div>
       )}
 
-      {/* Month picker + KPI */}
       <section className="surface p-4">
         <form className="flex flex-wrap items-end gap-3" action="/reports/monthly" method="get">
           <div>
@@ -116,13 +115,17 @@ export default async function MonthlyReportPage({
         </form>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="surface p-4 text-center">
-            <div className="text-xs text-slate-500">Ističe ovaj mjesec</div>
-            <div className="text-2xl font-bold tabular-nums text-amber-700">{dueData.totalItems}</div>
+          <div className="surface p-4">
+            <div className="text-xs text-[#55565c]">Ističe ovaj mjesec</div>
+            <div className={`text-2xl font-semibold tabular-nums ${dueData.totalItems > 0 ? "text-amber-800" : "text-[#1d1d1f]"}`}>
+              {dueData.totalItems}
+            </div>
           </div>
-          <div className="surface p-4 text-center">
-            <div className="text-xs text-slate-500">Zaostaci (isteklo ranije)</div>
-            <div className="text-2xl font-bold tabular-nums text-red-700">{overdueData.totalItems}</div>
+          <div className="surface p-4">
+            <div className="text-xs text-[#55565c]">Zaostaci (isteklo ranije)</div>
+            <div className={`text-2xl font-semibold tabular-nums ${overdueData.totalItems > 0 ? "text-[#b41238]" : "text-[#1d1d1f]"}`}>
+              {overdueData.totalItems}
+            </div>
           </div>
         </div>
       </section>
@@ -133,13 +136,12 @@ export default async function MonthlyReportPage({
         </div>
       )}
 
-      {/* Batch send */}
       {mailConnected && batchEligible.length > 0 && (
         <section className="surface p-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="text-sm font-semibold">Automatske obavijesti</div>
-              <div className="text-xs text-slate-500">
+              <div className="text-sm font-semibold text-[#1d1d1f]">Automatske obavijesti</div>
+              <div className="text-xs text-[#55565c]">
                 {batchEligible.length} kupaca s uključenim automatskim obavještavanjem
               </div>
             </div>
@@ -157,7 +159,6 @@ export default async function MonthlyReportPage({
         </section>
       )}
 
-      {/* Tables */}
       <MonthlyReportTables
         month={month}
         customersDue={dueData.rows}

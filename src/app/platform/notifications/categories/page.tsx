@@ -16,11 +16,11 @@ export default async function PlatformNotificationCategoriesPage() {
   return (
     <main className="space-y-6">
       <div>
-        <Link href="/platform/notifications" className="text-sm text-slate-600 hover:underline">
+        <Link href="/platform/notifications" className="text-sm text-[#55565c] hover:underline">
           ← Sve obavijesti
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">Kategorije obavijesti</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="mt-2 text-2xl font-semibold">Kategorije obavijesti</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Kategorije se koriste za grupiranje poruka adminima tvrtki. Kategorija označena{" "}
           <b>„Ažuriranja”</b> dobija proširen prikaz s detaljnim sekcijama (Novo / Poboljšano /
           Ispravljeno / Važno).

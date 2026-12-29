@@ -6,11 +6,10 @@ type Tone = "neutral" | "success" | "info" | "warning" | "danger";
 type ActionMeta = {
   label: string;
   tone: Tone;
-  icon: string;
 };
 
 const TONE_DOT: Record<Tone, string> = {
-  neutral: "bg-slate-400",
+  neutral: "bg-[#dadadd]",
   success: "bg-emerald-500",
   info: "bg-sky-500",
   warning: "bg-amber-500",
@@ -24,127 +23,108 @@ const TONE_DOT: Record<Tone, string> = {
 function describeAction(action: string): ActionMeta {
   // Egzaktni hitovi (najprecizniji)
   const exact: Record<string, ActionMeta> = {
-    "platform.googleLogin.success": { label: "Google prijava", tone: "success", icon: "🔑" },
+    "platform.googleLogin.success": { label: "Google prijava", tone: "success" },
     "platform.googleLogin.exchange_failed": {
       label: "Google prijava — token failed",
       tone: "danger",
-      icon: "⛔",
     },
     "platform.googleLogin.not_allowlisted": {
       label: "Google prijava — nije na allowlist-u",
       tone: "warning",
-      icon: "🚫",
     },
     "platform.googleLogin.no_match": {
       label: "Google prijava — nema racuna",
       tone: "warning",
-      icon: "❓",
     },
     "registration_request.approve": {
       label: "Zahtjev odobren",
       tone: "success",
-      icon: "✅",
     },
     "registration_request.reject": {
       label: "Zahtjev odbijen",
       tone: "warning",
-      icon: "🚷",
     },
     "registration_request.resend_ack": {
       label: "Zahtjev — re-send potvrde",
       tone: "info",
-      icon: "📨",
     },
     "registration_request.resend_alert": {
       label: "Zahtjev — re-send alert-a",
       tone: "info",
-      icon: "📨",
     },
     "company.impersonate.start": {
       label: "Impersonate start",
       tone: "warning",
-      icon: "👤",
     },
     "company.impersonate.stop": {
       label: "Impersonate stop",
       tone: "neutral",
-      icon: "👤",
     },
     "company.impersonate.write.enable": {
       label: "Impersonate write-mode ON",
       tone: "danger",
-      icon: "✍️",
     },
     "company.impersonate.write.disable": {
       label: "Impersonate write-mode OFF",
       tone: "neutral",
-      icon: "✍️",
     },
     "platform.subscription.block": {
       label: "Tvrtka blokirana",
       tone: "danger",
-      icon: "🔒",
     },
     "platform.subscription.expire": {
       label: "Pretplata istekla",
       tone: "warning",
-      icon: "⏰",
     },
     "subscription.updated": {
       label: "Pretplata azurirana",
       tone: "info",
-      icon: "💳",
     },
     "platform.account.create": {
       label: "Tenant racun kreiran",
       tone: "success",
-      icon: "🏢",
     },
     "platform.account.force-logout": {
       label: "Tenant force logout",
       tone: "warning",
-      icon: "🚪",
     },
     "platform.gmail.connect": {
       label: "Vendor Gmail povezan",
       tone: "success",
-      icon: "📧",
     },
     "platform.gmail.disconnect": {
       label: "Vendor Gmail odvojen",
       tone: "warning",
-      icon: "📧",
     },
     "platform.gmail.test-send": {
       label: "Test mail iz Gmail-a",
       tone: "info",
-      icon: "📧",
     },
-    "password.reset": { label: "Reset lozinke", tone: "info", icon: "🔑" },
+    "password.reset": { label: "Reset lozinke", tone: "info" },
   };
   if (exact[action]) return exact[action];
 
   // Prefix match
   if (action.startsWith("workOrder.")) {
-    return { label: humanize(action), tone: "info", icon: "📋" };
+    return { label: humanize(action), tone: "info" };
   }
   if (action.startsWith("customer.")) {
-    return { label: humanize(action), tone: "info", icon: "👥" };
+    return { label: humanize(action), tone: "info" };
   }
   if (action.startsWith("part") || action.startsWith("stock")) {
-    return { label: humanize(action), tone: "neutral", icon: "📦" };
+    return { label: humanize(action), tone: "neutral" };
   }
   if (action.startsWith("platform.")) {
-    return { label: humanize(action), tone: "neutral", icon: "⚙️" };
+    return { label: humanize(action), tone: "neutral" };
   }
   if (action.startsWith("account.")) {
-    return { label: humanize(action), tone: "info", icon: "👤" };
+    return { label: humanize(action), tone: "info" };
   }
   if (action.startsWith("dsar.")) {
-    return { label: humanize(action), tone: "warning", icon: "🛡️" };
+    return { label: humanize(action), tone: "warning" };
   }
   // fallback
-  return { label: action, tone: "neutral", icon: "·" };
+  return { label: action, tone: "neutral" };
 }
 
 function humanize(action: string): string {
@@ -189,9 +169,9 @@ function shortMeta(meta: Record<string, unknown> | null): string | null {
 export function RecentActivityFeed({ entries }: { entries: RecentActivityEntry[] }) {
   if (entries.length === 0) {
     return (
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="rounded-md border border-[#dadadd] bg-white p-6">
         <h2 className="text-base font-semibold">Posljednje aktivnosti</h2>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-[#55565c]">
           Audit log je prazan. Aktivnosti će se pojaviti čim se nešto dogodi.
         </p>
       </section>
@@ -201,45 +181,39 @@ export function RecentActivityFeed({ entries }: { entries: RecentActivityEntry[]
   const now = new Date();
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white">
-      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+    <section className="rounded-md border border-[#dadadd] bg-white">
+      <div className="flex items-center justify-between border-b border-[#dadadd] px-5 py-3">
         <h2 className="text-base font-semibold">Posljednje aktivnosti</h2>
         <Link
           href="/platform/audit"
-          className="text-xs font-medium text-slate-600 hover:text-slate-900"
+          className="text-xs font-medium text-[#55565c] hover:text-[#1d1d1f]"
         >
           Otvori puni log →
         </Link>
       </div>
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-[#dadadd]">
         {entries.map((e) => {
           const meta = describeAction(e.action);
           const detail = shortMeta(e.meta);
           return (
             <li key={e.id} className="flex items-start gap-3 px-5 py-3">
-              <span
-                className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center"
-                aria-hidden="true"
-              >
-                {meta.icon}
-              </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 text-sm">
                   <span
                     className={`inline-block h-1.5 w-1.5 rounded-full ${TONE_DOT[meta.tone]}`}
                     aria-hidden="true"
                   />
-                  <span className="font-medium text-slate-900">{meta.label}</span>
+                  <span className="font-medium text-[#1d1d1f]">{meta.label}</span>
                   {e.companyName ? (
-                    <span className="truncate text-slate-500">· {e.companyName}</span>
+                    <span className="truncate text-[#55565c]">· {e.companyName}</span>
                   ) : (
-                    <span className="text-slate-400">· sustav</span>
+                    <span className="text-[#55565c]">· sustav</span>
                   )}
                 </div>
                 {detail ? (
-                  <div className="mt-0.5 truncate text-xs text-slate-500">{detail}</div>
+                  <div className="mt-0.5 truncate text-xs text-[#55565c]">{detail}</div>
                 ) : null}
-                <div className="mt-0.5 text-[11px] text-slate-400">
+                <div className="mt-0.5 text-[11px] text-[#55565c]">
                   <span title={e.createdAt.toISOString()}>{timeAgo(e.createdAt, now)}</span>
                   <span className="mx-1">·</span>
                   <span className="font-mono">{e.action}</span>

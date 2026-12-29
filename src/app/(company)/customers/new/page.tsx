@@ -14,7 +14,7 @@ export default async function NewCustomerPage({
   return (
     <main className="max-w-2xl space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Novi kupac</h1>
+        <h1 className="text-2xl font-semibold">Novi kupac</h1>
         <div className="flex gap-2">
           <Link className="btn btn-outline px-4" href={cancelHref}>
             {cancelLabel}

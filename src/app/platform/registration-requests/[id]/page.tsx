@@ -23,7 +23,7 @@ const STATUS_LABEL: Record<string, { label: string; tone: string }> = {
   PENDING: { label: "Na pregledu", tone: "bg-amber-50 text-amber-800 border-amber-200" },
   APPROVED: {
     label: "Odobreno (čeka kreaciju)",
-    tone: "bg-blue-50 text-blue-800 border-blue-200",
+    tone: "bg-[#fff2f4] text-[#b41238] border-[#dadadd]",
   },
   REJECTED: { label: "Odbijeno", tone: "bg-rose-50 text-rose-800 border-rose-200" },
   CONVERTED: {
@@ -60,7 +60,7 @@ export default async function RegistrationRequestDetailPage({
 
   const status = STATUS_LABEL[reg.status] ?? {
     label: reg.status,
-    tone: "bg-slate-50 text-slate-700 border-slate-200",
+    tone: "bg-[#f6f6f5] text-[#1d1d1f] border-[#dadadd]",
   };
   const canDecide = reg.status === "PENDING";
 
@@ -120,12 +120,12 @@ export default async function RegistrationRequestDetailPage({
         <div className="space-y-1">
           <Link
             href="/platform/registration-requests"
-            className="text-xs text-slate-500 hover:text-slate-800 hover:underline"
+            className="text-xs text-[#55565c] hover:text-[#1d1d1f] hover:underline"
           >
             ← Svi zahtjevi
           </Link>
-          <h1 className="text-3xl font-bold">{reg.companyName}</h1>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <h1 className="text-2xl font-semibold">{reg.companyName}</h1>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#55565c]">
             <span
               className={`inline-flex items-center rounded-full border px-2 py-0.5 font-semibold ${status.tone}`}
             >
@@ -137,7 +137,7 @@ export default async function RegistrationRequestDetailPage({
       </div>
 
       {!transportReady && (
-        <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <section className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <div className="font-semibold">Email transport nije konfiguriran</div>
           <p className="mt-1">
             Vendor Gmail nije spojen, a SMTP fallback nije postavljen. Mailovi se
@@ -173,14 +173,14 @@ export default async function RegistrationRequestDetailPage({
           )}
         </dl>
         {reg.note && (
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
+            <div className="text-xs font-semibold uppercase tracking-wide text-[#55565c]">
               Napomena podnositelja
             </div>
-            <p className="mt-1 whitespace-pre-wrap text-slate-800">{reg.note}</p>
+            <p className="mt-1 whitespace-pre-wrap text-[#1d1d1f]">{reg.note}</p>
           </div>
         )}
-        <div className="grid grid-cols-1 gap-3 text-xs text-slate-500 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 text-xs text-[#55565c] sm:grid-cols-2">
           {reg.ip && <Field label="IP" value={reg.ip} small mono />}
           {reg.userAgent && <Field label="User-Agent" value={reg.userAgent} small mono />}
         </div>
@@ -189,7 +189,7 @@ export default async function RegistrationRequestDetailPage({
       <section className="surface p-4 space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="h1">Mailovi</h2>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-[#55565c]">
             Vendor inbox: <code>{vendorInbox ?? "(nije postavljen)"}</code>
             {vendorGmail.connected && vendorGmail.email
               ? ` · transport: Vendor Gmail (${vendorGmail.email})`
@@ -208,9 +208,9 @@ export default async function RegistrationRequestDetailPage({
           adminAccountEmail={adminAccount?.email ?? null}
         />
 
-        <div className="overflow-x-auto rounded-md border border-slate-200">
+        <div className="overflow-x-auto rounded-md border border-[#dadadd]">
           <table className="w-full text-xs">
-            <thead className="bg-slate-50 text-slate-600">
+            <thead className="bg-[#f6f6f5] text-[#55565c]">
               <tr className="text-left">
                 <th className="p-2">Vrijeme</th>
                 <th className="p-2">Primatelj</th>
@@ -220,19 +220,19 @@ export default async function RegistrationRequestDetailPage({
                 <th className="p-2">Subject / greška</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {emailLog.map((row) => (
                 <tr key={row.id} className="align-top">
-                  <td className="p-2 text-slate-600">{fmtDate(row.sentAt)}</td>
-                  <td className="p-2 font-mono text-[11px] text-slate-700">
+                  <td className="p-2 text-[#55565c]">{fmtDate(row.sentAt)}</td>
+                  <td className="p-2 font-mono text-[11px] text-[#1d1d1f]">
                     {row.toEmail}
                   </td>
                   <td className="p-2">
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                    <span className="rounded-full bg-[#f6f6f5] px-2 py-0.5 text-[10px] font-medium text-[#1d1d1f]">
                       {row.kind}
                     </span>
                   </td>
-                  <td className="p-2 text-slate-700">{row.transport ?? "—"}</td>
+                  <td className="p-2 text-[#1d1d1f]">{row.transport ?? "—"}</td>
                   <td className="p-2">
                     {row.status === "SENT" ? (
                       <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
@@ -245,7 +245,7 @@ export default async function RegistrationRequestDetailPage({
                     )}
                   </td>
                   <td className="p-2">
-                    <div className="text-slate-800">{row.subject}</div>
+                    <div className="text-[#1d1d1f]">{row.subject}</div>
                     {row.error && (
                       <div className="mt-0.5 text-rose-700">{row.error}</div>
                     )}
@@ -254,7 +254,7 @@ export default async function RegistrationRequestDetailPage({
               ))}
               {emailLog.length === 0 && (
                 <tr>
-                  <td className="p-3 text-slate-500" colSpan={6}>
+                  <td className="p-3 text-[#55565c]" colSpan={6}>
                     Nema zapisa. Pošalji potvrdu/alert/pozivnicu pa će se ovdje
                     pojaviti povijest.
                   </td>
@@ -306,10 +306,10 @@ export default async function RegistrationRequestDetailPage({
 
       {canDecide && (
         <>
-          <section className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-4">
+          <section className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-5 space-y-4">
             <header className="space-y-1">
-              <h2 className="text-xl font-bold text-slate-900">Odobri i kreiraj tvrtku</h2>
-              <p className="text-sm text-slate-600">
+              <h2 className="text-xl font-semibold text-[#1d1d1f]">Odobri i kreiraj tvrtku</h2>
+              <p className="text-sm text-[#55565c]">
                 Po odobrenju kreiramo Company, neaktivni ADMIN i WORKSHOP račune,
                 servisne lokacije i katalog. Onboarding pozivnica se šalje na e-mail
                 admina; korisnik sam postavlja lozinke i tek time aktivira 30-dnevni
@@ -327,9 +327,9 @@ export default async function RegistrationRequestDetailPage({
             />
           </section>
 
-          <section className="rounded-2xl border border-rose-200 bg-rose-50/60 p-5 space-y-3">
+          <section className="rounded-md border border-rose-200 bg-rose-50/60 p-5 space-y-3">
             <header className="space-y-1">
-              <h2 className="text-xl font-bold text-rose-800">Odbij zahtjev</h2>
+              <h2 className="text-xl font-semibold text-rose-800">Odbij zahtjev</h2>
               <p className="text-sm text-rose-700">
                 Pošaljemo pristojan e-mail s razlogom (ako ga upišeš). Zahtjev se
                 označava kao odbijen i ne kreiraju se nikakvi podaci.
@@ -357,12 +357,12 @@ function Field({
   return (
     <div>
       <dt
-        className={`font-semibold uppercase tracking-wide text-slate-500 ${small ? "text-[10px]" : "text-xs"}`}
+        className={`font-semibold uppercase tracking-wide text-[#55565c] ${small ? "text-[10px]" : "text-xs"}`}
       >
         {label}
       </dt>
       <dd
-        className={`${small ? "text-xs" : "text-sm"} ${mono ? "font-mono break-all" : ""} text-slate-800`}
+        className={`${small ? "text-xs" : "text-sm"} ${mono ? "font-mono break-all" : ""} text-[#1d1d1f]`}
       >
         {value}
       </dd>

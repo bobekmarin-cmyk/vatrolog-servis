@@ -15,8 +15,8 @@ export default async function AdminSettingsLayout({ children }: { children: Reac
   return (
     <main className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Postavke</h1>
-        <p className="mt-1 text-sm text-slate-600">Postavke tvrtke, serviseri i rezervni dijelovi.</p>
+        <h1 className="text-2xl font-semibold">Postavke</h1>
+        <p className="mt-1 text-sm text-[#55565c]">Postavke tvrtke, serviseri i rezervni dijelovi.</p>
       </div>
 
       <section className="surface">

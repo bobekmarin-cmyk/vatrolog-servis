@@ -24,7 +24,7 @@ export default function PlatformEditManufacturerForm(props: {
   return (
     <form action={props.action} method="post" className="surface p-4 space-y-6">
       <div>
-        <h3 className="text-sm font-semibold text-slate-900 mb-3">Osnovni podaci</h3>
+        <h3 className="text-sm font-semibold text-[#1d1d1f] mb-3">Osnovni podaci</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="label">Naziv proizvođača</label>
@@ -35,7 +35,7 @@ export default function PlatformEditManufacturerForm(props: {
               className="input"
               required
             />
-            <p className="mt-1 text-xs text-slate-500">Puni legalni naziv. Vidljiv samo u platform adminu.</p>
+            <p className="mt-1 text-xs text-[#55565c]">Puni legalni naziv. Vidljiv samo u platform adminu.</p>
           </div>
           <div>
             <label className="label">Prikaz na dokumentima (opcionalno)</label>
@@ -46,7 +46,7 @@ export default function PlatformEditManufacturerForm(props: {
               className="input"
               placeholder="npr. KLALEDA"
             />
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#55565c]">
               Skraćeni naziv na otpremnicama, upisnicima, servisnim nalozima i ostalim dokumentima. Prazno = puni naziv.
             </p>
           </div>
@@ -80,7 +80,7 @@ export default function PlatformEditManufacturerForm(props: {
         </div>
       </div>
 
-      <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+      <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-xs text-[#55565c]">
         Pravila unutarnjeg pregleda (UP) definiraju se po <strong>tipu aparata</strong> u kartici „Aparati“.
       </div>
 
