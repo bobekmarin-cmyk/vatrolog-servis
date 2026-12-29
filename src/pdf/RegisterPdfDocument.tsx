@@ -24,6 +24,8 @@ export type RegisterRow = {
   location: string;
   label: string;
   servicedAt: string;
+  scrapped: boolean;
+  scrapReason: string;
 };
 
 export type RegisterCustomerInfo = {
@@ -283,6 +285,12 @@ const styles = StyleSheet.create({
   colLoc: { width: 64 },
   colDate: { width: 52, textAlign: "center" as const },
   tdParts: { lineHeight: 1.25 },
+  scrapNote: {
+    paddingHorizontal: 8,
+    paddingBottom: 4,
+    fontSize: 7.4,
+    color: "#b91c1c",
+  },
 
   empty: {
     paddingVertical: 6,
@@ -524,26 +532,33 @@ export default function RegisterPdfDocument({ data }: { data: RegisterPdfData })
             </View>
           ) : (
             tableItems.map((it) => (
-              <View key={it.key} style={rowStyle(it.row, it.zebra)} wrap={false}>
-                <Text style={[styles.td, styles.colRbr]}>{it.row.rbr}</Text>
-                <Text style={[styles.td, styles.colMfr]}>
-                  {oneLineManufacturer(it.row.manufacturer)}
-                </Text>
-                <Text style={[styles.td, styles.colType]}>{it.row.type}</Text>
-                <Text style={[styles.td, styles.colCode]}>{it.row.internalCode || "-"}</Text>
-                <Text style={[styles.td, styles.colSerial]}>
-                  {oneLineSerial(it.row.serial)}
-                </Text>
-                <Text style={[styles.td, styles.colYear]}>{it.row.year ?? "-"}</Text>
-                <Text style={[styles.td, styles.colInt]}>{it.row.internal}</Text>
-                <Text style={[styles.td, styles.colLabel]}>{it.row.label}</Text>
-                <Text style={[styles.td, styles.colParts, styles.tdParts]}>
-                  {it.row.parts || "-"}
-                </Text>
-                <Text style={[styles.td, styles.colNextP]}>{it.row.nextPeriodic}</Text>
-                <Text style={[styles.td, styles.colNextI]}>{it.row.nextInternal}</Text>
-                <Text style={[styles.td, styles.colLoc]}>{it.row.location}</Text>
-                <Text style={[styles.td, styles.colDate]}>{it.row.servicedAt}</Text>
+              <View key={it.key} wrap={false}>
+                <View style={rowStyle(it.row, it.zebra)}>
+                  <Text style={[styles.td, styles.colRbr]}>{it.row.rbr}</Text>
+                  <Text style={[styles.td, styles.colMfr]}>
+                    {oneLineManufacturer(it.row.manufacturer)}
+                  </Text>
+                  <Text style={[styles.td, styles.colType]}>{it.row.type}</Text>
+                  <Text style={[styles.td, styles.colCode]}>{it.row.internalCode || "-"}</Text>
+                  <Text style={[styles.td, styles.colSerial]}>
+                    {oneLineSerial(it.row.serial)}
+                  </Text>
+                  <Text style={[styles.td, styles.colYear]}>{it.row.year ?? "-"}</Text>
+                  <Text style={[styles.td, styles.colInt]}>{it.row.internal}</Text>
+                  <Text style={[styles.td, styles.colLabel]}>{it.row.label}</Text>
+                  <Text style={[styles.td, styles.colParts, styles.tdParts]}>
+                    {it.row.scrapped ? "Rashodovan" : it.row.parts || "-"}
+                  </Text>
+                  <Text style={[styles.td, styles.colNextP]}>{it.row.nextPeriodic}</Text>
+                  <Text style={[styles.td, styles.colNextI]}>{it.row.nextInternal}</Text>
+                  <Text style={[styles.td, styles.colLoc]}>{it.row.location}</Text>
+                  <Text style={[styles.td, styles.colDate]}>{it.row.servicedAt}</Text>
+                </View>
+                {it.row.scrapped ? (
+                  <Text style={styles.scrapNote}>
+                    Razlog rashoda: {it.row.scrapReason || "—"}
+                  </Text>
+                ) : null}
               </View>
             ))
           )}

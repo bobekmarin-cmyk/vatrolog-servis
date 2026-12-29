@@ -17,6 +17,7 @@ import { useContentDrawerPresence } from "@/components/ShellLayoutContext";
 import { useWorkOrderRowHighlight } from "@/components/WorkOrderRowHighlight";
 import { syncWorkOrderDrawerUrl } from "@/lib/workOrderDrawerUrl";
 import type { ServiceFormPayload } from "@/lib/serviceFormData";
+import { Wrench } from "lucide-react";
 
 const FORM_ID = "wo-service-drawer-form";
 
@@ -327,19 +328,7 @@ export function WorkOrderServiceDrawerButton({
         title={label}
         aria-label={label}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="18"
-          height="18"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L3 18l3 3 6.1-6.1a4 4 0 0 0 5.6-5.6l-2.2 2.2-2.8-2.8 2.0-2.5z" />
-        </svg>
+        <Wrench size={18} strokeWidth={1.75} aria-hidden />
       </button>
 
       <Modal

@@ -8,6 +8,7 @@ import { displayManufacturer } from "@/lib/manufacturerDisplay";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
 import { formatValidUntilHR } from "@/lib/validity";
 import { WORK_ORDER_ITEM_ORDER_BY, workOrderItemRbr } from "@/lib/workOrderItemOrder";
+import { isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
 function agentLabel(a: { code?: string; label?: string | null; symbol?: string | null } | null | undefined) {
   if (!a) return "-";
@@ -47,6 +48,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
     .filter(({ item }) => !item.isPlaceholder && item.extinguisher) // samo popunjeni
     .map(({ item: i, rbr }) => {
       const ex = i.extinguisher!;
+      const scrapped = isScrappedExtinguisher(ex);
       return {
         rbr,
         manufacturer: displayManufacturer(ex.manufacturer),
@@ -54,14 +56,16 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
         agent: agentLabel(ex.type?.agent ?? null) || "-",
         serial: ex.serialNumber,
         year: ex.productionYear,
-        internal: i.internalDone ? "DA" : "NE",
-        parts: i.partsText ?? "",
-        nextPeriodic: formatValidUntilHR(i.nextPeriodicDue),
-        nextInternal: formatValidUntilHR(i.nextInternalDue),
+        internal: scrapped ? "-" : i.internalDone ? "DA" : "NE",
+        parts: scrapped ? "Rashodovan" : (i.partsText ?? ""),
+        nextPeriodic: scrapped ? "-" : formatValidUntilHR(i.nextPeriodicDue),
+        nextInternal: scrapped ? "-" : formatValidUntilHR(i.nextInternalDue),
         location: i.serviceLocationText ?? "-",
-        label: i.labelNumber ?? "-",
+        label: scrapped ? "-" : (i.labelNumber ?? "-"),
         servicer: i.servicer?.fullName ?? "-",
-        servicedAt: formatDateDdMmYyyy(i.servicedAt),
+        servicedAt: formatDateDdMmYyyy(scrapped ? ex.scrappedAt ?? i.servicedAt : i.servicedAt),
+        scrapped,
+        scrapReason: (ex.scrapReason ?? "").trim(),
       };
     });
 
@@ -102,9 +106,16 @@ export default async function RegisterPage({ params }: { params: Promise<{ id: s
                 <td className="p-2">{r.serial}</td>
                 <td className="p-2">{r.year}</td>
                 <td className="p-2">{r.internal}</td>
-                <td className="p-2">{r.parts}</td>
-                <td className="p-2">{r.nextPeriodic}</td>
-                <td className="p-2">{r.nextInternal}</td>
+                <td className="p-2">
+                  {r.parts}
+                  {r.scrapped ? (
+                    <div className="mt-1 text-xs text-red-700">
+                      Razlog rashoda: {r.scrapReason || "—"}
+                    </div>
+                  ) : null}
+                </td>
+                <td className={`p-2 ${r.scrapped ? "font-semibold text-red-600" : ""}`}>{r.nextPeriodic}</td>
+                <td className={`p-2 ${r.scrapped ? "font-semibold text-red-600" : ""}`}>{r.nextInternal}</td>
                 <td className="p-2">{r.location}</td>
                 <td className="p-2">{r.label}</td>
                 <td className="p-2">{r.servicer}</td>

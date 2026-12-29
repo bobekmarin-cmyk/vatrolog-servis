@@ -217,6 +217,7 @@ export default function CompanyShell(props: {
   activeServicerCount?: number;
   requireMorningPin?: boolean;
   initialHasAnyPin?: boolean;
+  initialServicers?: Array<{ id: string; fullName: string; hasPin: boolean; activeToday: boolean }>;
   children: React.ReactNode;
 }) {
   const {
@@ -227,6 +228,7 @@ export default function CompanyShell(props: {
     activeServicerCount,
     requireMorningPin,
     initialHasAnyPin,
+    initialServicers,
     children,
   } = props;
   const [open, setOpen] = useState(false);
@@ -341,6 +343,7 @@ export default function CompanyShell(props: {
             <ServicerMorningPinModal
               requireOnLoad={requireMorningPin === true}
               initialHasAnyPin={initialHasAnyPin !== false}
+              initialServicers={initialServicers ?? []}
             />
           </div>
         </div>

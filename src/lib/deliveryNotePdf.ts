@@ -23,6 +23,7 @@ import QRCode from "qrcode";
 import { APP_VERSION } from "@/lib/appVersion";
 import { describeWorkOrderServiceContext } from "@/lib/workOrderDeliveryDisplay";
 import { WORK_ORDER_ITEM_ORDER_BY } from "@/lib/workOrderItemOrder";
+import { isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
 type AgentLite = { code: string; label: string; symbol: string | null } | null;
 type ConstructionLite = {
@@ -104,7 +105,9 @@ export async function renderDeliveryNotePdfBuffer(
 
   const { docId, deliveryNoteAt, generatedAt } = params;
 
-  const realItems = order.items.filter((i) => !i.isPlaceholder && i.extinguisher);
+  const realItems = order.items.filter(
+    (i) => !i.isPlaceholder && i.extinguisher && !isScrappedExtinguisher(i.extinguisher),
+  );
 
   const buckets = new Map<ServiceBucketKey, ServiceBucket>();
   const variantKeysNeedingCodes = new Set<string>();

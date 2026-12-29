@@ -357,7 +357,7 @@ export default async function WorkOrderReportPage({ params }: { params: Promise<
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-800">#{idx + 1}</span>
                 <span className="font-mono text-xs">{ex?.internalCode ?? "-"}</span>
-                {item.servicedAt && <span className="badge badge-success badge-tight">Servisiran</span>}
+                {item.servicedAt && !isScrapped && <span className="badge badge-success badge-tight">Servisiran</span>}
                 {isScrapped && <span className="badge badge-danger badge-tight">Rashodovan</span>}
                 {!item.servicedAt && !isScrapped && <span className="badge badge-warning badge-tight">Neservisiran</span>}
               </div>
@@ -368,10 +368,19 @@ export default async function WorkOrderReportPage({ params }: { params: Promise<
                 {ex && <div>Godina: {ex.productionYear}</div>}
                 {item.labelNumber && <div>Naljepnica: <b>{item.labelNumber}</b></div>}
                 {item.servicer && <div>Serviser: {item.servicer.fullName}</div>}
-                {item.servicedAt && <div>Servisirano: {fmtTs(item.servicedAt)}</div>}
-                {item.internalDone && <div>Unutarnji pregled: DA{item.internalDoneAt ? ` (${fmtTs(item.internalDoneAt)})` : ""}</div>}
-                {item.nextPeriodicDue && <div>PP vrijedi do: {formatValidUntilHR(item.nextPeriodicDue)}</div>}
-                {item.nextInternalDue && <div>UP vrijedi do: {formatValidUntilHR(item.nextInternalDue)}</div>}
+                {item.servicedAt && !isScrapped && <div>Servisirano: {fmtTs(item.servicedAt)}</div>}
+                {item.internalDone && !isScrapped && <div>Unutarnji pregled: DA{item.internalDoneAt ? ` (${fmtTs(item.internalDoneAt)})` : ""}</div>}
+                {isScrapped ? (
+                  <>
+                    <div className="text-red-700">PP vrijedi do: -</div>
+                    <div className="text-red-700">UP vrijedi do: -</div>
+                  </>
+                ) : (
+                  <>
+                    {item.nextPeriodicDue && <div>PP vrijedi do: {formatValidUntilHR(item.nextPeriodicDue)}</div>}
+                    {item.nextInternalDue && <div>UP vrijedi do: {formatValidUntilHR(item.nextInternalDue)}</div>}
+                  </>
+                )}
                 {item.serviceLocationText && <div>Lokacija: {item.serviceLocationText}</div>}
                 {parts.length > 0 && <div className="col-span-2">Dijelovi: {parts.join(", ")}</div>}
                 {item.partsText && <div className="col-span-2">Dijelovi (tekst): {item.partsText}</div>}

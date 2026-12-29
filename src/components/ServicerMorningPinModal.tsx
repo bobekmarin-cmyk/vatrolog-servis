@@ -10,8 +10,6 @@ type ServicerStatus = {
   hasPin: boolean;
 };
 
-type PinMatch = { id: string; fullName: string };
-
 async function fetchServicerStatus(): Promise<ServicerStatus[] | null> {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
@@ -30,9 +28,11 @@ async function fetchServicerStatus(): Promise<ServicerStatus[] | null> {
 export default function ServicerMorningPinModal({
   requireOnLoad = false,
   initialHasAnyPin = true,
+  initialServicers = [],
 }: {
   requireOnLoad?: boolean;
   initialHasAnyPin?: boolean;
+  initialServicers?: ServicerStatus[];
 }) {
   const pinRef = useRef<HTMLInputElement>(null);
   // Server već zna da nema aktivnog servisera. Modal je otvoren čim se klijent
@@ -42,8 +42,9 @@ export default function ServicerMorningPinModal({
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [matches, setMatches] = useState<PinMatch[]>([]);
   const [hasAnyPin, setHasAnyPin] = useState(initialHasAnyPin);
+  const [servicers, setServicers] = useState<ServicerStatus[]>(initialServicers);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,6 +60,7 @@ export default function ServicerMorningPinModal({
         if (requireOnLoad) setOpen(true);
         return;
       }
+      setServicers(list);
       if (list.some((s) => s.activeToday)) {
         setOpen(false);
         return;
@@ -73,42 +75,43 @@ export default function ServicerMorningPinModal({
   }, [requireOnLoad]);
 
   useEffect(() => {
-    if (open && hasAnyPin && pinRef.current) pinRef.current.focus();
-  }, [open, hasAnyPin, matches.length]);
+    if (open && hasAnyPin && selectedId && pinRef.current) pinRef.current.focus();
+  }, [open, hasAnyPin, selectedId]);
 
   function closeWithoutPin() {
     if (hasAnyPin) return;
     setOpen(false);
     setPin("");
     setError("");
-    setMatches([]);
+    setSelectedId(null);
   }
 
   function closeAfterActivation() {
     setOpen(false);
     setPin("");
     setError("");
-    setMatches([]);
+    setSelectedId(null);
   }
 
-  async function submit(servicerId?: string) {
-    if (busy || pin.length !== 4) return;
+  function selectServicer(id: string) {
+    setSelectedId(id);
+    setPin("");
+    setError("");
+  }
+
+  async function submit() {
+    if (busy || !selectedId || pin.length !== 4) return;
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/servicers/activate-pin", {
+      const res = await fetch("/api/servicers/activate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(servicerId ? { pin, servicerId } : { pin }),
+        body: JSON.stringify({ pin, servicerId: selectedId }),
       });
       const data = (await res.json().catch(() => null)) as
-        | { ok?: boolean; name?: string; error?: string; matches?: PinMatch[] }
+        | { ok?: boolean; error?: string }
         | null;
-      if (res.status === 409 && data?.matches?.length) {
-        setMatches(data.matches);
-        setError(data.error ?? "Odaberite svoje ime.");
-        return;
-      }
       if (!res.ok) {
         setError(data?.error ?? "Prijava nije uspjela.");
         return;
@@ -121,6 +124,9 @@ export default function ServicerMorningPinModal({
       setBusy(false);
     }
   }
+
+  const selectable = servicers.filter((s) => s.hasPin);
+  const selected = selectable.find((s) => s.id === selectedId) ?? null;
 
   return (
     <Modal
@@ -137,7 +143,7 @@ export default function ServicerMorningPinModal({
             type="button"
             className="btn btn-primary px-4 py-1.5 text-sm disabled:opacity-60"
             onClick={() => void submit()}
-            disabled={busy || pin.length !== 4 || matches.length > 0}
+            disabled={busy || !selectedId || pin.length !== 4}
           >
             {busy ? "Prijava…" : "Prijavi se"}
           </button>
@@ -154,7 +160,7 @@ export default function ServicerMorningPinModal({
     >
       {hasAnyPin ? (
         <p>
-          Za nastavak rada prijavite servisera 4-znamenkastim PIN-om. Ostali serviseri se
+          Odaberite svoje ime, zatim unesite 4-znamenkasti PIN. Ostali serviseri se
           kasnije prijavljuju u izborniku <span className="font-medium">Serviseri</span>.
         </p>
       ) : (
@@ -165,9 +171,39 @@ export default function ServicerMorningPinModal({
       )}
 
       {hasAnyPin ? (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#55565c]">Serviser</p>
+          {selectable.length === 0 ? (
+            <p className="text-sm text-[#55565c]">Učitavam popis servisera…</p>
+          ) : (
+            <div className="grid gap-2">
+              {selectable.map((s) => {
+                const active = s.id === selectedId;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={[
+                      "w-full rounded-md border px-3 py-2 text-left text-sm font-medium",
+                      active
+                        ? "border-[#b41238] bg-[#fff2f4] text-[#1d1d1f]"
+                        : "border-[#dadadd] bg-white text-[#1d1d1f] hover:bg-[#f6f6f5]",
+                    ].join(" ")}
+                    onClick={() => selectServicer(s.id)}
+                  >
+                    {s.fullName}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {hasAnyPin && selected ? (
         <div>
           <label className="label" htmlFor="morning-servicer-pin">
-            PIN
+            PIN za {selected.fullName}
           </label>
           <input
             ref={pinRef}
@@ -182,34 +218,14 @@ export default function ServicerMorningPinModal({
             onChange={(e) => {
               setPin(e.target.value.replace(/\D/g, "").slice(0, 4));
               setError("");
-              setMatches([]);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && pin.length === 4 && matches.length === 0) {
+              if (e.key === "Enter" && pin.length === 4) {
                 e.preventDefault();
                 void submit();
               }
             }}
           />
-        </div>
-      ) : null}
-
-      {matches.length > 0 ? (
-        <div className="space-y-2">
-          <p className="text-sm text-[#55565c]">Isti PIN ima više servisera. Odaberite svoje ime.</p>
-          <div className="grid gap-2">
-            {matches.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className="btn btn-outline w-full justify-center"
-                disabled={busy}
-                onClick={() => void submit(m.id)}
-              >
-                {m.fullName}
-              </button>
-            ))}
-          </div>
         </div>
       ) : null}
 

@@ -8,7 +8,7 @@ import SubscriptionExpiryBadge from "@/components/SubscriptionExpiryBadge";
 import DialogProvider from "@/components/ui/DialogProvider";
 import { ShellLayoutProvider } from "@/components/ShellLayoutContext";
 import { countUnreadForAccount } from "@/lib/notifications";
-import { lastMorningLogoutAt } from "@/lib/servicerStatus";
+import { isActiveToday } from "@/lib/servicerStatus";
 import { getCompanyCore } from "@/lib/companyCore";
 
 /**
@@ -35,8 +35,7 @@ export default async function CompanyLayout({ children }: { children: React.Reac
 
   // Ova cetiri izvora ne ovise jedan o drugom. Serijski su znacili cetiri
   // odvojena kruga do baze na SVAKOJ stranici tenanta.
-  const morningCutoff = lastMorningLogoutAt();
-  const [subInfo, company, features, unreadNotifications, activeServicerCount, servicerPinCount] =
+  const [subInfo, company, features, unreadNotifications, servicers] =
     await Promise.all([
       getSubscriptionInfo(session.companyId),
       getCompanyCore(session.companyId),
@@ -45,25 +44,24 @@ export default async function CompanyLayout({ children }: { children: React.Reac
         accountUserId: session.accountUserId,
         role: session.role,
       }),
-      // Točkica „Serviseri" u traci — prije je zbog nje svaka stranica slala
-      // dodatni /api/servicers/status zahtjev.
-      prisma.user.count({
+      prisma.user.findMany({
         where: {
           companyId: session.companyId,
           active: true,
           role: "SERVISER",
-          activatedAt: { gte: morningCutoff },
         },
-      }),
-      prisma.user.count({
-        where: {
-          companyId: session.companyId,
-          active: true,
-          role: "SERVISER",
-          pin: { not: null },
-        },
+        orderBy: { fullName: "asc" },
+        select: { id: true, fullName: true, pin: true, activatedAt: true },
       }),
     ]);
+  const morningServicers = servicers.map((s) => ({
+    id: s.id,
+    fullName: s.fullName,
+    hasPin: !!s.pin,
+    activeToday: isActiveToday(s.activatedAt),
+  }));
+  const activeServicerCount = morningServicers.filter((s) => s.activeToday).length;
+  const servicerPinCount = morningServicers.filter((s) => s.hasPin).length;
 
   if (subInfo.status !== "active") {
     redirect("/subscription-expired");
@@ -198,6 +196,7 @@ export default async function CompanyLayout({ children }: { children: React.Reac
           activeServicerCount={activeServicerCount}
           requireMorningPin={activeServicerCount === 0}
           initialHasAnyPin={servicerPinCount > 0}
+          initialServicers={morningServicers}
         >
           {children}
         </CompanyShell>
