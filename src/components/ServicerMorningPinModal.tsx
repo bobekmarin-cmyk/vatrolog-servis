@@ -49,15 +49,21 @@ export default function ServicerMorningPinModal({
   useEffect(() => {
     let cancelled = false;
 
+    // ADMIN ne dobiva obavezni modal. WORKSHOP ga dobiva dok nema aktivnog servisera.
+    if (!requireOnLoad) {
+      setOpen(false);
+      return;
+    }
+
     // Server već zna da nema aktivnog servisera. Modal se mora otvoriti i ako
     // /api/servicers/status padne ili klijentski fetch kasni.
-    if (requireOnLoad) setOpen(true);
+    setOpen(true);
 
     void (async () => {
       const list = await fetchServicerStatus();
       if (cancelled) return;
       if (!list) {
-        if (requireOnLoad) setOpen(true);
+        setOpen(true);
         return;
       }
       setServicers(list);
@@ -212,7 +218,6 @@ export default function ServicerMorningPinModal({
             inputMode="numeric"
             autoComplete="off"
             maxLength={4}
-            placeholder="••••"
             className="input text-center font-mono text-lg tracking-[0.4em]"
             value={pin}
             onChange={(e) => {

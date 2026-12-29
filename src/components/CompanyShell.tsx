@@ -340,11 +340,13 @@ export default function CompanyShell(props: {
             {topBarExtra}
             <ServicerActivationDropdown initialActiveCount={activeServicerCount ?? 0} />
             <LogoutButton className="btn btn-outline" label="Odjava" />
-            <ServicerMorningPinModal
-              requireOnLoad={requireMorningPin === true}
-              initialHasAnyPin={initialHasAnyPin !== false}
-              initialServicers={initialServicers ?? []}
-            />
+            {requireMorningPin === true ? (
+              <ServicerMorningPinModal
+                requireOnLoad
+                initialHasAnyPin={initialHasAnyPin !== false}
+                initialServicers={initialServicers ?? []}
+              />
+            ) : null}
           </div>
         </div>
       </header>

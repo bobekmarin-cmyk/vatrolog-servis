@@ -194,7 +194,7 @@ export default async function CompanyLayout({ children }: { children: React.Reac
           sections={sections}
           topBarExtra={expiryBadge}
           activeServicerCount={activeServicerCount}
-          requireMorningPin={activeServicerCount === 0}
+          requireMorningPin={session.role === "WORKSHOP" && activeServicerCount === 0}
           initialHasAnyPin={servicerPinCount > 0}
           initialServicers={morningServicers}
         >

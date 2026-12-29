@@ -35,7 +35,7 @@ export default async function AdminSettingsServicersPage() {
             </div>
             <div>
               <label className="label">PIN (4 znamenke)</label>
-              <input className="input font-mono tracking-widest text-center" name="pin" type="password" inputMode="numeric" maxLength={4} pattern="\d{4}" placeholder="••••" required />
+              <input className="input font-mono tracking-widest text-center" name="pin" type="password" inputMode="numeric" maxLength={4} pattern="\d{4}" required />
             </div>
             <div className="flex items-end">
               <button className="btn btn-primary px-4" type="submit">
