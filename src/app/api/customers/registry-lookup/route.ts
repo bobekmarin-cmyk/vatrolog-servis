@@ -1,63 +1,34 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { fetchCompanyByOibFromSudreg } from "@/lib/sudreg";
-import { isValidCroatianOib } from "@/schemas/common";
+import { fetchCompanyByOibFromSudreg, SudregError, type SudregErrorCode } from "@/lib/sudreg";
+
+const failures: Record<SudregErrorCode | "UNAUTHENTICATED", [number, string]> = {
+  UNAUTHENTICATED: [401, "Niste prijavljeni."],
+  INVALID_OIB: [400, "OIB nije valjan."],
+  SUBJECT_NOT_FOUND: [404, "Subjekt nije pronađen u Sudskom registru."],
+  SUDREG_NOT_CONFIGURED: [503, "Pristup Sudskom registru nije konfiguriran na poslužitelju."],
+  SUDREG_UNAUTHORIZED: [502, "Sudski registar odbio je autorizaciju poslužitelja."],
+  SUDREG_RATE_LIMITED: [429, "Dosegnut je broj upita Sudskom registru. Pokušajte ponovno za minutu."],
+  SUDREG_NETWORK_ERROR: [503, "Ne mogu se povezati sa Sudskim registrom. Pokušajte ponovno."],
+  SUDREG_SERVER_ERROR: [502, "Sudski registar trenutačno nije dostupan. Pokušajte ponovno."],
+  SUDREG_BAD_REQUEST: [502, "Sudski registar odbio je zahtjev za dohvat podataka."],
+  SUDREG_PARSE_FAILED: [502, "Podaci iz Sudskog registra nisu u očekivanom obliku."],
+};
+
+function failure(code: keyof typeof failures) {
+  const [status, error] = failures[code];
+  return NextResponse.json({ code, error }, { status });
+}
 
 export async function GET(req: Request) {
   const session = await getSession();
-  if (!session) {
-    return NextResponse.json({ error: "Niste prijavljeni." }, { status: 401 });
-  }
+  if (!session) return failure("UNAUTHENTICATED");
 
-  const { searchParams } = new URL(req.url);
-  const oib = String(searchParams.get("oib") ?? "").trim();
-
-  if (!isValidCroatianOib(oib)) {
-    return NextResponse.json({ error: "OIB nije valjan." }, { status: 400 });
-  }
-
+  const oib = new URL(req.url).searchParams.get("oib") ?? "";
   try {
     const company = await fetchCompanyByOibFromSudreg(oib);
     return NextResponse.json(company);
-  } catch (e) {
-    if (e instanceof Error) {
-      switch (e.message) {
-        case "INVALID_OIB":
-          return NextResponse.json({ error: "Neispravan OIB." }, { status: 400 });
-        case "SUBJECT_NOT_FOUND":
-          return NextResponse.json({ error: "Subjekt nije pronađen u Sudskom registru." }, { status: 404 });
-        case "SUDREG_NOT_CONFIGURED":
-          return NextResponse.json(
-            {
-              error:
-                "Sudski registar nije konfiguriran na poslužitelju (nedostaju SUDREG_CLIENT_ID / SUDREG_CLIENT_SECRET). Kontaktirajte vendora.",
-            },
-            { status: 503 },
-          );
-        case "SUDREG_BAD_REQUEST":
-          return NextResponse.json(
-            { error: "Neispravan zahtjev prema Sudskom registru." },
-            { status: 502 }
-          );
-        case "SUDREG_UNAUTHORIZED":
-          return NextResponse.json(
-            { error: "Greška autorizacije prema Sudskom registru. Provjeri API pristupne podatke." },
-            { status: 502 }
-          );
-        case "SUDREG_PARSE_FAILED":
-          return NextResponse.json(
-            { error: "Podaci iz Sudskog registra su u neočekivanom formatu." },
-            { status: 502 }
-          );
-        default:
-          break;
-      }
-    }
-    console.error("[registry-lookup] sudreg error:", e);
-
-    return NextResponse.json(
-      { error: "Greška pri dohvaćanju podataka iz Sudskog registra." },
-      { status: 502 }
-    );
+  } catch (error) {
+    return failure(error instanceof SudregError ? error.code : "SUDREG_SERVER_ERROR");
   }
 }
