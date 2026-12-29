@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Search, X } from "lucide-react";
-import { splitPersonName, type CustomerKind } from "@/lib/customerIdentity";
+import { ArrowLeft, UserRound, X } from "lucide-react";
+import CustomerMatches, { ExistingCustomers, useCustomerMatches } from "@/components/CustomerMatches";
+import { personDisplayName, splitPersonName, type CustomerKind } from "@/lib/customerIdentity";
 import {
   lookupCustomer,
   mergeRegistryLookupIntoDraft,
@@ -33,9 +34,8 @@ type Props = {
   onBlockingChange?: (blocked: boolean) => void;
   onClear?: () => void;
   onExisting?: (customer: CustomerDTO) => void;
-  onSearch?: () => void;
+  existingAction?: string;
   onQuickCreate?: (value: CustomerIdentityFormValue) => void;
-  existingForOrder?: boolean;
   children?: ReactNode;
 };
 
@@ -66,20 +66,29 @@ export default function CustomerIdentityForm({
   onBlockingChange,
   onClear,
   onExisting,
-  onSearch,
+  existingAction = "Odaberi",
   onQuickCreate,
-  existingForOrder,
   children,
 }: Props) {
   const [value, setValue] = useState(() => emptyValue(initial));
   const [lookup, setLookup] = useState<CustomerLookupResult | { kind: "loading" } | null>(null);
+  const businessDraft = useRef<{ value: CustomerIdentityFormValue; lookup: typeof lookup } | null>(null);
+  const personDraft = useRef<CustomerIdentityFormValue | null>(null);
   const request = useRef<AbortController | null>(null);
   const oibInput = useRef<HTMLInputElement>(null);
   const creating = mode === "create";
   const loading = lookup?.kind === "loading";
-  const blocked = loading || (creating && !value.type);
   const isPerson = value.type === "PERSON";
-  const withoutOib = creating && isPerson && !value.oib;
+  const term = isPerson ? personDisplayName(value.firstName, value.lastName) : value.name.trim();
+  const search = useCustomerMatches(creating && !value.oib ? term : "", isPerson);
+  const hasRequiredFields = isPerson
+    ? value.firstName.trim() && value.lastName.trim()
+    : value.name.trim() && value.street.trim() && value.city.trim() && (value.type !== "CRAFT" || value.postalCode.trim());
+  const confirmed = (value.type === "LEGAL" && lookup?.kind === "found")
+    || (isPerson && !value.oib)
+    || ((value.type === "CRAFT" || isPerson) && lookup?.kind === "not_found");
+  const blocked = loading || (creating && (!confirmed || !hasRequiredFields || search.blocked));
+  const showDetails = value.type || (creating && term && !search.exact && lookup?.kind !== "existing" && lookup?.kind !== "not_found");
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -92,7 +101,7 @@ export default function CustomerIdentityForm({
     setValue(next);
   }
 
-  async function runLookup(oib: string) {
+  async function runLookup(oib: string, person = isPerson) {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -101,9 +110,7 @@ export default function CustomerIdentityForm({
       const result = await lookupCustomer(oib, mode, controller.signal);
       if (controller.signal.aborted) return;
       setLookup(result);
-      if (result.kind === "existing") {
-        onExisting?.(result.customer);
-      } else if (result.kind === "found") {
+      if (result.kind === "found" && !(creating && person)) {
         setValue((prev) => ({
           ...prev,
           type: creating ? "LEGAL" : prev.type || "LEGAL",
@@ -119,16 +126,39 @@ export default function CustomerIdentityForm({
   function changeOib(input: string) {
     const oib = input.replace(/\s/g, "");
     if (oib === value.oib) return;
-    // A correction must always re-check the type, even for a previously chosen person.
-    const draft = creating
-      ? emptyValue(oib ? { firstName: value.firstName, lastName: value.lastName } : undefined)
-      : value;
+    // Never carry data imported for a different OIB into the next lookup.
+    const draft = creating && (value.type === "LEGAL" || value.type === "CRAFT") ? emptyValue() : value;
+    if (isPerson) businessDraft.current = null;
+    else personDraft.current = null;
     reset({ ...draft, oib });
-    if (!oib) onClear?.();
+    if (!oib && !draft.name && !draft.firstName && !draft.lastName) onClear?.();
     if (/\D/.test(oib) || oib.length > 11) {
       setLookup({ kind: "error", code: "INVALID_OIB", error: "OIB mora imati točno 11 znamenki.", retryable: false });
     } else if (creating && oib.length === 11) {
       void runLookup(oib);
+    }
+  }
+
+  function switchMode() {
+    request.current?.abort();
+    if (!isPerson) {
+      businessDraft.current = { value, lookup };
+      const keepOib = lookup?.kind === "not_found";
+      const person = personDraft.current ?? emptyValue();
+      setValue({ ...person, type: "PERSON", oib: keepOib ? value.oib : "" });
+      setLookup(keepOib ? lookup : null);
+      return;
+    }
+    personDraft.current = value;
+    const saved = businessDraft.current;
+    const next = saved?.value ?? emptyValue({ oib: value.oib });
+    const result = saved ? saved.lookup : lookup;
+    setLookup(result);
+    if (!saved && result?.kind === "found") {
+      setValue({ ...next, type: "LEGAL", ...mergeRegistryLookupIntoDraft(next, result.data) });
+    } else {
+      setValue(next);
+      if (result?.kind === "loading") void runLookup(next.oib, false);
     }
   }
 
@@ -174,33 +204,11 @@ export default function CustomerIdentityForm({
   return (
     <div className="@container space-y-3">
       <input type="hidden" name={fieldName("type")} value={value.type} />
-      {withoutOib ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span className="font-medium">Fizička osoba bez OIB-a</span>
-          <button
-            type="button"
-            className="text-xs underline"
-            onClick={() => reset(emptyValue({ firstName: value.firstName, lastName: value.lastName }))}
-          >
-            Unesi OIB
-          </button>
-        </div>
-      ) : (
+      <div className={creating && !isPerson ? "grid gap-3 @min-[28rem]:grid-cols-[2fr_3fr]" : ""}>
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <label className="label" htmlFor={fieldName("oib")}>
-              OIB{!creating && isPerson ? " (opcionalno)" : ""}
-            </label>
-            {onSearch && (
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 text-xs font-medium text-(--brand) hover:underline"
-                onClick={onSearch}
-              >
-                <Search size={14} aria-hidden /> Traži po imenu ili kontaktu
-              </button>
-            )}
-          </div>
+          <label className="label" htmlFor={fieldName("oib")}>
+            OIB{isPerson ? " (opcionalno)" : ""}
+          </label>
           <div className="mt-1 flex flex-wrap gap-2">
             <div className="relative min-w-0 flex-1">
               <input
@@ -210,7 +218,7 @@ export default function CustomerIdentityForm({
                 className="input mt-0 pr-10"
                 value={value.oib}
                 readOnly={lockOib && Boolean(initial?.oib)}
-                required={!isPerson}
+                required={!isPerson && (!creating || Boolean(value.type))}
                 onChange={(e) => changeOib(e.target.value)}
                 placeholder="11 znamenki"
                 pattern="[0-9]{11}"
@@ -244,22 +252,68 @@ export default function CustomerIdentityForm({
             )}
           </div>
         </div>
+        {creating && !isPerson && (
+          <div>
+            <label className="label" htmlFor={fieldName("name")}>
+              {value.type === "CRAFT" ? "Puni naziv obrta" : "Naziv kupca"}
+            </label>
+            <input
+              className="input"
+              id={fieldName("name")}
+              name={fieldName("name")}
+              placeholder="Naziv, ime ili kontakt"
+              autoComplete="off"
+              required={Boolean(value.type)}
+              value={value.name}
+              onChange={(e) => {
+                const name = e.target.value;
+                personDraft.current = null;
+                if (!name && !value.oib) {
+                  reset(emptyValue());
+                  onClear?.();
+                } else if (value.oib && !value.type && lookup?.kind !== "not_found") {
+                  reset({ ...value, oib: "", name });
+                } else {
+                  setValue({ ...value, name });
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (!event.repeat) search.requestRegistry();
+              }}
+            />
+          </div>
+        )}
+      </div>
+      {creating && (
+        <div className="space-y-2">
+          {lookup?.kind === "not_found" && !isPerson && (
+            <p className="text-sm font-medium">Pripada li ovaj OIB obrtu ili fizičkoj osobi?</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {lookup?.kind === "not_found" && !isPerson && (
+              <button
+                type="button"
+                aria-pressed={value.type === "CRAFT"}
+                className={`btn ${value.type === "CRAFT" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setValue({ ...value, type: "CRAFT" })}
+              >
+                Obrt
+              </button>
+            )}
+            <button type="button" className="btn btn-outline" onClick={switchMode}>
+              {isPerson ? <ArrowLeft size={16} aria-hidden /> : <UserRound size={16} aria-hidden />}
+              {isPerson ? "Natrag na tvrtku" : "Fizička osoba"}
+            </button>
+          </div>
+        </div>
       )}
 
       <div aria-live="polite" className="text-sm empty:hidden">
         {loading && <p className="help">Provjeravam OIB…</p>}
-        {lookup?.kind === "existing" && (
-          <p>
-            Kupac već postoji:{" "}
-            <a
-              className="font-medium underline"
-              href={existingForOrder
-                ? `/work-orders/new?customerId=${encodeURIComponent(lookup.customer.id)}`
-                : `/customers/${encodeURIComponent(lookup.customer.id)}`}
-            >
-              {lookup.customer.name}
-            </a>
-          </p>
+        {lookup?.kind === "existing" && onExisting && (
+          <ExistingCustomers items={[lookup.customer]} onSelect={onExisting} action={existingAction} />
         )}
         {lookup?.kind === "error" && (
           <div className="text-rose-700">
@@ -271,61 +325,32 @@ export default function CustomerIdentityForm({
             )}
           </div>
         )}
-        {lookup?.kind === "found" && (
+        {lookup?.kind === "found" && (creating && isPerson ? (
+          <p>Ovaj OIB pripada tvrtki {lookup.data.name}. Vrati se na tvrtku ili ispravi OIB.</p>
+        ) : (
           <p className="text-xs text-emerald-800">
             Podaci iz Sudskog registra.{!value.postalCode && " Dopuni poštanski broj."}
           </p>
-        )}
-        {lookup?.kind === "not_found" && (creating ? (
-          <fieldset>
-            <legend className="font-medium">Pripada li ovaj OIB obrtu ili fizičkoj osobi?</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {(["CRAFT", "PERSON"] as const).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  aria-pressed={value.type === type}
-                  className={`btn ${value.type === type ? "btn-primary" : "btn-outline"}`}
-                  onClick={() => {
-                    if (value.type === type) return;
-                    setValue(emptyValue({
-                      oib: value.oib,
-                      type,
-                      firstName: value.firstName,
-                      lastName: value.lastName,
-                    }));
-                  }}
-                >
-                  {type === "CRAFT" ? "Obrt" : "Fizička osoba"}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ) : (
-          <p>Nije pronađeno u Sudskom registru. Podatke možeš urediti ručno.</p>
         ))}
+        {lookup?.kind === "not_found" && !creating && (
+          <p>Nije pronađeno u Sudskom registru. Podatke možeš urediti ručno.</p>
+        )}
       </div>
 
-      {creating && !value.oib && !isPerson && (
-        <button
-          type="button"
-          className="text-sm font-medium text-(--brand) underline underline-offset-2"
-          onClick={() => reset({ ...value, type: "PERSON" })}
-        >
-          Fizička osoba bez OIB-a
-        </button>
+      {isPerson && (
+        <div className="grid grid-cols-2 gap-3">
+          {field("firstName", "Ime", true)}
+          {field("lastName", "Prezime", true)}
+        </div>
       )}
-
-      {value.type && (
+      {creating && onExisting && (
+        <CustomerMatches search={search} onSelect={onExisting} action={existingAction} onRegistry={changeOib} />
+      )}
+      {showDetails && (
         <>
-          {isPerson ? (
-            <div className="grid grid-cols-2 gap-3">
-              {field("firstName", "Ime", true)}
-              {field("lastName", "Prezime", true)}
-            </div>
-          ) : (
-            <div className="grid gap-3 @min-[30rem]:grid-cols-2">
-              {field("name", value.type === "CRAFT" ? "Puni naziv obrta" : "Naziv", true)}
+          {!isPerson && (
+            <div className={creating ? "" : "grid gap-3 @min-[30rem]:grid-cols-2"}>
+              {!creating && field("name", value.type === "CRAFT" ? "Puni naziv obrta" : "Naziv", true)}
               {field("shortName", "Skraćeni naziv (opcionalno)")}
             </div>
           )}

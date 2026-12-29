@@ -18,8 +18,82 @@ const {
 } = require("@/lib/registryLookupClient");
 const { normalizeCustomerIdentity, presentOib } = require("@/lib/customerIdentity");
 const { findCustomerByPresentOib, identityFromForm } = require("@/lib/customerWrite");
+const { canSearchRegistry, exactCustomerName, searchCustomers, searchRegistry } = require("@/lib/customerSearch");
 
 const oib = "00000000001";
+
+test("local matches include people without OIB; a similar name does not exclude a different company", async (t) => {
+  const people = [
+    { id: "one", name: "Ana Anić", oib: null },
+    { id: "two", name: "Ana Anić", oib: null },
+  ];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, "/api/customers/search?q=Ana%20Ani%C4%87");
+    return Response.json({ items: people });
+  });
+  const result = await searchCustomers("Ana Anić", new AbortController().signal);
+  assert.deepEqual(result, people);
+  assert.equal(result.every((item) => exactCustomerName(item, "ana anić")), true);
+  assert.equal(canSearchRegistry("Ana Anić", result), false);
+  const local = [{ name: "Primjer Zagreb d.o.o.", shortName: "Primjer ZG", contactPerson: "Ivan Horvat" }];
+  assert.equal(canSearchRegistry("Primjer", local), true);
+  assert.equal(canSearchRegistry("PRIMJER zg", local), false);
+  assert.equal(canSearchRegistry("Ivan Horvat", local), false);
+  for (const term of ["AB", "x".repeat(101), "test@example.test", "+385 91 111 2222", "tel. 01 234 5678"]) {
+    assert.equal(canSearchRegistry(term, []), false);
+  }
+});
+
+test("local search ranks exact matches before partial ones and scopes both to active tenant customers", async (t) => {
+  const auth = require("@/lib/auth");
+  const db = require("@/lib/prisma");
+  const original = db.prisma;
+  t.after(() => { db.prisma = original; });
+  const { GET } = require("@/app/api/customers/search/route");
+  t.mock.method(auth, "getSession", async () => ({ companyId: "tenant" }));
+  const queries = [];
+  db.prisma = { customer: { findMany: async (query) => {
+    queries.push(query);
+    return [{ id: String(queries.length) }];
+  } } };
+  const response = await GET(new Request("http://localhost/api/customers/search?q=Ime"));
+  assert.deepEqual(await response.json(), { items: [{ id: "1" }, { id: "2" }] });
+  for (const { where } of queries) {
+    assert.equal(where.companyId, "tenant");
+    assert.equal(where.deletedAt, null);
+  }
+  assert.equal(queries[0].where.OR[0].name.equals, "Ime");
+  assert.equal(queries[0].where.OR[1].shortName.equals, "Ime");
+  assert.deepEqual(queries[1].where.id.notIn, ["1"]);
+  assert.equal(queries[1].take, 19);
+});
+
+test("Sudreg name candidates never imply a selected OIB or a confirmed missing subject", async (t) => {
+  const items = [{ oib, name: "Ime A" }, { oib: "18928523252", name: "Ime B" }];
+  const replies = [
+    Response.json({ items }), Response.json({ items: [] }),
+    Response.json({ code: "SEARCH_TOO_BROAD" }, { status: 400 }),
+    Response.json({}, { status: 429 }),
+    Response.json({ items: [{ oib: "00000000002", name: "Bad" }] }),
+    Response.json({ code: "SUBJECT_NOT_FOUND" }, { status: 404 }),
+    Response.json({ items }),
+  ];
+  const controller = new AbortController();
+  t.mock.method(globalThis, "fetch", async (url, { signal }) => {
+    assert.equal(url, "/api/customers/registry-search?name=Ime%20%26%20Co");
+    assert.equal(signal, controller.signal);
+    if (replies.length === 1) controller.abort();
+    return replies.shift();
+  });
+  const lookup = () => searchRegistry("Ime & Co", controller.signal);
+  assert.deepEqual(await lookup(), items);
+  assert.deepEqual(await lookup(), []);
+  await assert.rejects(lookup(), /precizniji/);
+  await assert.rejects(lookup(), /ograničenje/);
+  await assert.rejects(lookup(), /Neispravan/);
+  await assert.rejects(lookup(), /nije uspjela/);
+  await assert.rejects(lookup(), { name: "AbortError" });
+});
 
 test("an exact active match in this company skips Sudreg and returns the selected customer", async (t) => {
   const customer = { id: "customer", name: "Primjer", oib };

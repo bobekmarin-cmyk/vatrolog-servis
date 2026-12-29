@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import CustomerDepartmentsFields from "@/components/CustomerDepartmentsFields";
 import CustomerIdentityForm from "@/components/CustomerIdentityForm";
 import { useDialog } from "@/components/ui/useDialog";
@@ -13,6 +14,7 @@ export default function NewCustomerFromOibForm({
   from?: string | null;
 } = {}) {
   const dialog = useDialog();
+  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const navConfirmInFlight = useRef(false);
   const [submitting, setSubmitting] = useState(false);
@@ -95,8 +97,12 @@ export default function NewCustomerFromOibForm({
         <CustomerIdentityForm
           onBlockingChange={setBlocked}
           onClear={() => setDirty(false)}
-          onExisting={() => setDirty(false)}
-          existingForOrder={from === "work-order-new"}
+          onExisting={(customer) => {
+            setDirty(false);
+            const id = encodeURIComponent(customer.id);
+            router.push(from === "work-order-new" ? `/work-orders/new?customerId=${id}` : `/customers/${id}`);
+          }}
+          existingAction={from === "work-order-new" ? "Odaberi" : "Otvori kupca"}
         >
           <div className="flex items-center gap-3 rounded-lg border border-[#dadadd] bg-[#f6f6f5] px-3 py-2">
             <input
