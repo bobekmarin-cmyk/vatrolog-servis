@@ -1,6 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+
+const max = 500;
 
 export default function ReceiptQuantityField({
   defaultValue = 1,
@@ -9,80 +12,74 @@ export default function ReceiptQuantityField({
   defaultValue?: number;
   min?: number;
 }) {
-  const safeDefault = Number.isFinite(defaultValue) && defaultValue >= min ? Math.floor(defaultValue) : min;
-  const [qty, setQty] = useState<number>(safeDefault);
-  const holdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const holdIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  function setSafe(value: number) {
-    if (!Number.isFinite(value)) {
-      setQty(min);
-      return;
-    }
-    setQty(Math.max(min, Math.floor(value)));
+  function clamp(value: number) {
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.floor(value))) : min;
   }
+
+  const [qty, setQty] = useState(() => clamp(defaultValue));
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const repeated = useRef(false);
 
   function clearHold() {
-    if (holdTimeoutRef.current) {
-      clearTimeout(holdTimeoutRef.current);
-      holdTimeoutRef.current = null;
-    }
-    if (holdIntervalRef.current) {
-      clearInterval(holdIntervalRef.current);
-      holdIntervalRef.current = null;
-    }
+    if (hold.current !== null) clearTimeout(hold.current);
+    hold.current = null;
   }
 
-  function startHold(delta: number) {
-    setSafe(qty + delta);
-    clearHold();
-    holdTimeoutRef.current = setTimeout(() => {
-      holdIntervalRef.current = setInterval(() => {
-        setQty((prev) => Math.max(min, prev + delta));
-      }, 70);
-    }, 250);
+  useEffect(() => clearHold, []);
+
+  function stepButton(delta: 1 | -1) {
+    const Icon = delta === 1 ? Plus : Minus;
+    const atLimit = delta === 1 ? qty >= max : qty <= min;
+    const step = () => setQty((prev) => clamp(prev + delta));
+    function repeat() {
+      repeated.current = true;
+      step();
+      hold.current = setTimeout(repeat, 70);
+    }
+    return (
+      <button
+        type="button"
+        aria-label={delta === 1 ? "Povećaj količinu" : "Smanji količinu"}
+        aria-disabled={atLimit}
+        className="btn btn-outline relative size-10 touch-manipulation rounded-none p-0 first:rounded-l-md last:rounded-r-md focus-visible:z-10 aria-disabled:cursor-not-allowed aria-disabled:text-gray-400"
+        onPointerDown={(event) => {
+          if (atLimit || !event.isPrimary || event.button !== 0) return;
+          clearHold();
+          repeated.current = false;
+          hold.current = setTimeout(repeat, 320);
+        }}
+        onPointerUp={clearHold}
+        onPointerLeave={clearHold}
+        onPointerCancel={clearHold}
+        onBlur={clearHold}
+        onClick={(event) => {
+          if (!atLimit && (!repeated.current || event.detail === 0)) step();
+        }}
+      >
+        <Icon size={16} aria-hidden />
+      </button>
+    );
   }
 
   return (
-    <div className="w-full">
-      <label className="label font-semibold">Količina (kom)</label>
-      <div className="mt-1 flex w-full items-center gap-2 rounded-md border border-[#dadadd] bg-white p-2">
-        <button
-          type="button"
-          className="btn btn-outline h-9 w-9 p-0 text-lg leading-none"
-          onMouseDown={() => startHold(-1)}
-          onMouseUp={clearHold}
-          onMouseLeave={clearHold}
-          onTouchStart={() => startHold(-1)}
-          onTouchEnd={clearHold}
-          title="Smanji količinu"
-          aria-label="Smanji količinu"
-        >
-          −
-        </button>
+    <div className="flex flex-wrap items-center justify-between gap-1 @min-[32rem]:block">
+      <label htmlFor="baseReceivedQty" className="label">Količina aparata</label>
+      <div className="flex w-40 @min-[32rem]:mt-1">
+        {stepButton(-1)}
         <input
+          id="baseReceivedQty"
           type="number"
+          inputMode="numeric"
           name="baseReceivedQty"
-          className="input h-11 flex-1 text-center text-2xl font-bold"
+          className="input relative mt-0 h-10 min-w-0 flex-1 rounded-none border-x-0 px-1 text-center text-base font-semibold [appearance:textfield] focus-visible:z-10 [&::-webkit-inner-spin-button]:appearance-none"
           min={min}
+          max={max}
           step={1}
           value={qty}
-          onChange={(e) => setSafe(Number(e.target.value))}
+          onChange={(e) => setQty(clamp(Number(e.target.value)))}
           required
         />
-        <button
-          type="button"
-          className="btn btn-primary h-9 w-9 p-0 text-lg leading-none"
-          onMouseDown={() => startHold(1)}
-          onMouseUp={clearHold}
-          onMouseLeave={clearHold}
-          onTouchStart={() => startHold(1)}
-          onTouchEnd={clearHold}
-          title="Povećaj količinu"
-          aria-label="Povećaj količinu"
-        >
-          +
-        </button>
+        {stepButton(1)}
       </div>
     </div>
   );
