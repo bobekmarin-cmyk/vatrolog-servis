@@ -535,7 +535,7 @@ export default async function ServiceViewPage({
           </div>
         </div>
 
-        <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-sm">
+        <div className="flex flex-col justify-center rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
           {isLocked ? (
             <div className="text-xs text-[#55565c]">Nalog je zaključan — nije moguće dodavati ili brisati stavke.</div>
           ) : (
