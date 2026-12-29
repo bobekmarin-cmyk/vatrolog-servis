@@ -3,6 +3,7 @@ import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
 import { type CompanyHeaderInfo } from "./PdfCompanyHeader";
 import { PdfDocumentFooter, PdfDocumentHeader, PdfWatermark } from "./PdfLayout";
+import { PdfDocumentNumbers } from "./PdfDocumentNumbers";
 import { registerPdfFonts } from "./registerPdfFonts";
 
 registerPdfFonts();
@@ -72,8 +73,8 @@ const styles = StyleSheet.create({
     paddingBottom: 78,
     paddingHorizontal: 26,
     fontSize: 9,
-    fontFamily: "Roboto",
-    color: "#0f172a",
+    fontFamily: "IBM Plex Sans",
+    color: "#1d1d1f",
     flexDirection: "column",
   },
 
@@ -86,23 +87,23 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
+    borderBottomColor: "#dadadd",
   },
   companyBlock: { flexDirection: "column", flex: 1 },
-  companyName: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
-  companyLine: { fontSize: 8, color: "#475569", marginTop: 1 },
+  companyName: { fontSize: 12, fontWeight: 700, color: "#1d1d1f" },
+  companyLine: { fontSize: 8, color: "#55565c", marginTop: 1 },
 
   brandBlock: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   brandText: { flexDirection: "column", alignItems: "flex-end" },
   logoRow: { flexDirection: "row", alignItems: "baseline" },
-  logoVatro: { fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: -0.3 },
-  logoLog: { fontSize: 20, fontWeight: 700, color: "#dc2626", letterSpacing: -0.3 },
+  logoVatro: { fontSize: 20, fontWeight: 700, color: "#1d1d1f", letterSpacing: -0.3 },
+  logoLog: { fontSize: 20, fontWeight: 700, color: "#b41238", letterSpacing: -0.3 },
   qrImage: { width: 54, height: 54 },
 
-  title: { fontSize: 13, fontWeight: 700, color: "#0f172a" },
-  orderLine: { fontSize: 8.5, color: "#475569", marginTop: 2, marginBottom: 10 },
-  orderLineBold: { fontWeight: 700, color: "#0f172a" },
-  orderLineStrong: { fontWeight: 700, color: "#0f172a", fontSize: 10 },
+  title: { fontSize: 13, fontWeight: 700, color: "#1d1d1f" },
+  orderLine: { fontSize: 8.5, color: "#55565c", marginTop: 2, marginBottom: 10 },
+  orderLineBold: { fontWeight: 700, color: "#1d1d1f" },
+  orderLineStrong: { fontWeight: 700, color: "#1d1d1f", fontSize: 10 },
 
   introGrid: {
     flexDirection: "row",
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   },
   introLabel: {
     fontSize: 6.8,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.9,
     textTransform: "uppercase" as const,
     fontWeight: 700,
@@ -133,23 +134,24 @@ const styles = StyleSheet.create({
   introAccent: {
     width: 32,
     height: 2,
-    backgroundColor: "#dc2626",
+    backgroundColor: "#b41238",
     marginTop: 5,
     marginBottom: 9,
   },
-  introCustomerName: { fontSize: 18, fontWeight: 700, color: "#0f172a", marginBottom: 7 },
-  introCustomerLine: { fontSize: 8.2, color: "#0f172a", marginTop: 4 },
-  introCustomerMuted: { fontSize: 8, color: "#475569", marginTop: 4 },
+  introCustomerName: { fontFamily: "Manrope", fontSize: 18, fontWeight: 700, color: "#1d1d1f", marginBottom: 7 },
+  introCustomerLine: { fontSize: 8.2, color: "#1d1d1f", marginTop: 4 },
+  introCustomerMuted: { fontSize: 8, color: "#55565c", marginTop: 4 },
   introTitle: {
+    fontFamily: "Manrope",
     fontSize: 18,
     fontWeight: 700,
-    color: "#0f172a",
+    color: "#1d1d1f",
     letterSpacing: -0.2,
     marginBottom: 2,
   },
   introSubtitle: {
     fontSize: 6.8,
-    color: "#94a3b8",
+    color: "#8a8a8e",
     letterSpacing: 0.7,
     textTransform: "uppercase" as const,
   },
@@ -167,11 +169,11 @@ const styles = StyleSheet.create({
   },
   introMetaKey: {
     fontSize: 7.8,
-    color: "#64748b",
+    color: "#55565c",
   },
   introMetaValue: {
     fontSize: 8.6,
-    color: "#0f172a",
+    color: "#1d1d1f",
     fontWeight: 700,
     textAlign: "right" as const,
   },
@@ -179,11 +181,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 7,
     borderTopWidth: 0.5,
-    borderTopColor: "#e2e8f0",
+    borderTopColor: "#dadadd",
   },
   introOrderNoteLabel: {
     fontSize: 6.8,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.7,
     textTransform: "uppercase" as const,
     fontWeight: 700,
@@ -191,7 +193,7 @@ const styles = StyleSheet.create({
   },
   introOrderNoteText: {
     fontSize: 8.2,
-    color: "#0f172a",
+    color: "#1d1d1f",
     lineHeight: 1.35,
   },
 
@@ -214,14 +216,14 @@ const styles = StyleSheet.create({
   },
   hLabel: {
     fontSize: 7,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.6,
     textTransform: "uppercase" as const,
     marginBottom: 2,
     fontWeight: 700,
   },
-  hCustomerName: { fontSize: 10.5, fontWeight: 700, color: "#0f172a" },
-  hCustomerMeta: { fontSize: 7.8, color: "#334155", marginTop: 2 },
+  hCustomerName: { fontSize: 10.5, fontWeight: 700, color: "#1d1d1f" },
+  hCustomerMeta: { fontSize: 7.8, color: "#55565c", marginTop: 2 },
   hCustomerContactRow: {
     flexDirection: "row",
     gap: 16,
@@ -231,39 +233,39 @@ const styles = StyleSheet.create({
   hDetailCol: { flexDirection: "column" },
   hDetailLabel: {
     fontSize: 6.5,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.4,
     textTransform: "uppercase" as const,
   },
-  hDetailValue: { fontSize: 8.5, color: "#0f172a", marginTop: 1 },
+  hDetailValue: { fontSize: 8.5, color: "#1d1d1f", marginTop: 1 },
   hMetaLine: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: 3,
   },
-  hMetaKey: { fontSize: 7.5, color: "#64748b" },
-  hMetaValue: { fontSize: 9, color: "#0f172a", fontWeight: 700 },
+  hMetaKey: { fontSize: 7.5, color: "#55565c" },
+  hMetaValue: { fontSize: 9, color: "#1d1d1f", fontWeight: 700 },
 
   table: { marginTop: 2 },
   tableHead: {
     flexDirection: "row",
     backgroundColor: "#ffffff",
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
+    borderBottomColor: "#dadadd",
   },
   th: {
     paddingVertical: 3,
     paddingHorizontal: 4,
     fontSize: 7.4,
     fontWeight: 700,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.4,
     textTransform: "uppercase" as const,
   },
-  tr: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#edf2f7" },
+  tr: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#ececeb" },
   trAlt: {},
   trInternal: { backgroundColor: "#eff6ff" },
-  td: { paddingVertical: 3, paddingHorizontal: 4, fontSize: 7.8, color: "#0f172a" },
+  td: { paddingVertical: 3, paddingHorizontal: 4, fontSize: 7.8, color: "#1d1d1f" },
 
   colRbr: { width: 22, textAlign: "center" as const },
   /** Široko dovoljno za PASTOR T.V.A. / TORNADO VALIDUS u jednom redu. */
@@ -288,7 +290,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 4,
     textAlign: "left" as const,
-    color: "#94a3b8",
+    color: "#8a8a8e",
     fontSize: 8.5,
   },
 
@@ -300,7 +302,7 @@ const styles = StyleSheet.create({
   },
   sigTitle: {
     fontSize: 7,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.6,
     textTransform: "uppercase" as const,
     fontWeight: 700,
@@ -308,28 +310,28 @@ const styles = StyleSheet.create({
   },
   sigLine: {
     borderBottomWidth: 1,
-    borderBottomColor: "#475569",
+    borderBottomColor: "#55565c",
     marginTop: 18,
     marginBottom: 3,
   },
-  sigCaption: { fontSize: 7, color: "#64748b", textAlign: "center" as const },
+  sigCaption: { fontSize: 7, color: "#55565c", textAlign: "center" as const },
   sigRow: { flexDirection: "row", gap: 22 },
   sigCol: { flex: 1 },
 
   footerNotes: { marginBottom: 4 },
-  footerNoteText: { fontSize: 6.5, color: "#64748b", lineHeight: 1.3 },
-  footerNoteBold: { fontSize: 6.5, color: "#0f172a", fontWeight: 700, lineHeight: 1.3 },
+  footerNoteText: { fontSize: 6.5, color: "#55565c", lineHeight: 1.3 },
+  footerNoteBold: { fontSize: 6.5, color: "#1d1d1f", fontWeight: 700, lineHeight: 1.3 },
 
   legend: {
     marginTop: 8,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: "#e2e8f0",
+    borderTopColor: "#dadadd",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
   },
-  legendItem: { fontSize: 7, color: "#64748b" },
+  legendItem: { fontSize: 7, color: "#55565c" },
 
   // Watermark
   watermark: {
@@ -348,7 +350,7 @@ const styles = StyleSheet.create({
     opacity: 0.12,
     transform: "rotate(-22deg)",
   },
-  watermarkDraft: { color: "#dc2626" },
+  watermarkDraft: { color: "#b41238" },
   watermarkInProgress: { color: "#d97706" },
 
   // Footer
@@ -358,7 +360,7 @@ const styles = StyleSheet.create({
     left: 26,
     right: 26,
     borderTopWidth: 1,
-    borderTopColor: "#e2e8f0",
+    borderTopColor: "#dadadd",
     paddingTop: 6,
     flexDirection: "column",
   },
@@ -367,17 +369,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  footerLeft: { fontSize: 7, color: "#94a3b8", flex: 1 },
+  footerLeft: { fontSize: 7, color: "#8a8a8e", flex: 1 },
   footerCenter: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "center",
     flex: 1,
   },
-  footerVatro: { fontSize: 8, fontWeight: 700, color: "#0f172a" },
-  footerLog: { fontSize: 8, fontWeight: 700, color: "#dc2626" },
-  footerVer: { fontSize: 7, color: "#94a3b8", marginLeft: 4 },
-  footerPage: { fontSize: 7, color: "#94a3b8", flex: 1, textAlign: "right" as const },
+  footerVatro: { fontSize: 8, fontWeight: 700, color: "#1d1d1f" },
+  footerLog: { fontSize: 8, fontWeight: 700, color: "#b41238" },
+  footerVer: { fontSize: 7, color: "#8a8a8e", marginLeft: 4 },
+  footerPage: { fontSize: 7, color: "#8a8a8e", flex: 1, textAlign: "right" as const },
 });
 
 function formatCustomerAddress(c: RegisterCustomerInfo): string {
@@ -446,9 +448,9 @@ export default function RegisterPdfDocument({ data }: { data: RegisterPdfData })
 
   const { items: tableItems } = buildTableItems(rows);
 
-  const showWatermark = status === "DRAFT" || status === "IN_PROGRESS";
-  const watermarkLabel = status === "DRAFT" ? "NACRT" : "U RADU";
-  const watermarkColor = status === "DRAFT" ? "#dc2626" : "#d97706";
+  const showWatermark = status !== "LOCKED";
+  const watermarkLabel = "U RADU";
+  const watermarkColor = "#d97706";
 
   return (
     <Document>
@@ -484,10 +486,7 @@ export default function RegisterPdfDocument({ data }: { data: RegisterPdfData })
               Evidencija izvršenog pregleda vatrogasnih aparata
             </Text>
             <View style={styles.introAccent} />
-            <View style={styles.introMetaRow}>
-              <Text style={styles.introMetaKey}>Broj naloga</Text>
-              <Text style={styles.introMetaValue}>{orderNumber}</Text>
-            </View>
+            <PdfDocumentNumbers orderNumber={orderNumber} />
             <View style={styles.introMetaRowLast}>
               <Text style={styles.introMetaKey}>Datum upisnika</Text>
               <Text style={styles.introMetaValue}>{dates.registerDate}</Text>

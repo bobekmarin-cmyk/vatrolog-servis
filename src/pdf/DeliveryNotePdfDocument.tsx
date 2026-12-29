@@ -2,6 +2,7 @@ import React from "react";
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { type CompanyHeaderInfo } from "./PdfCompanyHeader";
 import { PdfDocumentFooter, PdfDocumentHeader, PdfWatermark } from "./PdfLayout";
+import { PdfDocumentNumbers } from "./PdfDocumentNumbers";
 import { registerPdfFonts } from "./registerPdfFonts";
 
 registerPdfFonts();
@@ -88,8 +89,8 @@ const styles = StyleSheet.create({
     paddingBottom: 78,
     paddingHorizontal: 26,
     fontSize: 9,
-    fontFamily: "Roboto",
-    color: "#0f172a",
+    fontFamily: "IBM Plex Sans",
+    color: "#1d1d1f",
     flexDirection: "column",
   },
 
@@ -102,23 +103,23 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
+    borderBottomColor: "#dadadd",
   },
   companyBlock: { flexDirection: "column", flex: 1 },
-  companyName: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
-  companyLine: { fontSize: 8, color: "#475569", marginTop: 1 },
+  companyName: { fontSize: 12, fontWeight: 700, color: "#1d1d1f" },
+  companyLine: { fontSize: 8, color: "#55565c", marginTop: 1 },
 
   brandBlock: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   brandText: { flexDirection: "column", alignItems: "flex-end" },
   logoRow: { flexDirection: "row", alignItems: "baseline" },
-  logoVatro: { fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: -0.3 },
-  logoLog: { fontSize: 20, fontWeight: 700, color: "#dc2626", letterSpacing: -0.3 },
+  logoVatro: { fontSize: 20, fontWeight: 700, color: "#1d1d1f", letterSpacing: -0.3 },
+  logoLog: { fontSize: 20, fontWeight: 700, color: "#b41238", letterSpacing: -0.3 },
   qrImage: { width: 54, height: 54 },
 
-  title: { fontSize: 13, fontWeight: 700, color: "#0f172a" },
-  orderLine: { fontSize: 8.5, color: "#475569", marginTop: 2, marginBottom: 10 },
-  orderLineBold: { fontWeight: 700, color: "#0f172a" },
-  orderLineStrong: { fontWeight: 700, color: "#0f172a", fontSize: 10 },
+  title: { fontSize: 13, fontWeight: 700, color: "#1d1d1f" },
+  orderLine: { fontSize: 8.5, color: "#55565c", marginTop: 2, marginBottom: 10 },
+  orderLineBold: { fontWeight: 700, color: "#1d1d1f" },
+  orderLineStrong: { fontWeight: 700, color: "#1d1d1f", fontSize: 10 },
 
   introGrid: {
     flexDirection: "row",
@@ -141,7 +142,7 @@ const styles = StyleSheet.create({
   },
   introLabel: {
     fontSize: 6.8,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.9,
     textTransform: "uppercase" as const,
     fontWeight: 700,
@@ -149,17 +150,18 @@ const styles = StyleSheet.create({
   introAccent: {
     width: 32,
     height: 2,
-    backgroundColor: "#dc2626",
+    backgroundColor: "#b41238",
     marginTop: 5,
     marginBottom: 9,
   },
-  introCustomerName: { fontSize: 18, fontWeight: 700, color: "#0f172a", marginBottom: 7 },
-  introCustomerLine: { fontSize: 8.2, color: "#0f172a", marginTop: 4 },
-  introCustomerMuted: { fontSize: 8, color: "#475569", marginTop: 4 },
+  introCustomerName: { fontFamily: "Manrope", fontSize: 18, fontWeight: 700, color: "#1d1d1f", marginBottom: 7 },
+  introCustomerLine: { fontSize: 8.2, color: "#1d1d1f", marginTop: 4 },
+  introCustomerMuted: { fontSize: 8, color: "#55565c", marginTop: 4 },
   introTitle: {
+    fontFamily: "Manrope",
     fontSize: 18,
     fontWeight: 700,
-    color: "#0f172a",
+    color: "#1d1d1f",
     letterSpacing: -0.2,
     marginBottom: 2,
   },
@@ -177,11 +179,11 @@ const styles = StyleSheet.create({
   },
   introMetaKey: {
     fontSize: 7.8,
-    color: "#64748b",
+    color: "#55565c",
   },
   introMetaValue: {
     fontSize: 8.6,
-    color: "#0f172a",
+    color: "#1d1d1f",
     fontWeight: 700,
     textAlign: "right" as const,
   },
@@ -189,11 +191,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 7,
     borderTopWidth: 0.5,
-    borderTopColor: "#e2e8f0",
+    borderTopColor: "#dadadd",
   },
   introOrderNoteLabel: {
     fontSize: 6.8,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.7,
     textTransform: "uppercase" as const,
     fontWeight: 700,
@@ -201,7 +203,7 @@ const styles = StyleSheet.create({
   },
   introOrderNoteText: {
     fontSize: 8.2,
-    color: "#0f172a",
+    color: "#1d1d1f",
     lineHeight: 1.35,
   },
 
@@ -224,14 +226,14 @@ const styles = StyleSheet.create({
   },
   hLabel: {
     fontSize: 7,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.6,
     textTransform: "uppercase" as const,
     marginBottom: 2,
     fontWeight: 700,
   },
-  hCustomerName: { fontSize: 10.5, fontWeight: 700, color: "#0f172a" },
-  hCustomerMeta: { fontSize: 7.8, color: "#334155", marginTop: 2 },
+  hCustomerName: { fontSize: 10.5, fontWeight: 700, color: "#1d1d1f" },
+  hCustomerMeta: { fontSize: 7.8, color: "#55565c", marginTop: 2 },
   hCustomerContactRow: {
     flexDirection: "row",
     gap: 16,
@@ -241,82 +243,78 @@ const styles = StyleSheet.create({
   hDetailCol: { flexDirection: "column" },
   hDetailLabel: {
     fontSize: 6.5,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.4,
     textTransform: "uppercase" as const,
   },
-  hDetailValue: { fontSize: 8.5, color: "#0f172a", marginTop: 1 },
+  hDetailValue: { fontSize: 8.5, color: "#1d1d1f", marginTop: 1 },
   hMetaLine: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: 3,
   },
-  hMetaKey: { fontSize: 7.5, color: "#64748b" },
-  hMetaValue: { fontSize: 9, color: "#0f172a", fontWeight: 700 },
-
-  sectionHeader: {
-    marginTop: 12,
-    marginBottom: 0,
-    paddingBottom: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
-  },
-  sectionTitle: {
-    fontSize: 9.2,
-    fontWeight: 700,
-    color: "#0f172a",
-    letterSpacing: 0.5,
-    textTransform: "uppercase" as const,
-  },
+  hMetaKey: { fontSize: 7.5, color: "#55565c" },
+  hMetaValue: { fontSize: 9, color: "#1d1d1f", fontWeight: 700 },
 
   table: {
-    marginTop: 2,
+    marginTop: 12,
   },
   tableHead: {
     flexDirection: "row",
     backgroundColor: "#ffffff",
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
+    borderBottomColor: "#dadadd",
   },
   th: {
     paddingVertical: 3,
     paddingHorizontal: 4,
     fontSize: 7.4,
     fontWeight: 700,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.4,
     textTransform: "uppercase" as const,
   },
   tr: {
     flexDirection: "row",
     borderBottomWidth: 0.5,
-    borderBottomColor: "#edf2f7",
+    borderBottomColor: "#ececeb",
   },
   trAlt: {},
   td: {
     paddingVertical: 3,
     paddingHorizontal: 4,
     fontSize: 8.6,
-    color: "#0f172a",
+    color: "#1d1d1f",
   },
 
-  colQty: { width: 60, textAlign: "center" as const },
+  colQty: { width: 72, textAlign: "center" as const },
 
   colService: { flex: 1, minWidth: 220 },
-  colServiceKind: { fontWeight: 700 as const, color: "#0f172a" },
-  colServiceItem: { color: "#334155" },
+  colServiceKind: { fontWeight: 700 as const, color: "#1d1d1f" },
+  colServiceItem: { color: "#55565c" },
   colCode: { width: 90 },
-  colCodeMono: { fontFamily: "Courier" as const, color: "#475569", fontSize: 8 },
+  colCodeMono: { fontFamily: "IBM Plex Sans" as const, color: "#55565c", fontSize: 8 },
 
-  colPartCode: { width: 90 },
-  colPartName: { flex: 1, minWidth: 220 },
-  colPartQty: { width: 70, textAlign: "center" as const },
+  categoryRow: {
+    backgroundColor: "#f6f6f5",
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#dadadd",
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  categoryText: {
+    fontSize: 8,
+    fontWeight: 700,
+    color: "#1d1d1f",
+    letterSpacing: 0.5,
+    textTransform: "uppercase" as const,
+  },
 
   empty: {
     paddingVertical: 6,
     paddingHorizontal: 4,
     textAlign: "left" as const,
-    color: "#94a3b8",
+    color: "#8a8a8e",
     fontSize: 8.5,
   },
 
@@ -328,7 +326,7 @@ const styles = StyleSheet.create({
   },
   sigTitle: {
     fontSize: 7,
-    color: "#64748b",
+    color: "#55565c",
     letterSpacing: 0.6,
     textTransform: "uppercase" as const,
     fontWeight: 700,
@@ -336,17 +334,17 @@ const styles = StyleSheet.create({
   },
   sigLine: {
     borderBottomWidth: 1,
-    borderBottomColor: "#475569",
+    borderBottomColor: "#55565c",
     marginTop: 18,
     marginBottom: 3,
   },
-  sigCaption: { fontSize: 7, color: "#64748b", textAlign: "center" as const },
+  sigCaption: { fontSize: 7, color: "#55565c", textAlign: "center" as const },
   sigRow: { flexDirection: "row" },
   sigCol: { flex: 1 },
 
   footerNotes: { marginBottom: 4 },
-  footerNoteText: { fontSize: 6.5, color: "#64748b", lineHeight: 1.3 },
-  footerNoteBold: { fontSize: 6.5, color: "#0f172a", fontWeight: 700, lineHeight: 1.3 },
+  footerNoteText: { fontSize: 6.5, color: "#55565c", lineHeight: 1.3 },
+  footerNoteBold: { fontSize: 6.5, color: "#1d1d1f", fontWeight: 700, lineHeight: 1.3 },
 
   // Watermark
   watermark: {
@@ -365,7 +363,7 @@ const styles = StyleSheet.create({
     opacity: 0.12,
     transform: "rotate(-22deg)",
   },
-  watermarkDraft: { color: "#dc2626" },
+  watermarkDraft: { color: "#b41238" },
   watermarkInProgress: { color: "#d97706" },
 
   // Footer
@@ -375,7 +373,7 @@ const styles = StyleSheet.create({
     left: 26,
     right: 26,
     borderTopWidth: 1,
-    borderTopColor: "#e2e8f0",
+    borderTopColor: "#dadadd",
     paddingTop: 6,
     flexDirection: "column",
   },
@@ -384,18 +382,24 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  footerLeft: { fontSize: 7, color: "#94a3b8", flex: 1 },
+  footerLeft: { fontSize: 7, color: "#8a8a8e", flex: 1 },
   footerCenter: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "center",
     flex: 1,
   },
-  footerVatro: { fontSize: 8, fontWeight: 700, color: "#0f172a" },
-  footerLog: { fontSize: 8, fontWeight: 700, color: "#dc2626" },
-  footerVer: { fontSize: 7, color: "#94a3b8", marginLeft: 4 },
-  footerPage: { fontSize: 7, color: "#94a3b8", flex: 1, textAlign: "right" as const },
+  footerVatro: { fontSize: 8, fontWeight: 700, color: "#1d1d1f" },
+  footerLog: { fontSize: 8, fontWeight: 700, color: "#b41238" },
+  footerVer: { fontSize: 7, color: "#8a8a8e", marginLeft: 4 },
+  footerPage: { fontSize: 7, color: "#8a8a8e", flex: 1, textAlign: "right" as const },
 });
+
+function formatQty(quantity: number | null | undefined, unit?: string | null): string {
+  if (quantity == null) return "—";
+  const measure = unit && unit.trim().length > 0 ? unit.trim() : "kom";
+  return `${quantity} ${measure}`;
+}
 
 function formatCustomerAddress(c: DeliveryNoteCustomerInfo): string {
   const line =
@@ -431,11 +435,10 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
   if (customer.phone) contacts.push({ label: "Telefon", value: customer.phone });
   if (customer.email) contacts.push({ label: "E-mail", value: customer.email });
 
-  const showWatermark = status === "DRAFT" || status === "IN_PROGRESS";
-  const watermarkLabel = status === "DRAFT" ? "NACRT" : "U RADU";
-  const watermarkColor = status === "DRAFT" ? "#dc2626" : "#d97706";
+  const showWatermark = status !== "LOCKED";
+  const watermarkLabel = "U RADU";
+  const watermarkColor = "#d97706";
 
-  const hasParts = partsAggregated.length > 0;
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -467,10 +470,11 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
           <View style={styles.introDocPanel}>
             <Text style={styles.introTitle}>Otpremnica</Text>
             <View style={styles.introAccent} />
-            <View style={styles.introMetaRow}>
-              <Text style={styles.introMetaKey}>Broj naloga</Text>
-              <Text style={styles.introMetaValue}>{orderNumber}</Text>
-            </View>
+            <PdfDocumentNumbers
+              orderNumber={orderNumber}
+              documentLabel="Otpremnica"
+              documentNumber={docId}
+            />
             <View style={styles.introMetaRow}>
               <Text style={styles.introMetaKey}>Datum otpremnice</Text>
               <Text style={styles.introMetaValue}>{dates.deliveryNoteDate}</Text>
@@ -488,15 +492,15 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
           </View>
         </View>
 
-        {/* IZVRŠENE USLUGE */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Izvršene usluge</Text>
-        </View>
         <View style={styles.table}>
           <View style={styles.tableHead} fixed>
             <Text style={[styles.th, styles.colCode]}>Šifra</Text>
             <Text style={[styles.th, styles.colService]}>Usluga</Text>
             <Text style={[styles.th, styles.colQty]}>Količina</Text>
+          </View>
+
+          <View style={styles.categoryRow} wrap={false}>
+            <Text style={styles.categoryText}>Izvršene usluge</Text>
           </View>
           {services.length === 0 ? (
             <View style={styles.tr}>
@@ -516,39 +520,29 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
                   <Text style={styles.colServiceKind}>{s.kindLabel}</Text>
                   <Text style={styles.colServiceItem}> {s.itemLabel}</Text>
                 </Text>
-                <Text style={[styles.td, styles.colQty]}>{s.quantity}</Text>
+                <Text style={[styles.td, styles.colQty]}>{formatQty(s.quantity, "kom")}</Text>
               </View>
             ))
           )}
-        </View>
 
-        {/* UGRAĐENI DIJELOVI */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Ugrađeni dijelovi</Text>
-        </View>
-        {!hasParts ? (
-          <View style={styles.table}>
+          <View style={styles.categoryRow} wrap={false}>
+            <Text style={styles.categoryText}>Ugrađeni dijelovi</Text>
+          </View>
+          {partsAggregated.length === 0 ? (
             <View style={styles.tr}>
               <Text style={styles.empty}>Nema evidentiranih dijelova.</Text>
             </View>
-          </View>
-        ) : (
-          <View style={styles.table}>
-            <View style={styles.tableHead} fixed>
-              <Text style={[styles.th, styles.colPartCode]}>Šifra</Text>
-              <Text style={[styles.th, styles.colPartName]}>Naziv</Text>
-              <Text style={[styles.th, styles.colPartQty]}>Količina</Text>
-            </View>
-            {partsAggregated.map((p, idx) => (
+          ) : (
+            partsAggregated.map((p, idx) => (
               <View
                 key={`p-${idx}`}
                 style={idx % 2 === 1 ? [styles.tr, styles.trAlt] : styles.tr}
                 wrap={false}
               >
-                <Text style={[styles.td, styles.colPartCode, styles.colCodeMono]}>
+                <Text style={[styles.td, styles.colCode, styles.colCodeMono]}>
                   {p.code && p.code.length > 0 ? p.code : "—"}
                 </Text>
-                <Text style={[styles.td, styles.colPartName]}>
+                <Text style={[styles.td, styles.colService]}>
                   {p.name}
                   {p.manufacturerCode ? (
                     <>
@@ -557,50 +551,34 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
                     </>
                   ) : null}
                 </Text>
-                <Text style={[styles.td, styles.colPartQty]}>
-                  {p.quantity == null
-                    ? "—"
-                    : p.unit && p.unit.length > 0
-                      ? `${p.quantity} ${p.unit}`
-                      : String(p.quantity)}
-                </Text>
+                <Text style={[styles.td, styles.colQty]}>{formatQty(p.quantity, p.unit)}</Text>
               </View>
-            ))}
-          </View>
-        )}
+            ))
+          )}
 
-        {/* SERVISNE NALJEPNICE */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Servisne naljepnice</Text>
-        </View>
-        {labels.length === 0 ? (
-          <View style={styles.table}>
+          <View style={styles.categoryRow} wrap={false}>
+            <Text style={styles.categoryText}>Servisne naljepnice</Text>
+          </View>
+          {labels.length === 0 ? (
             <View style={styles.tr}>
               <Text style={styles.empty}>Nema evidentirane potrošnje naljepnica.</Text>
             </View>
-          </View>
-        ) : (
-          <View style={styles.table}>
-            <View style={styles.tableHead} fixed>
-              <Text style={[styles.th, styles.colPartCode]}>Šifra</Text>
-              <Text style={[styles.th, styles.colPartName]}>Naziv</Text>
-              <Text style={[styles.th, styles.colPartQty]}>Količina</Text>
-            </View>
-            {labels.map((l, idx) => (
+          ) : (
+            labels.map((l, idx) => (
               <View
                 key={`l-${idx}`}
                 style={idx % 2 === 1 ? [styles.tr, styles.trAlt] : styles.tr}
                 wrap={false}
               >
-                <Text style={[styles.td, styles.colPartCode, styles.colCodeMono]}>
+                <Text style={[styles.td, styles.colCode, styles.colCodeMono]}>
                   {l.code && l.code.length > 0 ? l.code : "—"}
                 </Text>
-                <Text style={[styles.td, styles.colPartName]}>{l.name}</Text>
-                <Text style={[styles.td, styles.colPartQty]}>{l.quantity}</Text>
+                <Text style={[styles.td, styles.colService]}>{l.name}</Text>
+                <Text style={[styles.td, styles.colQty]}>{formatQty(l.quantity, "kom")}</Text>
               </View>
-            ))}
-          </View>
-        )}
+            ))
+          )}
+        </View>
 
         <View style={styles.spacer} />
         <View style={styles.sigBox} wrap={false}>
