@@ -1,6 +1,7 @@
 /**
- * Količine aparata po datumima na radnom nalogu.
- * Izvor istine za retke primke i za floor brisanja stavki (`receivedQty` = zbroj).
+ * Količine aparata po primkama na radnom nalogu.
+ * Inicijalna primka ostaje nepromijenjena; naknadne dostave su novi unosi.
+ * `receivedQty` = zbroj količina na primkama (bez ručno dodanih placeholdera).
  */
 
 import type { Prisma, PrismaClient } from "@prisma/client";
@@ -13,6 +14,7 @@ export type ReceiptBatchRow = {
   receivedAt: Date;
   qty: number;
   isInitial: boolean;
+  note: string | null;
 };
 
 /** Lokalni podne za kalendarski dan (YYYY-MM-DD) — stabilno za prikaz. */
@@ -41,8 +43,21 @@ export async function listReceiptBatches(db: Db, workOrderId: string): Promise<R
   return db.workOrderReceiptBatch.findMany({
     where: { workOrderId },
     orderBy: [{ isInitial: "desc" }, { receivedAt: "asc" }, { createdAt: "asc" }],
-    select: { id: true, receivedAt: true, qty: true, isInitial: true },
+    select: { id: true, receivedAt: true, qty: true, isInitial: true, note: true },
   });
+}
+
+export async function getInitialReceiptQty(
+  db: Db,
+  workOrderId: string,
+  fallbackQty = 0,
+): Promise<number> {
+  const initial = await db.workOrderReceiptBatch.findFirst({
+    where: { workOrderId, isInitial: true },
+    select: { qty: true },
+  });
+  if (initial) return Math.max(0, Math.floor(initial.qty || 0));
+  return Math.max(0, Math.floor(fallbackQty || 0));
 }
 
 export async function syncReceivedQtyFromBatches(
@@ -72,7 +87,6 @@ export async function ensureInitialReceiptBatch(
   },
 ): Promise<void> {
   const qty = Math.max(0, Math.floor(args.qty || 0));
-  if (qty < 1) return;
 
   const existing = await db.workOrderReceiptBatch.findFirst({
     where: { workOrderId: args.workOrderId, isInitial: true },
@@ -89,6 +103,38 @@ export async function ensureInitialReceiptBatch(
       isInitial: true,
     },
   });
+}
+
+/**
+ * Nova naknadna primka — uvijek novi red, nikad spajanje s inicijalnom
+ * niti izmjena njezine količine.
+ */
+export async function createAdditionalReceiptBatch(
+  db: Db,
+  args: {
+    companyId: string;
+    workOrderId: string;
+    receivedAt: Date;
+    qty: number;
+    note?: string | null;
+  },
+): Promise<{ batchId: string; qty: number }> {
+  const add = Math.max(0, Math.floor(args.qty || 0));
+  if (add < 1) throw new Error("QTY_INVALID");
+
+  const created = await db.workOrderReceiptBatch.create({
+    data: {
+      companyId: args.companyId,
+      workOrderId: args.workOrderId,
+      receivedAt: noonFromDayKey(dayKeyFromDate(args.receivedAt)),
+      qty: add,
+      isInitial: false,
+      note: args.note?.trim() ? args.note.trim() : null,
+    },
+    select: { id: true, qty: true },
+  });
+  await syncReceivedQtyFromBatches(db, args.workOrderId);
+  return { batchId: created.id, qty: created.qty };
 }
 
 /**

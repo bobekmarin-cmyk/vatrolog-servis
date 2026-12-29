@@ -12,6 +12,7 @@ type PrimkaIssue = {
   id: string;
   version: number;
   issuedAtLabel: string;
+  receiptDateLabel?: string;
   hasPdf: boolean;
 };
 
@@ -38,6 +39,16 @@ function PdfIcon() {
     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <polyline points="14 2 14 8 20 8" />
+    </svg>
+  );
+}
+
+function PrintIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 9V2h12v7" />
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <path d="M6 14h12v8H6z" />
     </svg>
   );
 }
@@ -159,12 +170,32 @@ export default function WorkOrderDocumentsMenu({
     "delivery-note": `/work-orders/${workOrderId}/delivery-note/pdf`,
   };
 
+  function primkaUrl(issueId?: string) {
+    return issueId
+      ? `${docUrl.primka}?issue=${encodeURIComponent(issueId)}`
+      : docUrl.primka;
+  }
+
   function openPdf(kind: DocKind, issueId?: string) {
-    const url =
-      kind === "primka" && issueId
-        ? `${docUrl.primka}?issue=${encodeURIComponent(issueId)}`
-        : docUrl[kind];
+    const url = kind === "primka" ? primkaUrl(issueId) : docUrl[kind];
     window.open(url, "_blank", "noopener,noreferrer");
+    setMenuOpen(false);
+  }
+
+  function printPdf(issueId?: string) {
+    const url = primkaUrl(issueId);
+    const win = window.open(url, "_blank", "noopener,noreferrer");
+    if (win) {
+      const tryPrint = () => {
+        try {
+          win.print();
+        } catch {
+          /* PDF preglednik može odbiti automatski ispis */
+        }
+      };
+      win.addEventListener("load", tryPrint);
+      window.setTimeout(tryPrint, 700);
+    }
     setMenuOpen(false);
   }
 
@@ -195,13 +226,6 @@ export default function WorkOrderDocumentsMenu({
   async function onNewPrimkaPdf() {
     const id = await issueNewPrimka();
     if (id) openPdf("primka", id);
-  }
-
-  async function onNewPrimkaMail() {
-    if (!mailConnected) return;
-    const id = await issueNewPrimka();
-    if (!id) return;
-    openMailModal("primka", id);
   }
 
   function openMailModal(kind: DocKind, primkaIssueId?: string) {
@@ -327,34 +351,37 @@ export default function WorkOrderDocumentsMenu({
             className="absolute right-0 top-full z-30 mt-1 w-72 rounded-lg border border-[#dadadd] bg-white py-1.5"
           >
             <div className="pb-1">
-              <DocRow
-                kind="primka"
-                disabled={primkaNewDisabled}
-                disabledTitle={primkaNewTitle}
-                onPdf={onNewPrimkaPdf}
-                onMail={onNewPrimkaMail}
-              />
+              <div className="px-3 py-1.5 text-sm font-medium text-[#1d1d1f]">Primke</div>
 
               {primkaLoading ? (
-                <div className="px-3 pl-8 pb-0.5 text-[11px] text-[#55565c]">Učitavam…</div>
+                <div className="px-3 pb-0.5 text-[11px] text-[#55565c]">Učitavam…</div>
               ) : primkaIssues.length > 0 ? (
                 <div className="space-y-0.5 pb-0.5">
                   {primkaIssues.map((issue) => (
                     <div
                       key={issue.id}
-                      className="flex items-center justify-end gap-2 py-0.5 pl-8 pr-3"
+                      className="flex items-center justify-between gap-2 px-3 py-1"
                     >
-                      <span className="min-w-0 flex-1 text-right text-[11px] tabular-nums text-[#55565c]">
-                        #{issue.version}
-                        <span className="ml-1.5">{issue.issuedAtLabel}</span>
+                      <span className="min-w-0 text-sm text-[#1d1d1f]">
+                        Primka #{issue.version}
+                        <span className="ml-1.5 text-[11px] tabular-nums text-[#55565c]">
+                          {issue.receiptDateLabel ?? issue.issuedAtLabel}
+                        </span>
                       </span>
                       <span className="flex shrink-0 gap-1">
                         <IconBtn
-                          title="Otvori postojeću primku"
-                          ariaLabel={`Otvori primku ${issue.version}`}
+                          title="Otvori PDF primke"
+                          ariaLabel={`Otvori PDF primke ${issue.version}`}
                           onClick={() => openPdf("primka", issue.id)}
                         >
                           <PdfIcon />
+                        </IconBtn>
+                        <IconBtn
+                          title="Ispiši primku"
+                          ariaLabel={`Ispiši primku ${issue.version}`}
+                          onClick={() => printPdf(issue.id)}
+                        >
+                          <PrintIcon />
                         </IconBtn>
                         <IconBtn
                           disabled={!mailConnected}
@@ -371,6 +398,22 @@ export default function WorkOrderDocumentsMenu({
                       </span>
                     </div>
                   ))}
+                </div>
+              ) : (
+                <div className="px-3 pb-1 text-[11px] text-[#55565c]">Primka još nije kreirana.</div>
+              )}
+
+              {canIssueNewPrimka && primkaIssues.length > 0 ? (
+                <div className="px-3 pb-1">
+                  <button
+                    type="button"
+                    className="btn btn-outline w-full text-xs"
+                    disabled={primkaNewDisabled}
+                    title={primkaNewTitle}
+                    onClick={onNewPrimkaPdf}
+                  >
+                    {issuingPrimka ? "Izdajem…" : "Izdaj novu primku"}
+                  </button>
                 </div>
               ) : null}
             </div>

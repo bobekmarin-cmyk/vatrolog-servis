@@ -12,6 +12,8 @@ import { displayManufacturer } from "@/lib/manufacturerDisplay";
 import WorkOrderDateForm from "@/components/WorkOrderDateForm";
 import EditWorkOrderCustomerButton from "@/components/EditWorkOrderCustomerButton";
 import ApparatusQtyPanel from "@/components/ApparatusQtyPanel";
+import AddPlaceholderButton from "@/components/AddPlaceholderButton";
+import LockWorkOrderButton from "@/components/LockWorkOrderButton";
 import ScanExtinguisherModal from "@/components/ScanExtinguisherModal";
 import {
   WorkOrderExtinguisherDrawerButton,
@@ -32,7 +34,11 @@ import { describeWorkOrderServiceContext } from "@/lib/workOrderDeliveryDisplay"
 import PendingSubmitForm from "@/components/PendingSubmitForm";
 import { getTenantMailStatus } from "@/lib/tenantMail";
 import { getCompanyPlan, planAllows, planUpgradeMessage } from "@/lib/subscriptionPlan";
-import { receiptFloorBlocksDelete, receiptFloorMessage } from "@/lib/workOrderReceiptFloor";
+import {
+  deleteNeedsReceiptConfirm,
+  receiptDeleteConfirmMessage,
+} from "@/lib/workOrderReceiptFloor";
+import { getInitialReceiptQty } from "@/lib/workOrderReceiptBatches";
 import {
   loadExtinguisherFormCatalog,
   type ExtinguisherEditInitial,
@@ -183,12 +189,11 @@ export default async function ServiceViewPage({
   const servicedCount = order.items.filter((i) => i.servicedAt).length;
   const isLocked = order.status === "LOCKED";
   const hasAnyServiced = order.items.some((i) => !!i.servicedAt || !!i.labelNumber);
-  const deleteBlockedReason = receiptFloorBlocksDelete({
+  const initialReceiptQty = await getInitialReceiptQty(prisma, order.id, order.receivedQty);
+  const confirmDeleteBelowInitial = deleteNeedsReceiptConfirm({
     itemCount: total,
-    receivedQty: order.receivedQty,
-  })
-    ? receiptFloorMessage(order.receivedQty)
-    : undefined;
+    initialQty: initialReceiptQty,
+  });
 
   // Sporedni upiti ne ovise jedan o drugom — paralelno da refresh nakon
   // spremanja u draweru bude što kraći.
@@ -390,17 +395,7 @@ export default async function ServiceViewPage({
             </a>
           ) : null}
           {!isLocked ? (
-            <PendingSubmitForm
-              action={`/api/work-orders/${order.id}/lock`}
-              method="post"
-              className="inline"
-              pendingTitle="Zaključavam nalog..."
-              pendingMessage="Molimo pričekajte, pripremaju se završni podaci naloga."
-            >
-              <button className="btn btn-primary px-4" type="submit">
-                Zaključi nalog
-              </button>
-            </PendingSubmitForm>
+            <LockWorkOrderButton orderId={order.id} />
           ) : unlockBlocked ? (
             <span
               className="btn btn-outline inline-flex cursor-not-allowed items-center gap-1.5 px-4 text-[#55565c]"
@@ -683,13 +678,15 @@ export default async function ServiceViewPage({
                             <DeleteItemForm
                               action={`/api/work-orders/${order.id}/items/${item.id}/delete`}
                               disabled={false}
-                              blockedReason={deleteBlockedReason}
+                              skipConfirm={item.isPlaceholder && !confirmDeleteBelowInitial}
                               confirmText={
-                                isServiced
-                                  ? "PAŽNJA: aparat je već servisiran! Jesi li siguran da želiš obrisati ovu stavku iz naloga?"
-                                  : item.isPlaceholder
-                                    ? "Obrisati ovaj placeholder iz naloga?"
-                                    : "Obrisati ovu stavku iz naloga?"
+                                confirmDeleteBelowInitial
+                                  ? receiptDeleteConfirmMessage(initialReceiptQty)
+                                  : isServiced
+                                    ? "PAŽNJA: aparat je već servisiran! Jesi li siguran da želiš obrisati ovu stavku iz naloga?"
+                                    : item.isPlaceholder
+                                      ? "Obrisati ovaj placeholder iz naloga?"
+                                      : "Obrisati ovu stavku iz naloga?"
                               }
                             />
                           )}
@@ -707,6 +704,13 @@ export default async function ServiceViewPage({
                   </td>
                 </tr>
               )}
+              {!isLocked ? (
+                <tr>
+                  <td className="p-3" colSpan={11}>
+                    <AddPlaceholderButton orderId={order.id} />
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
             </table>
           </div>

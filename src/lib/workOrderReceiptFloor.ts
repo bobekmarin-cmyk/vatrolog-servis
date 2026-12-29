@@ -1,20 +1,31 @@
 /**
- * Broj stavki na nalogu ne smije pasti ispod količine zabilježene na primci
- * (`WorkOrder.receivedQty`) — primka i tablica naloga moraju ostati usklađene.
- * Naknadno dodani placeholderi/aparati iznad te količine smiju se brisati.
+ * Brisanje stavki na nalogu: placeholderi i aparati smiju se brisati.
+ * Potvrda treba samo kad bi nakon brisanja broj stavki pao ispod količine
+ * inicijalne primke. Inicijalna primka i njezina količina ostaju nepromijenjene.
  */
+export function deleteNeedsReceiptConfirm(args: {
+  itemCount: number;
+  initialQty: number;
+}): boolean {
+  const initial = Math.max(0, Math.floor(args.initialQty || 0));
+  if (initial <= 0) return false;
+  return args.itemCount - 1 < initial;
+}
+
+export function receiptDeleteConfirmMessage(initialQty: number): string {
+  const qty = Math.max(0, Math.floor(initialQty || 0));
+  return `Nakon brisanja broj placeholdera i aparata bit će manji od količine na inicijalnoj primci (${qty} kom). Inicijalna primka ostaje nepromijenjena. Obrisati ipak?`;
+}
+
+/** @deprecated Koristi deleteNeedsReceiptConfirm — brisanje više nije zabranjeno. */
 export function receiptFloorBlocksDelete(args: {
   itemCount: number;
   receivedQty: number;
 }): boolean {
-  const received = Math.max(0, Math.floor(args.receivedQty || 0));
-  if (received <= 0) return false;
-  return args.itemCount - 1 < received;
+  return deleteNeedsReceiptConfirm({ itemCount: args.itemCount, initialQty: args.receivedQty });
 }
 
+/** @deprecated Koristi receiptDeleteConfirmMessage. */
 export function receiptFloorMessage(receivedQty: number): string {
-  return `Ne može se obrisati — količina mora ostati usklađena sa zabilježenim primitkom (ukupno ${Math.max(
-    0,
-    Math.floor(receivedQty || 0),
-  )}).`;
+  return receiptDeleteConfirmMessage(receivedQty);
 }

@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 import { decrementStockForWorkOrder } from "@/lib/partStock";
 import { consumeLabelsOnLock } from "@/lib/serviceLabels";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
-import { clampReceiptBatchesToMax } from "@/lib/workOrderReceiptBatches";
+import { workOrderLockBlockMessage } from "@/lib/workOrderLockGuard";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 export async function POST(
@@ -14,6 +14,7 @@ export async function POST(
   const { id } = await params;
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Niste prijavljeni." }, { status: 401 });
+  const wantsJson = (req.headers.get("accept") ?? "").includes("application/json");
 
   const order = await prisma.workOrder.findUnique({
     where: { id },
@@ -21,43 +22,43 @@ export async function POST(
       id: true,
       companyId: true,
       status: true,
-      receivedQty: true,
     },
   });
   if (!order) return NextResponse.json({ error: "Nalog nije pronađen." }, { status: 404 });
   if (order.companyId !== session.companyId) return NextResponse.json({ error: "Nemate ovlasti." }, { status: 403 });
 
-  // Ako već zaključan — idempotentno
   if (order.status === "LOCKED") {
-    return redirectRelative(`/work-orders/${id}`, 307);
+    return wantsJson
+      ? NextResponse.json({ ok: true, alreadyLocked: true })
+      : redirectRelative(`/work-orders/${id}`, 307);
   }
 
-  // Po želji: upozorenje o mismatch primka≠nalog (dozvoljavamo zaključavanje)
-  // Ako želiš hard-block, ovdje vrati 409 umjesto update-a.
+  const items = await prisma.workOrderItem.findMany({
+    where: { workOrderId: id, companyId: session.companyId },
+    select: {
+      isPlaceholder: true,
+      extinguisherId: true,
+      servicedAt: true,
+      extinguisher: { select: { status: true, scrapReason: true, scrappedAt: true } },
+    },
+  });
+  const blockMessage = workOrderLockBlockMessage(items);
+  if (blockMessage) {
+    if (wantsJson) {
+      return NextResponse.json({ error: blockMessage, reason: "not_ready" }, { status: 409 });
+    }
+    return NextResponse.json({ error: blockMessage, reason: "not_ready" }, { status: 409 });
+  }
 
   const now = new Date();
 
-  const { stockResult, labelResult, removedPlaceholders, newReceivedQty } = await prisma.$transaction(async (tx) => {
-    const placeholderDelete = await tx.workOrderItem.deleteMany({
-      where: {
-        workOrderId: id,
-        companyId: session.companyId,
-        isPlaceholder: true,
-        extinguisherId: null,
-      },
-    });
-    const remainingCount = await tx.workOrderItem.count({
-      where: { workOrderId: id, companyId: session.companyId },
-    });
-    const nextReceivedQty = await clampReceiptBatchesToMax(tx, id, Math.min(order.receivedQty, remainingCount));
-
+  const { stockResult, labelResult } = await prisma.$transaction(async (tx) => {
     await tx.workOrder.update({
       where: { id },
       data: {
         status: "LOCKED",
         lockedAt: now,
         finishedAt: now,
-        receivedQty: nextReceivedQty,
       },
     });
     const res = await decrementStockForWorkOrder(
@@ -77,8 +78,6 @@ export async function POST(
     return {
       stockResult: res,
       labelResult: labels,
-      removedPlaceholders: placeholderDelete.count,
-      newReceivedQty: nextReceivedQty,
     };
   });
 
@@ -95,12 +94,11 @@ export async function POST(
       lowStockCount: stockResult.lowStock.length,
       labelsConsumed: labelResult.consumed,
       labelRows: labelResult.rows.length,
-      removedPlaceholders,
-      newReceivedQty,
     },
     ip: audit.ip,
     userAgent: audit.userAgent,
   });
 
+  if (wantsJson) return NextResponse.json({ ok: true });
   return redirectRelative(`/work-orders/${id}`, 307);
 }
