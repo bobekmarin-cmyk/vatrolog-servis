@@ -12,36 +12,62 @@ type ServicerStatus = {
 
 type PinMatch = { id: string; fullName: string };
 
-export default function ServicerMorningPinModal() {
+async function fetchServicerStatus(): Promise<ServicerStatus[] | null> {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const res = await fetch("/api/servicers/status", { cache: "no-store" });
+      if (res.ok) return (await res.json()) as ServicerStatus[];
+    } catch {
+      /* retry */
+    }
+    if (attempt < 3) {
+      await new Promise((resolve) => window.setTimeout(resolve, attempt * 200));
+    }
+  }
+  return null;
+}
+
+export default function ServicerMorningPinModal({
+  requireOnLoad = false,
+  initialHasAnyPin = true,
+}: {
+  requireOnLoad?: boolean;
+  initialHasAnyPin?: boolean;
+}) {
   const pinRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [matches, setMatches] = useState<PinMatch[]>([]);
-  const [hasAnyPin, setHasAnyPin] = useState(true);
+  const [hasAnyPin, setHasAnyPin] = useState(initialHasAnyPin);
 
   useEffect(() => {
     let cancelled = false;
 
+    // Server već zna da nema aktivnog servisera. Modal se mora otvoriti i ako
+    // /api/servicers/status padne ili klijentski fetch kasni.
+    if (requireOnLoad) setOpen(true);
+
     void (async () => {
-      try {
-        const res = await fetch("/api/servicers/status", { cache: "no-store" });
-        if (!res.ok) return;
-        const list = (await res.json()) as ServicerStatus[];
-        if (cancelled) return;
-        if (list.some((s) => s.activeToday)) return;
-        setHasAnyPin(list.some((s) => s.hasPin));
-        setOpen(true);
-      } catch {
-        /* ignore */
+      const list = await fetchServicerStatus();
+      if (cancelled) return;
+      if (!list) {
+        if (requireOnLoad) setOpen(true);
+        return;
       }
+      if (list.some((s) => s.activeToday)) {
+        setOpen(false);
+        return;
+      }
+      setHasAnyPin(list.some((s) => s.hasPin));
+      setOpen(true);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [requireOnLoad]);
 
   useEffect(() => {
     if (open && hasAnyPin && pinRef.current) pinRef.current.focus();

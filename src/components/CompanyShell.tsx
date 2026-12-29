@@ -215,9 +215,20 @@ export default function CompanyShell(props: {
   sections: CompanyNavSection[];
   topBarExtra?: React.ReactNode;
   activeServicerCount?: number;
+  requireMorningPin?: boolean;
+  initialHasAnyPin?: boolean;
   children: React.ReactNode;
 }) {
-  const { companyName, roleLabel, sections, topBarExtra, activeServicerCount, children } = props;
+  const {
+    companyName,
+    roleLabel,
+    sections,
+    topBarExtra,
+    activeServicerCount,
+    requireMorningPin,
+    initialHasAnyPin,
+    children,
+  } = props;
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [manualSectionOpen, setManualSectionOpen] = useState<Record<string, boolean | undefined>>({});
@@ -327,7 +338,10 @@ export default function CompanyShell(props: {
             {topBarExtra}
             <ServicerActivationDropdown initialActiveCount={activeServicerCount ?? 0} />
             <LogoutButton className="btn btn-outline" label="Odjava" />
-            <ServicerMorningPinModal />
+            <ServicerMorningPinModal
+              requireOnLoad={requireMorningPin === true}
+              initialHasAnyPin={initialHasAnyPin !== false}
+            />
           </div>
         </div>
       </header>

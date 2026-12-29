@@ -23,11 +23,13 @@ function zagrebParts(d: Date): ZagrebParts {
   const parts = fmt.formatToParts(d);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((p) => p.type === type)?.value);
+  // Neki runtimeovi (osobito Windows) uz hourCycle h23 u ponoć vrate 24.
+  const hourRaw = get("hour");
   return {
     year: get("year"),
     month: get("month"),
     day: get("day"),
-    hour: get("hour"),
+    hour: hourRaw === 24 ? 0 : hourRaw,
     minute: get("minute"),
     second: get("second"),
   };

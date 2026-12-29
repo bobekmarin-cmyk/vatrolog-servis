@@ -35,25 +35,35 @@ export default async function CompanyLayout({ children }: { children: React.Reac
 
   // Ova cetiri izvora ne ovise jedan o drugom. Serijski su znacili cetiri
   // odvojena kruga do baze na SVAKOJ stranici tenanta.
-  const [subInfo, company, features, unreadNotifications, activeServicerCount] = await Promise.all([
-    getSubscriptionInfo(session.companyId),
-    getCompanyCore(session.companyId),
-    getCompanyFeatures(session.companyId),
-    countUnreadForAccount({
-      accountUserId: session.accountUserId,
-      role: session.role,
-    }),
-    // Točkica „Serviseri" u traci — prije je zbog nje svaka stranica slala
-    // dodatni /api/servicers/status zahtjev.
-    prisma.user.count({
-      where: {
-        companyId: session.companyId,
-        active: true,
-        role: "SERVISER",
-        activatedAt: { gte: lastMorningLogoutAt() },
-      },
-    }),
-  ]);
+  const morningCutoff = lastMorningLogoutAt();
+  const [subInfo, company, features, unreadNotifications, activeServicerCount, servicerPinCount] =
+    await Promise.all([
+      getSubscriptionInfo(session.companyId),
+      getCompanyCore(session.companyId),
+      getCompanyFeatures(session.companyId),
+      countUnreadForAccount({
+        accountUserId: session.accountUserId,
+        role: session.role,
+      }),
+      // Točkica „Serviseri" u traci — prije je zbog nje svaka stranica slala
+      // dodatni /api/servicers/status zahtjev.
+      prisma.user.count({
+        where: {
+          companyId: session.companyId,
+          active: true,
+          role: "SERVISER",
+          activatedAt: { gte: morningCutoff },
+        },
+      }),
+      prisma.user.count({
+        where: {
+          companyId: session.companyId,
+          active: true,
+          role: "SERVISER",
+          pin: { not: null },
+        },
+      }),
+    ]);
 
   if (subInfo.status !== "active") {
     redirect("/subscription-expired");
@@ -186,6 +196,8 @@ export default async function CompanyLayout({ children }: { children: React.Reac
           sections={sections}
           topBarExtra={expiryBadge}
           activeServicerCount={activeServicerCount}
+          requireMorningPin={activeServicerCount === 0}
+          initialHasAnyPin={servicerPinCount > 0}
         >
           {children}
         </CompanyShell>
