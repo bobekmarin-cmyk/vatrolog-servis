@@ -1,3 +1,15 @@
+import { isValidCroatianOib } from "@/lib/oib";
+
+export type CustomerDTO = {
+  id: string;
+  name: string;
+  shortName?: string | null;
+  oib: string | null;
+  address: string | null;
+  contactPerson: string | null;
+  phone: string | null;
+};
+
 export type RegistryLookupSuccess = {
   oib: string;
   name: string;
@@ -18,6 +30,40 @@ export type RegistryLookupResult =
   | { kind: "found"; data: RegistryLookupSuccess }
   | { kind: "not_found"; error: string }
   | { kind: "error"; code: string | null; error: string; retryable: boolean };
+
+export type CustomerLookupResult = RegistryLookupResult | { kind: "existing"; customer: CustomerDTO };
+
+/** Only a confirmed free OIB may proceed to the external registry. */
+export async function lookupCustomer(
+  oib: string,
+  mode: "create" | "edit",
+  signal: AbortSignal,
+): Promise<CustomerLookupResult> {
+  if (!/^\d{11}$/.test(oib) || !isValidCroatianOib(oib)) {
+    return { kind: "error", code: "INVALID_OIB", error: "Kontrolna znamenka OIB-a nije valjana.", retryable: false };
+  }
+
+  const options = { signal, headers: { Accept: "application/json" } };
+  if (mode === "create") {
+    const res = await fetch(`/api/customers/oib-availability?oib=${oib}`, options);
+    const body = await res.json().catch(() => null);
+    signal.throwIfAborted();
+    const customer = body?.existingCustomer;
+    if (res.ok && body?.available === false && customer?.id && customer.oib === oib) {
+      return { kind: "existing", customer };
+    }
+    if (!res.ok || body?.available !== true || customer) {
+      return { kind: "error", code: null, error: body?.error || "Ne mogu provjeriti OIB.", retryable: true };
+    }
+  }
+
+  const res = await fetch(`/api/customers/registry-lookup?oib=${oib}`, options);
+  const result = interpretRegistryLookup(res.status, await res.json().catch(() => null));
+  if (result.kind === "found" && result.data.oib !== oib) {
+    return { kind: "error", code: null, error: "Registar je vratio drugi OIB.", retryable: true };
+  }
+  return result;
+}
 
 export type RegistryDraftFields = {
   name: string;
@@ -67,8 +113,8 @@ export function interpretRegistryLookup(
   const retryable =
     status === 401 ||
     status === 429 ||
-    status === 502 ||
-    status === 503 ||
+    status >= 500 ||
+    status === 200 ||
     code === "UNAUTHENTICATED" ||
     code === "SUDREG_RATE_LIMITED" ||
     code === "SUDREG_NETWORK_ERROR" ||

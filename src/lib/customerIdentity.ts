@@ -114,6 +114,9 @@ export function normalizeCustomerIdentity(input: CustomerIdentityInput): Normali
     if (!street || !city) {
       throw new CustomerIdentityError("Ulica i broj te grad su obavezni.");
     }
+    if (type === "CRAFT" && !postalCode) {
+      throw new CustomerIdentityError("Poštanski broj obrta je obavezan.");
+    }
   }
 
   if (type === "PERSON" && oib && !isValidCroatianOib(oib)) {

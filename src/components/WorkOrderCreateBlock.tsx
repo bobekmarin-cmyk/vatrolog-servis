@@ -3,16 +3,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import ReceiptFormClient from "@/components/ReceiptFormClient";
 import ReceiptCustomerDepartmentPicker from "@/components/ReceiptCustomerDepartmentPicker";
-
-type CustomerDTO = {
-  id: string;
-  name: string;
-  shortName?: string | null;
-  oib: string | null;
-  address: string | null;
-  contactPerson: string | null;
-  phone: string | null;
-};
+import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 const WorkOrderCreateBlockContext = createContext<{
   blocked: boolean;
@@ -20,7 +11,7 @@ const WorkOrderCreateBlockContext = createContext<{
 } | null>(null);
 
 export function WorkOrderCreateBlockProvider({ children }: { children: React.ReactNode }) {
-  const [blocked, setBlocked] = useState(false);
+  const [blocked, setBlocked] = useState(true);
   const value = useMemo(() => ({ blocked, setBlocked }), [blocked]);
   return <WorkOrderCreateBlockContext.Provider value={value}>{children}</WorkOrderCreateBlockContext.Provider>;
 }
@@ -28,7 +19,7 @@ export function WorkOrderCreateBlockProvider({ children }: { children: React.Rea
 export function WorkOrderCreateSaveButton({ formId }: { formId: string }) {
   const ctx = useContext(WorkOrderCreateBlockContext);
   return (
-    <button className="btn btn-primary px-4" type="submit" form={formId} disabled={Boolean(ctx?.blocked)}>
+    <button className="btn btn-primary px-4 disabled:cursor-not-allowed disabled:opacity-50" type="submit" form={formId} disabled={Boolean(ctx?.blocked)}>
       Spremi
     </button>
   );

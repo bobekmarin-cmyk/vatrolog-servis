@@ -15,12 +15,9 @@ export default function NewCustomerFromOibForm({
   const dialog = useDialog();
   const formRef = useRef<HTMLFormElement>(null);
   const navConfirmInFlight = useRef(false);
-  const [showDepartments, setShowDepartments] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [blocked, setBlocked] = useState(false);
-  const [dirty, setDirty] = useState(false);
-
-  const isDirty = dirty || showDepartments;
+  const [blocked, setBlocked] = useState(true);
+  const [isDirty, setDirty] = useState(false);
 
   useEffect(() => {
     const beforeUnload = (e: BeforeUnloadEvent) => {
@@ -95,48 +92,36 @@ export default function NewCustomerFromOibForm({
         }}
       >
         {from ? <input type="hidden" name="from" value={from} /> : null}
-        <CustomerIdentityForm onBlockingChange={setBlocked} />
-
-        <div className="flex items-center gap-3 rounded-lg border border-[#dadadd] bg-[#f6f6f5] px-3 py-2">
-          <input
-            type="checkbox"
-            name="autoNotify"
-            id="autoNotifyNew"
-            className="h-4 w-4 rounded border-[#dadadd] text-[#b41238]"
-          />
-          <div>
-            <label htmlFor="autoNotifyNew" className="text-sm font-medium cursor-pointer">
-              Automatske email obavijesti
-            </label>
-            <p className="text-xs text-[#55565c]">
-              Kupac će automatski dobivati obavijesti o isteku servisa vatrogasnih aparata.
-            </p>
-          </div>
-        </div>
-
-        <div className="h-px bg-black/10" />
-        <div className="space-y-2">
-          <button
-            type="button"
-            className="flex w-full items-center justify-between rounded-md border border-[#dadadd] bg-white px-3 py-2 text-left text-sm font-semibold hover:bg-[#f6f6f5]"
-            onClick={() => setShowDepartments((s) => !s)}
-            aria-expanded={showDepartments}
-            aria-controls="customer-departments-section"
-          >
-            <span>Odjeljenja (opcionalno)</span>
-            <span className="text-[#55565c]">{showDepartments ? "▾" : "▸"}</span>
-          </button>
-          {!showDepartments ? (
-            <p className="help">Rijetko se koristi — možeš preskočiti i dodati kasnije.</p>
-          ) : (
-            <div id="customer-departments-section">
-              <CustomerDepartmentsFields />
+        <CustomerIdentityForm
+          onBlockingChange={setBlocked}
+          onClear={() => setDirty(false)}
+          onExisting={() => setDirty(false)}
+          existingForOrder={from === "work-order-new"}
+        >
+          <div className="flex items-center gap-3 rounded-lg border border-[#dadadd] bg-[#f6f6f5] px-3 py-2">
+            <input
+              type="checkbox"
+              name="autoNotify"
+              id="autoNotifyNew"
+              className="h-4 w-4 rounded border-[#dadadd] text-[#b41238]"
+            />
+            <div>
+              <label htmlFor="autoNotifyNew" className="text-sm font-medium cursor-pointer">
+                Automatske email obavijesti
+              </label>
+              <p className="text-xs text-[#55565c]">
+                Kupac će automatski dobivati obavijesti o isteku servisa vatrogasnih aparata.
+              </p>
             </div>
-          )}
-        </div>
+          </div>
+          <details className="space-y-3">
+            <summary className="cursor-pointer text-sm font-medium">Odjeljenja (opcionalno)</summary>
+            <CustomerDepartmentsFields />
+          </details>
+        </CustomerIdentityForm>
 
         <div className="flex gap-2 pt-2">
-          <button className="btn btn-primary px-4" type="submit" disabled={submitting || blocked}>
+          <button className="btn btn-primary px-4 disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={submitting || blocked}>
             Spremi kupca
           </button>
           <Link className="btn btn-outline px-4" href={cancelHref}>

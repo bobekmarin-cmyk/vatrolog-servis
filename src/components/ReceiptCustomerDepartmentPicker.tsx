@@ -2,17 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import CustomerPicker from "@/components/CustomerPicker";
+import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 type Dept = { id: string; name: string };
-type CustomerDTO = {
-  id: string;
-  name: string;
-  shortName?: string | null;
-  oib: string | null;
-  address: string | null;
-  contactPerson: string | null;
-  phone: string | null;
-};
 
 export default function ReceiptCustomerDepartmentPicker({
   defaultCustomer,
@@ -83,9 +75,6 @@ export default function ReceiptCustomerDepartmentPicker({
   return (
     <div className="space-y-3">
       <CustomerPicker
-        name="customerId"
-        required
-        enableQuickCreate={!inlineCreate}
         inlineCreate={inlineCreate}
         defaultCustomer={defaultCustomer ?? null}
         onBlockingChange={onBlockingChange}
