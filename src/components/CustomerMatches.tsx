@@ -19,34 +19,51 @@ type Matches = {
   registryError?: string;
   requested?: boolean;
   differentPerson?: boolean;
+  idle?: boolean;
+  newBusiness?: boolean;
 };
 
-export function useCustomerMatches(term: string, person: boolean) {
+export function useCustomerMatches(input: string, person: boolean) {
+  const term = input.trim();
   const [matches, setMatches] = useState<Matches>({});
   const [retry, setRetry] = useState(0);
-  const [query, setQuery] = useState({ term, person });
+  const [query, setQuery] = useState({ input, person });
   // Discard results and explicit consent immediately, including when switching between modes.
-  if (query.term !== term || query.person !== person) {
-    setQuery({ term, person });
+  if (query.input !== input || query.person !== person) {
+    setQuery({ input, person });
     setMatches({});
   }
 
   useEffect(() => {
+    const term = query.input.trim();
     if (term.length < 2) return;
     const controller = new AbortController();
+    const started = performance.now();
+    let expandTimer: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(async () => {
       try {
         const local = await searchCustomers(term, controller.signal);
-        if (!controller.signal.aborted) setMatches((prev) => ({ ...prev, local }));
+        if (controller.signal.aborted) return;
+        setMatches((prev) => ({
+          local,
+          requested: prev.requested && canSearchRegistry(term, local),
+        }));
+        // Count idle time from the edit, but never interpret a slow/failed request as no matches.
+        if (!query.person && term.length >= 3 && !local.length) {
+          expandTimer = setTimeout(() => {
+            setMatches((prev) => ({ ...prev, idle: true }));
+          }, Math.max(0, 2000 - (performance.now() - started)));
+        }
       } catch {
         if (!controller.signal.aborted) setMatches({ localError: true });
       }
     }, 220);
     return () => {
       clearTimeout(timer);
+      clearTimeout(expandTimer);
       controller.abort();
     };
-  }, [term, retry, person]);
+  }, [query, retry]);
 
   const { local, requested } = matches;
   const eligible = !person && canSearchRegistry(term, local ?? []);
@@ -57,24 +74,30 @@ export function useCustomerMatches(term: string, person: boolean) {
     if (!requested || !eligible || !local) return;
     const controller = new AbortController();
     searchRegistry(term, controller.signal).then((items) => {
-      if (!controller.signal.aborted) setMatches({ local, registry: items });
+      if (!controller.signal.aborted) setMatches((prev) => ({ ...prev, requested: false, registry: items }));
     }).catch((error) => {
-      if (!controller.signal.aborted) setMatches({
-        local,
+      if (!controller.signal.aborted) setMatches((prev) => ({
+        ...prev,
+        requested: false,
         registryError: error instanceof CustomerSearchError ? error.message : "Pretraga Sudskog registra nije uspjela. Pokušaj ponovno.",
-      });
+      }));
     });
     return () => controller.abort();
   }, [eligible, local, requested, term]);
 
   function requestRegistry() {
     if (!eligible || requested || matches.localError) return;
-    setMatches({ local, requested: true });
+    setMatches({ local, idle: matches.idle, requested: true });
   }
 
+  const canAddBusiness = !person && term.length >= 3 && Boolean(local) && !exact && !requested && !matches.registryError;
+  const hasSuggestions = Boolean(local?.length || matches.registry?.length);
   return {
     ...matches, pending, eligible, exact, term, person, requestRegistry,
-    blocked: pending || Boolean(matches.localError || (exact && !matches.differentPerson)),
+    blocked: pending || Boolean(requested || matches.localError || (exact && !matches.differentPerson)),
+    showBusinessDetails: canAddBusiness && (matches.newBusiness || (matches.idle && !hasSuggestions)),
+    offerNewBusiness: canAddBusiness && hasSuggestions && !matches.newBusiness,
+    addBusiness: () => setMatches({ ...matches, newBusiness: true }),
     confirmDifferentPerson: () => setMatches({ local, differentPerson: true }),
     retryLocal: () => {
       setMatches({});
@@ -171,6 +194,11 @@ export default function CustomerMatches({ search, onSelect, action, onRegistry }
                 </button>
               ))}
             </div>
+          )}
+          {search.offerNewBusiness && (
+            <button type="button" className="btn btn-outline w-full" onClick={search.addBusiness}>
+              Unesi novog kupca
+            </button>
           )}
         </>
       )}

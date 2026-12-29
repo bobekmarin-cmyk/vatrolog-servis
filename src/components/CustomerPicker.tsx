@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import CustomerIdentityForm, { type CustomerIdentityFormValue } from "@/components/CustomerIdentityForm";
+import { composeAddress, customerKindLabel, personDisplayName } from "@/lib/customerIdentity";
 import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 type Props = {
@@ -11,23 +12,35 @@ type Props = {
   inlineCreate: boolean;
 };
 
+type CustomerSummary = Omit<CustomerDTO, "id"> & { kind?: string };
+
 export default function CustomerPicker({ defaultCustomer = null, onChange, onBlockingChange, inlineCreate }: Props) {
   const [selected, setSelected] = useState(defaultCustomer);
-  const [identityBlocked, setIdentityBlocked] = useState(true);
+  const [confirmed, setConfirmed] = useState<CustomerSummary | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // In the edit dialog, the customer must be saved/selected before saving the order.
-  const blocked = !selected && (!inlineCreate || identityBlocked);
+  const blocked = inlineCreate ? !confirmed : !selected;
   useEffect(() => {
     onBlockingChange?.(blocked);
   }, [blocked, onBlockingChange]);
 
   function select(customer: CustomerDTO | null) {
     setSelected(customer);
-    setIdentityBlocked(true);
+    setConfirmed(null);
     setError(null);
     onChange(customer);
+  }
+
+  function confirmDraft(value: CustomerIdentityFormValue) {
+    setConfirmed({
+      name: value.type === "PERSON" ? personDisplayName(value.firstName, value.lastName) : value.name.trim(),
+      kind: customerKindLabel(value.type),
+      oib: value.oib,
+      address: composeAddress(value.street, value.postalCode, value.city),
+      contactPerson: value.contactPerson,
+      phone: value.phone,
+    });
   }
 
   async function quickCreate(value: CustomerIdentityFormValue) {
@@ -52,31 +65,50 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
     }
   }
 
+  const summary = confirmed ?? selected;
   return (
     <div>
+      {inlineCreate && (
+        <div className="mb-2 flex items-center gap-2 text-sm font-medium">
+          {confirmed ? "Kupac" : "Odabir kupca"}
+          {confirmed ? (
+            <span className="badge badge-tight badge-success" role="status">Potvrđeno</span>
+          ) : (
+            <span className="badge badge-tight badge-info">Obavezno</span>
+          )}
+        </div>
+      )}
       <input type="hidden" name="customerId" value={selected?.id ?? ""} />
-      {selected ? (
+      {summary && (
         <div className="rounded-md bg-white p-3 text-sm">
-          <div className="flex items-start justify-between gap-3">
-            <div className="font-medium">
-              {selected.shortName || selected.name}{selected.oib && ` (${selected.oib})`}
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 break-words font-medium">
+              {summary.name}
             </div>
-            <span className="badge badge-tight badge-success whitespace-nowrap">Odabrano</span>
+            {!confirmed && <span className="badge badge-tight badge-success whitespace-nowrap">Odabrano</span>}
           </div>
-          <div className="text-(--muted)">
-            {[selected.address, selected.contactPerson, selected.phone].filter(Boolean).join(" · ")}
+          <div className="break-words text-(--muted)">
+            {[confirmed?.kind ?? summary.shortName, summary.oib && `OIB ${summary.oib}`, summary.address,
+              summary.contactPerson, summary.phone].filter(Boolean).join(" · ")}
           </div>
-          <button type="button" className="mt-2 text-xs underline" onClick={() => select(null)}>
-            Promijeni kupca
+          <button type="button" className="mt-2 text-sm underline" onClick={() => confirmed ? setConfirmed(null) : select(null)}>
+            {confirmed ? "Uredi" : "Promijeni kupca"}
           </button>
         </div>
-      ) : (
-        <fieldset className="min-w-0" disabled={saving} onInput={() => setError(null)}>
+      )}
+      {selected && inlineCreate && !confirmed && (
+        <button type="button" className="btn btn-primary mt-3 w-full" onClick={() => setConfirmed(selected)}>
+          Potvrdi kupca
+        </button>
+      )}
+      {/* Keep confirmed controls mounted and enabled: FormData must include the entire draft. */}
+      {!selected && (
+        <fieldset hidden={Boolean(confirmed)} className="min-w-0" disabled={saving} onInput={() => setError(null)}>
           {inlineCreate && <input type="hidden" name="createCustomer" value="1" />}
           <CustomerIdentityForm
             namePrefix="newCustomer"
             onExisting={select}
-            onBlockingChange={setIdentityBlocked}
+            onConfirm={inlineCreate ? confirmDraft : undefined}
             onQuickCreate={inlineCreate ? undefined : quickCreate}
           />
           {saving && <p role="status" className="help">Spremam kupca…</p>}

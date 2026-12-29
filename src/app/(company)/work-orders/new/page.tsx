@@ -119,7 +119,7 @@ export default async function NewWorkOrderPage({
       {justCreated && defaultCustomer ? (
         <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Kupac <strong>{defaultCustomer.shortName || defaultCustomer.name}</strong> je uspješno
-          kreiran i automatski odabran. Nastavi popunjavati radni nalog.
+          kreiran i automatski odabran. Potvrdi kupca za ovaj radni nalog.
         </div>
       ) : null}
 
@@ -132,12 +132,6 @@ export default async function NewWorkOrderPage({
             </div>
 
             <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="text-sm font-medium text-[#1d1d1f]">Odabir kupca</div>
-                  <span className="badge badge-tight badge-info">Obavezno</span>
-                </div>
-              </div>
               <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} />
             </div>
           </div>
