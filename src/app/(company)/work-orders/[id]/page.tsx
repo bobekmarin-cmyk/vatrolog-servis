@@ -81,7 +81,16 @@ function StatusBadge({
   );
 }
 
-function ReviewBadges({ internalDone }: { internalDone: boolean }) {
+function ReviewBadges({
+  internalDone,
+  scrapped,
+}: {
+  internalDone: boolean;
+  scrapped?: boolean;
+}) {
+  if (scrapped) {
+    return <span className="font-semibold text-red-600">-</span>;
+  }
   return (
     <div className="flex flex-nowrap items-center gap-2">
       <span
@@ -106,11 +115,14 @@ function ValidUntilBadge({
   date,
   titleOk,
   titleBad,
+  scrapped,
 }: {
   date: Date | null;
   titleOk: string;
   titleBad: string;
+  scrapped?: boolean;
 }) {
+  if (scrapped) return <span className="font-semibold text-red-600">-</span>;
   if (!date) return <span className="text-[#55565c]">-</span>;
 
   const ok = isStillValid(date);
@@ -603,8 +615,12 @@ export default async function ServiceViewPage({
                 const year = ex?.productionYear ?? "-";
                 const label = item.labelNumber ?? "-";
 
-                const periodicValidUntil = item.nextPeriodicDue ?? (item.servicedAt ? calcValidUntil(item.servicedAt) : null);
-                const internalDue = item.nextInternalDue ?? ex?.nextInternalDue ?? null;
+                const periodicValidUntil = isScrapped
+                  ? null
+                  : (item.nextPeriodicDue ?? (item.servicedAt ? calcValidUntil(item.servicedAt) : null));
+                const internalDue = isScrapped
+                  ? null
+                  : (item.nextInternalDue ?? ex?.nextInternalDue ?? null);
 
                 const canAct = !isLocked;
 
@@ -641,7 +657,7 @@ export default async function ServiceViewPage({
                     <td className="p-3 font-mono text-xs">{label}</td>
 
                     <td className="p-3">
-                      <ReviewBadges internalDone={!!item.internalDone} />
+                      <ReviewBadges internalDone={!!item.internalDone} scrapped={isScrapped} />
                     </td>
 
                     <td className="p-3">
@@ -649,6 +665,7 @@ export default async function ServiceViewPage({
                         date={periodicValidUntil}
                         titleOk="PP još vrijedi (kraj mjeseca datuma naloga + 1 godina)"
                         titleBad="Periodični je istekao"
+                        scrapped={isScrapped}
                       />
                     </td>
 
@@ -657,6 +674,7 @@ export default async function ServiceViewPage({
                         date={internalDue}
                         titleOk="UP rok je u budućnosti"
                         titleBad="UP rok je istekao"
+                        scrapped={isScrapped}
                       />
                     </td>
 

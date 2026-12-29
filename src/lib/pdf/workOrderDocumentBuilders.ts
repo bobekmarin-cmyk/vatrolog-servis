@@ -22,6 +22,7 @@ import {
   listReceiptBatches,
 } from "@/lib/workOrderReceiptBatches";
 import { WORK_ORDER_ITEM_ORDER_BY, workOrderItemRbr } from "@/lib/workOrderItemOrder";
+import { isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
 /**
  * Zajedničko generiranje PDF-a primke i upisnika za jedan radni nalog. Koristi
@@ -254,7 +255,8 @@ export async function buildRegisterPdf(workOrderId: string): Promise<BuiltPdf | 
           : typeParts.main
         : "-";
 
-      const internalDone = !!i.internalDone;
+      const scrapped = isScrappedExtinguisher(ex);
+      const internalDone = !scrapped && !!i.internalDone;
 
       const structuredParts = (i.parts ?? [])
         .map((p) => (p.snapshotName ?? p.part?.name ?? "").trim())
@@ -269,14 +271,16 @@ export async function buildRegisterPdf(workOrderId: string): Promise<BuiltPdf | 
         internalCode: (ex.internalCode ?? "").trim() || "-",
         serial: ex.serialNumber,
         year: ex.productionYear,
-        internal: internalDone ? "DA" : "NE",
+        internal: scrapped ? "-" : internalDone ? "DA" : "NE",
         internalDone,
-        parts: partsLabel,
-        nextPeriodic: formatValidUntilHR(i.nextPeriodicDue),
-        nextInternal: formatValidUntilHR(i.nextInternalDue),
+        parts: scrapped ? "Rashodovan" : partsLabel,
+        nextPeriodic: scrapped ? "-" : formatValidUntilHR(i.nextPeriodicDue),
+        nextInternal: scrapped ? "-" : formatValidUntilHR(i.nextInternalDue),
         location: i.serviceLocationText ?? "-",
-        label: i.labelNumber ?? "-",
-        servicedAt: formatDateDdMmYyyy(i.servicedAt),
+        label: scrapped ? "-" : (i.labelNumber ?? "-"),
+        servicedAt: formatDateDdMmYyyy(scrapped ? ex.scrappedAt ?? i.servicedAt : i.servicedAt),
+        scrapped,
+        scrapReason: (ex.scrapReason ?? "").trim(),
       };
     });
 

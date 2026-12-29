@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPlatformSession } from "@/lib/platformAuth";
 import { prisma } from "@/lib/prisma";
 import { signSessionToken } from "@/lib/auth";
+import { sessionCookieMaxAgeSec } from "@/lib/servicerStatus";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 const SESSION_COOKIE = "vb_session";
@@ -72,7 +73,7 @@ export async function POST(
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24, // 24h max; middleware enforces read-only mode
+    maxAge: Math.min(60 * 60 * 24, sessionCookieMaxAgeSec()),
   });
   res.cookies.set(IMPERSONATION_COOKIE, "1", {
     httpOnly: true,

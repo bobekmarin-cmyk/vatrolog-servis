@@ -15,7 +15,12 @@ const {
   deleteNeedsReceiptConfirm,
   receiptDeleteConfirmMessage,
 } = require("@/lib/workOrderReceiptFloor");
-const { workOrderLockBlockMessage, workOrderLockBlockers } = require("@/lib/workOrderLockGuard");
+const {
+  workOrderLockBlockMessage,
+  workOrderLockBlockers,
+  isScrappedExtinguisher,
+  clearedScrapFields,
+} = require("@/lib/workOrderLockGuard");
 
 test("brisanje placeholdera trazi potvrdu samo kad bi ostalo manje od inicijalne primke", () => {
   assert.equal(deleteNeedsReceiptConfirm({ itemCount: 5, initialQty: 5 }), true);
@@ -58,4 +63,30 @@ test("zakljucavanje odbija prazne placeholdere i neservisane aparate", () => {
     },
   ];
   assert.equal(workOrderLockBlockMessage(ready), null);
+});
+
+test("ponisteni rashod vise nije rashodovan ni za zakljucavanje ni za dokumente", () => {
+  const restored = {
+    status: "ACTIVE",
+    scrapReason: null,
+    scrappedAt: null,
+  };
+  assert.equal(isScrappedExtinguisher(restored), false);
+  assert.deepEqual(clearedScrapFields(), restored);
+
+  const stillScrapped = {
+    isPlaceholder: false,
+    extinguisherId: "ex2",
+    servicedAt: new Date(),
+    extinguisher: { status: "SCRAPPED", scrapReason: "stari", scrappedAt: new Date() },
+  };
+  assert.equal(isScrappedExtinguisher(stillScrapped.extinguisher), true);
+
+  const servicedAfterUndo = {
+    isPlaceholder: false,
+    extinguisherId: "ex2",
+    servicedAt: new Date(),
+    extinguisher: restored,
+  };
+  assert.equal(workOrderLockBlockMessage([servicedAfterUndo]), null);
 });

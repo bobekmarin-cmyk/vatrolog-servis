@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { checkRateLimit, clientKeyFromRequest } from "@/lib/rateLimit";
 import { logInfo, logWarn } from "@/lib/logger";
+import { activateServicer } from "@/lib/servicerActivation";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -41,10 +42,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Neispravan PIN." }, { status: 403 });
   }
 
-  await prisma.user.update({
-    where: { id: servicerId },
-    data: { activatedAt: new Date() },
-  });
+  await activateServicer({ companyId: session.companyId, servicerId });
 
   logInfo("pin_activate_success", { companyId: session.companyId, servicerId });
   return NextResponse.json({ ok: true, name: user.fullName });

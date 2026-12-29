@@ -8,6 +8,7 @@ import WorkOrderPartsPicker from "@/components/WorkOrderPartsPicker";
 import { useCallback, type RefObject } from "react";
 import { fetchServiceFormCatalog } from "@/lib/serviceFormCatalogClient";
 import type { ServiceFormPayload } from "@/lib/serviceFormData";
+import { useServiceScrapMode } from "@/components/ServiceScrapModeContext";
 
 function InfoDot({ text }: { text: string }) {
   return (
@@ -19,6 +20,65 @@ function InfoDot({ text }: { text: string }) {
     >
       i
     </button>
+  );
+}
+
+/** Polja moraju biti unutar ServiceFormWithScrap da vide način rashoda. */
+function ServiceDrawerFields({
+  data,
+  focusRef,
+}: {
+  data: ServiceFormPayload;
+  focusRef?: RefObject<HTMLInputElement | null>;
+}) {
+  const scrapMode = useServiceScrapMode();
+
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className={scrapMode ? "opacity-55" : undefined}>
+          <label className="label flex flex-wrap items-center gap-1.5" htmlFor="labelNumber">
+            <span>Broj naljepnice</span>
+            <InfoDot text="Naljepnica mora biti jedinstvena kroz cijelu bazu." />
+          </label>
+          <input
+            id="labelNumber"
+            name="labelNumber"
+            ref={focusRef}
+            className="input font-mono"
+            defaultValue={data.labelNumber}
+            required={!scrapMode}
+            disabled={scrapMode}
+            autoComplete="off"
+          />
+        </div>
+        <div>
+          <label className="label flex flex-wrap items-center gap-1.5">
+            <span>Lokacija</span>
+            <InfoDot text="Opcionalna lokacija ili napomena koja se zapisuje na upisniku." />
+          </label>
+          <input
+            name="serviceLocationText"
+            className="input"
+            defaultValue={data.serviceLocationText}
+            autoComplete="off"
+          />
+        </div>
+      </div>
+
+      <div className="min-w-0">
+        <label className="label flex flex-wrap items-center gap-1.5">
+          <span>Serviser</span>
+          <InfoDot text="Odaberi servisera koji je prijavljen za današnji dan. Neaktivni serviseri su zasivljeni." />
+        </label>
+        <ServicerPickerGrid
+          servicers={data.servicers}
+          initialServicerId={data.initialServicerId}
+          staleServicerHint={data.staleServicerHint}
+          compact
+        />
+      </div>
+    </div>
   );
 }
 
@@ -88,54 +148,7 @@ export default function ServiceDrawerForm({
           </a>
         </div>
       }
-      labelLeft={
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5">
-          {/* Lijeva polovica: naljepnica + lokacija */}
-          <div className="flex min-w-0 flex-col gap-3">
-            <div>
-              <label className="label flex flex-wrap items-center gap-1.5" htmlFor="labelNumber">
-                <span>Broj naljepnice</span>
-                <InfoDot text="Naljepnica mora biti jedinstvena kroz cijelu bazu." />
-              </label>
-              <input
-                id="labelNumber"
-                name="labelNumber"
-                ref={focusRef}
-                className="input font-mono"
-                defaultValue={data.labelNumber}
-                required
-                autoComplete="off"
-              />
-            </div>
-            <div>
-              <label className="label flex flex-wrap items-center gap-1.5">
-                <span>Lokacija</span>
-                <InfoDot text="Opcionalna lokacija ili napomena koja se zapisuje na upisniku." />
-              </label>
-              <input
-                name="serviceLocationText"
-                className="input"
-                defaultValue={data.serviceLocationText}
-                autoComplete="off"
-              />
-            </div>
-          </div>
-
-          {/* Desna polovica: odabir servisera (1–N) */}
-          <div className="min-w-0">
-            <label className="label flex flex-wrap items-center gap-1.5">
-              <span>Serviser</span>
-              <InfoDot text="Odaberi servisera koji je prijavljen za današnji dan. Neaktivni serviseri su zasivljeni." />
-            </label>
-            <ServicerPickerGrid
-              servicers={data.servicers}
-              initialServicerId={data.initialServicerId}
-              staleServicerHint={data.staleServicerHint}
-              compact
-            />
-          </div>
-        </div>
-      }
+      servicerLocationLeft={<ServiceDrawerFields data={data} focusRef={focusRef} />}
       internalInspectionLeft={
         <InternalInspectionSection
           compact

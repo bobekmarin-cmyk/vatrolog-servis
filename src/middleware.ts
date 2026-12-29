@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { resolveAuthJwtSecret, resolveOwnerJwtSecret, resolvePlatformJwtSecret } from "@/lib/authEnv";
 import { getAppBaseUrl, getPublicAppUrl } from "@/lib/appVersion";
+import { isCompanySessionExpiredAtMorningLogout } from "@/lib/servicerStatus";
 
 type AccountRole = "ADMIN" | "WORKSHOP";
 type PlatformRole = "OWNER";
@@ -24,6 +25,8 @@ async function readSession(req: NextRequest): Promise<null | SessionInfo> {
 
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
+    const iatSec = typeof payload.iat === "number" ? payload.iat : null;
+    if (isCompanySessionExpiredAtMorningLogout(iatSec)) return null;
     const role = payload.role;
     if (role !== "ADMIN" && role !== "WORKSHOP") return null;
     const setupComplete = payload.setupComplete;

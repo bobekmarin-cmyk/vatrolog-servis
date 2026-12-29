@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Menu, Pin, X } from "lucide-react";
 import LogoutButton from "@/components/LogoutButton";
 import NowDateTime from "@/components/NowDateTime";
 import ServicerActivationDropdown from "@/components/ServicerActivationDropdown";
+import ServicerMorningPinModal from "@/components/ServicerMorningPinModal";
 import VatroLogLogo from "@/components/VatroLogLogo";
 import { useShellLayout } from "@/components/ShellLayoutContext";
 import { NavIcon, type NavIconName } from "@/components/navIcons";
@@ -214,9 +215,22 @@ export default function CompanyShell(props: {
   sections: CompanyNavSection[];
   topBarExtra?: React.ReactNode;
   activeServicerCount?: number;
+  requireMorningPin?: boolean;
+  initialHasAnyPin?: boolean;
+  initialServicers?: Array<{ id: string; fullName: string; hasPin: boolean; activeToday: boolean }>;
   children: React.ReactNode;
 }) {
-  const { companyName, roleLabel, sections, topBarExtra, activeServicerCount, children } = props;
+  const {
+    companyName,
+    roleLabel,
+    sections,
+    topBarExtra,
+    activeServicerCount,
+    requireMorningPin,
+    initialHasAnyPin,
+    initialServicers,
+    children,
+  } = props;
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [manualSectionOpen, setManualSectionOpen] = useState<Record<string, boolean | undefined>>({});
@@ -326,6 +340,13 @@ export default function CompanyShell(props: {
             {topBarExtra}
             <ServicerActivationDropdown initialActiveCount={activeServicerCount ?? 0} />
             <LogoutButton className="btn btn-outline" label="Odjava" />
+            {requireMorningPin === true ? (
+              <ServicerMorningPinModal
+                requireOnLoad
+                initialHasAnyPin={initialHasAnyPin !== false}
+                initialServicers={initialServicers ?? []}
+              />
+            ) : null}
           </div>
         </div>
       </header>

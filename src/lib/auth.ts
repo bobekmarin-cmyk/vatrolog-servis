@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "@/lib/prisma";
 import { getCompanyCore } from "@/lib/companyCore";
+import { isCompanySessionExpiredAtMorningLogout, nextMorningLogoutAt } from "@/lib/servicerStatus";
+import { ensureCompanyMorningReset } from "@/lib/servicerActivation";
 
 export type AccountRole = "ADMIN" | "WORKSHOP";
 
@@ -45,7 +47,7 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
   return await new SignJWT(payload as unknown as Record<string, unknown>)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("30d")
+    .setExpirationTime(nextMorningLogoutAt())
     .sign(secret);
 }
 
@@ -117,6 +119,16 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
     });
     if (!account?.company) return null;
     if (account.company.deletedAt) return null;
+
+    // Jutarnja odjava u 5:00 Europe/Zagreb: JWT izdan prije te granice pada
+    // i bez crona, čim netko pošalje zahtjev. Istodobno zatvori aktivacije
+    // servisera započete prije 5:00.
+    if (isCompanySessionExpiredAtMorningLogout(iatSec)) {
+      await ensureCompanyMorningReset(payload.companyId);
+      return null;
+    }
+
+    await ensureCompanyMorningReset(payload.companyId);
 
     // Force-logout: ako je platform owner pozvao "Force logout", sve sesije izdane prije
     // tog trenutka su nevažeće.

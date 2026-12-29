@@ -11,34 +11,72 @@ import {
 } from "lucide-react";
 import WorkOrderStatusBadge from "@/components/WorkOrderStatusBadge";
 import { customerDisplayName } from "@/lib/customerDisplay";
+import { APP_TIME_ZONE } from "@/lib/dateFormat";
+import { todayStart, zagrebTodayKey } from "@/lib/servicerStatus";
 import WeeklyChart, { type DayData, type WeekData } from "@/components/WeeklyChart";
 
 const DAY_MS = 86_400_000;
 
+function zagrebYmd(d: Date): { year: number; month: number; day: number; weekday: string } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: APP_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+  }).formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return {
+    year: Number(get("year")),
+    month: Number(get("month")),
+    day: Number(get("day")),
+    weekday: get("weekday"),
+  };
+}
+
 function startOfDay(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return todayStart(d);
 }
 function endOfDay(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+  return new Date(zagrebDayOffset(d, 1).getTime() - 1);
 }
 
-const DAY_NAMES = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
+/** Pomakni zagrebački kalendarski dan, uključujući dane od 23 ili 25 sati. */
+function zagrebDayOffset(d: Date, deltaDays: number): Date {
+  const [year, month, day] = zagrebTodayKey(d).split("-").map(Number);
+  return todayStart(new Date(Date.UTC(year, month - 1, day + deltaDays, 12, 0, 0)));
+}
+
+const DAY_NAMES: Record<string, string> = {
+  Sun: "Ned",
+  Mon: "Pon",
+  Tue: "Uto",
+  Wed: "Sri",
+  Thu: "Čet",
+  Fri: "Pet",
+  Sat: "Sub",
+};
 
 function dayLabel(d: Date) {
-  return `${DAY_NAMES[d.getDay()]}\n${d.getDate()}.${d.getMonth() + 1}.`;
+  const p = zagrebYmd(d);
+  return `${DAY_NAMES[p.weekday] ?? p.weekday}\n${p.day}.${p.month}.`;
 }
 
 /** Ponedjeljak kao prvi dan tjedna (ISO). */
 function startOfISOWeek(d: Date): Date {
-  const day = d.getDay(); // 0=Sun..6=Sat
-  const diff = day === 0 ? -6 : 1 - day;
-  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  r.setDate(r.getDate() + diff);
-  return r;
+  const key = zagrebTodayKey(d);
+  const [year, month, day] = key.split("-").map(Number);
+  const utcNoon = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  const weekday = utcNoon.getUTCDay(); // 0=Sun..6=Sat, podne UTC je isti kalendarski dan u Zagrebu
+  const diff = weekday === 0 ? -6 : 1 - weekday;
+  utcNoon.setUTCDate(utcNoon.getUTCDate() + diff);
+  return todayStart(utcNoon);
 }
 
 function isoWeekNumber(date: Date): number {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const p = zagrebYmd(date);
+  const d = new Date(Date.UTC(p.year, p.month - 1, p.day));
   const dayNum = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
@@ -46,6 +84,7 @@ function isoWeekNumber(date: Date): number {
 }
 
 const HR_SHORT_DATE = new Intl.DateTimeFormat("hr-HR", {
+  timeZone: APP_TIME_ZONE,
   day: "numeric",
   month: "numeric",
 });
@@ -106,10 +145,9 @@ export default async function DashboardPage() {
   if (!session) redirect("/login");
 
   const now = new Date();
-  const todayStart = startOfDay(now);
+  const todayStartAt = startOfDay(now);
   const todayEnd = endOfDay(now);
-  const tomorrowDate = new Date(todayStart);
-  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrowDate = zagrebDayOffset(now, 1);
   const tomorrowEnd = endOfDay(tomorrowDate);
 
   const activeOrders = await prisma.workOrder.findMany({
@@ -178,41 +216,38 @@ export default async function DashboardPage() {
     dailyBuckets.set(k, (dailyBuckets.get(k) ?? 0) + 1);
   }
   const dailyChart: DayData[] = [];
-  const cursor = new Date(todayStart);
-  while (dailyChart.length < 7 && cursor.getTime() >= historyStart.getTime()) {
-    const key = cursor.getTime();
+  let cursorDay = todayStartAt;
+  while (dailyChart.length < 7 && cursorDay.getTime() >= historyStart.getTime()) {
+    const key = cursorDay.getTime();
     const count = dailyBuckets.get(key) ?? 0;
     if (count > 0) {
       dailyChart.unshift({
-        label: dayLabel(new Date(cursor)),
+        label: dayLabel(cursorDay),
         count,
-        isToday: key === todayStart.getTime(),
+        isToday: key === todayStartAt.getTime(),
       });
     }
-    cursor.setDate(cursor.getDate() - 1);
+    cursorDay = zagrebDayOffset(cursorDay, -1);
   }
 
   // Po tjednu: zadnjih 8 ISO tjedana (Pon–Ned), uvijek prikaži sve
   const thisWeekStart = startOfISOWeek(now);
   const weeklyChart: WeekData[] = [];
   for (let i = WEEKS_TO_SHOW - 1; i >= 0; i--) {
-    const wStart = new Date(thisWeekStart);
-    wStart.setDate(wStart.getDate() - i * 7);
-    const wEnd = new Date(wStart);
-    wEnd.setDate(wEnd.getDate() + 6);
-    wEnd.setHours(23, 59, 59, 999);
+    const wStart = zagrebDayOffset(thisWeekStart, -i * 7);
+    const wEnd = new Date(zagrebDayOffset(wStart, 7).getTime() - 1);
     const count = historyItems.filter((it) => {
       const t = it.servicedAt!.getTime();
       return t >= wStart.getTime() && t <= wEnd.getTime();
     }).length;
     weeklyChart.push({
-      label: `${wStart.getDate()}.${wStart.getMonth() + 1}.\nTj. ${isoWeekNumber(wStart)}`,
+      label: `${zagrebYmd(wStart).day}.${zagrebYmd(wStart).month}.\nTj. ${isoWeekNumber(wStart)}`,
       count,
       isCurrent: wStart.getTime() === thisWeekStart.getTime(),
     });
   }
 
-  const todayServiced = dailyBuckets.get(todayStart.getTime()) ?? 0;
+  const todayServiced = dailyBuckets.get(todayStartAt.getTime()) ?? 0;
 
   const upcomingDueOrders = await prisma.workOrder.findMany({
     where: {
@@ -400,7 +435,7 @@ export default async function DashboardPage() {
             <ul className="divide-y divide-[#dadadd]">
               {upcomingDueOrders.map((o) => {
                 const due = o.dueAt as Date;
-                const rel = relativeDueLabel(due, todayStart);
+                const rel = relativeDueLabel(due, todayStartAt);
                 const servicedItems = o.items.filter((i) => i.servicedAt).length;
                 const remainingItems = o.items.length - servicedItems;
                 return (

@@ -11,7 +11,8 @@ import {
 } from "@/lib/partsCatalog";
 
 import { redirectRelative } from "@/lib/httpRedirect";
-import { todayStart } from "@/lib/servicerStatus";
+import { lastMorningLogoutAt } from "@/lib/servicerStatus";
+import { clearedScrapFields, isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
 export async function POST(
   req: Request,
@@ -84,7 +85,7 @@ export async function POST(
         companyId: session.companyId,
         active: true,
         role: "SERVISER",
-        activatedAt: { gte: todayStart() },
+        activatedAt: { gte: lastMorningLogoutAt() },
       },
       select: { id: true },
     });
@@ -170,7 +171,7 @@ export async function POST(
       companyId: session.companyId,
       active: true,
       role: "SERVISER",
-      activatedAt: { gte: todayStart() },
+      activatedAt: { gte: lastMorningLogoutAt() },
     },
     select: { id: true },
   });
@@ -429,6 +430,9 @@ export async function POST(
       data: {
         lastPeriodicAt: serviceDate,
         nextPeriodicDue,
+        // Ponovni servis nakon poništenog rashoda mora skinuti SCRAPPED,
+        // inače nalog, upisnik i otpremnica i dalje tretiraju aparat kao rashodovan.
+        ...(isScrappedExtinguisher(ex) ? clearedScrapFields() : {}),
 
         ...(internalDone
           ? {

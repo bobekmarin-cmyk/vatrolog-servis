@@ -25,6 +25,7 @@ export default function NowDateTime(props: { className?: string }) {
       return new Intl.DateTimeFormat("hr-HR", {
         dateStyle: "medium",
         timeStyle: "short",
+        timeZone: "Europe/Zagreb",
       }).format(now);
     } catch {
       return now.toLocaleString();

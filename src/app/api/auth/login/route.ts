@@ -5,6 +5,8 @@ import { redirectRelative } from "@/lib/httpRedirect";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { checkLoginRateLimit, clearLoginFailures, clientKeyFromRequest, recordLoginFailure } from "@/lib/rateLimit";
+import { sessionCookieMaxAgeSec } from "@/lib/servicerStatus";
+import { ensureCompanyMorningReset } from "@/lib/servicerActivation";
 
 export async function POST(req: Request) {
   const ipKey = clientKeyFromRequest(req);
@@ -74,6 +76,8 @@ export async function POST(req: Request) {
 
   clearLoginFailures(ipKey);
 
+  await ensureCompanyMorningReset(account.companyId);
+
   const workshopSessionId = account.role === "WORKSHOP" ? crypto.randomUUID() : undefined;
 
   await prisma.accountUser.update({
@@ -135,7 +139,7 @@ export async function POST(req: Request) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30, // 30 dana
+    maxAge: sessionCookieMaxAgeSec(),
   });
   // Defensive cleanup: ako je ostao stari impersonation state, normalni tenant login ga gasi.
   res.cookies.set("vb_impersonation_mode", "", {

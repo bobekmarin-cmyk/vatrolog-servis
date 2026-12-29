@@ -21,6 +21,19 @@ export function isScrappedExtinguisher(
   return ex.status === "SCRAPPED" || !!ex.scrapReason || !!ex.scrappedAt;
 }
 
+/** Polja koja vraćaju aparat iz rashoda u aktivno stanje. */
+export function clearedScrapFields(): {
+  status: "ACTIVE";
+  scrappedAt: null;
+  scrapReason: null;
+} {
+  return {
+    status: "ACTIVE",
+    scrappedAt: null,
+    scrapReason: null,
+  };
+}
+
 export function workOrderLockBlockers(items: LockGuardItem[]): {
   placeholderCount: number;
   unfinishedCount: number;

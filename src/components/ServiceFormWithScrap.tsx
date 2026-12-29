@@ -13,7 +13,7 @@ export default function ServiceFormWithScrap(props: {
   /** Serija/godina, proizvođač i tip aparata. */
   extinguisherSummaryLeft?: ReactNode;
   /** Broj naljepnice — zasivi se u načinu rashoda. U draweru može sadržavati i serviser/lokaciju. */
-  labelLeft: ReactNode;
+  labelLeft?: ReactNode;
   /** Serviser i lokacija — ostaju aktivni i u načinu rashoda. U draweru opcionalno (već u labelLeft). */
   servicerLocationLeft?: ReactNode;
   /** Unutarnji pregled — zasivi se u načinu rashoda. */
@@ -108,7 +108,7 @@ export default function ServiceFormWithScrap(props: {
     const ok = await dialog.confirm({
       title: "Reset servisa",
       message:
-        "Ovim se brišu svi unosi servisa za ovaj aparat (serviser, naljepnica, dijelovi, UP i PP rokovi) i aparat se vraća u stanje prije servisa. Nastaviti?",
+        "Ovim se brišu svi unosi servisa za ovaj aparat (serviser, naljepnica, dijelovi, UP i PP rokovi). Ako je aparat bio rashodovan, rashod se poništava i aparat se vraća u stanje prije servisa. Nastaviti?",
       danger: true,
       confirmLabel: "Resetiraj",
     });
@@ -155,10 +155,14 @@ export default function ServiceFormWithScrap(props: {
         });
         return;
       }
-    } else if (!String(fd.get("servicerId") ?? "").trim()) {
+    }
+
+    if (!String(fd.get("servicerId") ?? "").trim()) {
       await dialog.alert({
         title: "Serviser nije odabran",
-        message: "Odaberite servisera prije spremanja servisa.",
+        message: scrap
+          ? "Odaberite servisera prije spremanja rashoda."
+          : "Odaberite servisera prije spremanja servisa.",
         variant: "warning",
       });
       return;
@@ -248,7 +252,7 @@ export default function ServiceFormWithScrap(props: {
         >
           <p className="text-[#1d1d1f]">
             Ovime pripremate <span className="font-semibold">rashod</span> ovog aparata na ovom nalogu. Nakon
-            spremanja aparat se označava rashodovanim — akcija se ne može poništiti. Ostaju dostupni samo{" "}
+            spremanja aparat se označava rashodovanim. Rashod se može poništiti resetom servisa dok nalog nije zaključan. Ostaju dostupni samo{" "}
             <span className="font-medium">serviser</span> i <span className="font-medium">lokacija/napomena</span>;
             naljepnica, unutarnji pregled, rezervni dijelovi i dodatne usluge bit će onemogućeni, a odabir dijelova i
             usluga uklonjen.
@@ -278,12 +282,14 @@ export default function ServiceFormWithScrap(props: {
             ) : null}
 
             <section className={`surface flex flex-col p-4 ${embedded ? "gap-3" : "gap-8"}`}>
-              <fieldset
-                className="min-w-0 border-0 p-0 m-0 disabled:opacity-55"
-                disabled={scrap}
-              >
-                {labelLeft}
-              </fieldset>
+              {labelLeft ? (
+                <fieldset
+                  className="min-w-0 border-0 p-0 m-0 disabled:opacity-55"
+                  disabled={scrap}
+                >
+                  {labelLeft}
+                </fieldset>
+              ) : null}
 
               {servicerLocationLeft ? (
                 <fieldset

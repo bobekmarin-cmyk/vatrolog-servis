@@ -200,11 +200,30 @@ model User {
   servicedItems WorkOrderItem[] @relation("ServicerItems")
   lockedOrders  WorkOrder[]     @relation("LockedBy")
   documentLogs  DocumentLog[]   @relation("DocumentLogUser")
+  activations   ServicerActivation[]
 
   companyId String?
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId])
+}
+
+/// Interval aktivacije servisera. Deaktivacija zatvara `endedAt` i ne briše zapis,
+/// da se kasnije može znati tko je bio aktivan i od kada do kada.
+model ServicerActivation {
+  id         String    @id @default(cuid())
+  companyId  String
+  servicerId String
+  startedAt  DateTime
+  endedAt    DateTime?
+  createdAt  DateTime  @default(now())
+
+  company  Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  servicer User    @relation(fields: [servicerId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, startedAt])
+  @@index([companyId, endedAt])
+  @@index([servicerId, endedAt])
 }
 
 /// Brisanje tvrtke (Company) uklanja sve vezane zapise (onDelete: Cascade na većini relacija).
@@ -296,8 +315,9 @@ model Company {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  accounts         AccountUser[]
-  servicers        User[]
+  accounts              AccountUser[]
+  servicers             User[]
+  servicerActivations   ServicerActivation[]
   features         CompanyFeature[]
   serviceLocations CompanyServiceLocation[]
 
