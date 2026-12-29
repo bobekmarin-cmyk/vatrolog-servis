@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { checkRateLimit } from "@/lib/rateLimit";
 import { oibSchema } from "@/schemas/common";
 
 // Sudreg v3: https://sudreg-data.gov.hr/api/javni/dokumentacija/open_api
 // The public v3 path has no version segment. Never forward credentials on redirects.
 const TOKEN_URL = "https://sudreg-data.gov.hr/api/oauth/token";
 const DETAILS_URL = "https://sudreg-data.gov.hr/api/javni/detalji_subjekta";
+const SUBJECTS_URL = "https://sudreg-data.gov.hr/api/javni/subjekti";
+const MAX_MATCHES = 3;
 
 export type SudregErrorCode =
   | "INVALID_OIB"
@@ -152,21 +155,104 @@ function parseCompanyData(raw: unknown, oib: string): SudregCompanyData {
   };
 }
 
-export async function fetchCompanyByOibFromSudreg(inputOib: string): Promise<SudregCompanyData> {
-  const oib = oibSchema.safeParse(inputOib);
-  if (!oib.success) throw new SudregError("INVALID_OIB");
-
-  const accessToken = await getAccessToken();
-  const url = new URL(DETAILS_URL);
-  url.searchParams.set("tip_identifikatora", "oib");
-  url.searchParams.set("identifikator", oib.data);
-  url.searchParams.set("no_data_error", "1");
-  const raw = await requestJson(url, {
+function requestRegistry(url: URL, accessToken: string) {
+  return requestJson(url, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
       Accept: "application/json",
       "Content-Type": "application/json",
     },
   });
-  return parseCompanyData(raw, oib.data);
+}
+
+async function requestCompany(oib: string): Promise<SudregCompanyData> {
+  const accessToken = await getAccessToken();
+  // Sudreg v3 developer guide, p. 20: six public detail requests per minute
+  // across the credentials, including direct OIB lookups and name searches.
+  const quota = await checkRateLimit("sudregDetails", "public", { limit: 6, windowSec: 60 });
+  if (quota.blocked) throw new SudregError("SUDREG_RATE_LIMITED");
+  const url = new URL(DETAILS_URL);
+  url.searchParams.set("tip_identifikatora", "oib");
+  url.searchParams.set("identifikator", oib);
+  url.searchParams.set("no_data_error", "1");
+  const raw = await requestRegistry(url, accessToken);
+  return parseCompanyData(raw, oib);
+}
+
+// Only validated public Sudreg data, never tenant/customer records. Reuse
+// the selected candidate on the subsequent OIB call without spending quota.
+const recent = new Map<string, { data: SudregCompanyData; expiresAt: number }>();
+const pending = new Map<string, Promise<SudregCompanyData>>();
+
+export async function fetchCompanyByOibFromSudreg(inputOib: string): Promise<SudregCompanyData> {
+  const parsed = oibSchema.safeParse(inputOib);
+  if (!parsed.success) throw new SudregError("INVALID_OIB");
+  const oib = parsed.data;
+  const now = Date.now();
+  for (const [key, entry] of recent) {
+    if (entry.expiresAt <= now) recent.delete(key);
+  }
+  const hit = recent.get(oib);
+  if (hit) return { ...hit.data };
+
+  let request = pending.get(oib);
+  if (!request) {
+    request = requestCompany(oib).then((data) => {
+      recent.set(oib, { data, expiresAt: Date.now() + 60_000 });
+      return data;
+    }).finally(() => pending.delete(oib));
+    pending.set(oib, request);
+  }
+  return { ...(await request) };
+}
+
+const searchName = z.string().trim().min(3).max(100)
+  .regex(/^[\p{L}\p{M}\p{N} .,'’"&()+/-]+$/u)
+  .regex(/[\p{L}\p{N}]/u);
+const matches = z.array(z.object({
+  status: z.literal(1),
+  oib: z.number().int().positive().transform((value) => String(value).padStart(11, "0")).pipe(oibSchema),
+}));
+
+type SearchItem = Pick<SudregCompanyData, "oib" | "name" | "shortName" | "address" | "city">;
+
+export async function searchCompaniesByNameFromSudreg(input: string): Promise<
+  { items: SearchItem[] } | { code: "INVALID_NAME" | "SEARCH_TOO_BROAD" }
+> {
+  const name = searchName.safeParse(input);
+  if (!name.success) return { code: "INVALID_NAME" };
+
+  // v3.0.4 /subjekti matches the full registered name. Only the server
+  // supplies the trailing wildcard; fetch one extra ID to detect broad queries.
+  const url = new URL(SUBJECTS_URL);
+  url.searchParams.set("tvrtka_naziv", `${name.data}%`);
+  url.searchParams.set("only_active", "1");
+  url.searchParams.set("limit", String(MAX_MATCHES + 1));
+  url.searchParams.set("no_data_error", "1");
+  const token = await getAccessToken();
+  let raw: unknown;
+  try {
+    raw = await requestRegistry(url, token);
+  } catch (error) {
+    if (error instanceof SudregError && error.code === "SUBJECT_NOT_FOUND") return { items: [] };
+    throw error;
+  }
+  if (Array.isArray(raw) && raw.length > MAX_MATCHES) return { code: "SEARCH_TOO_BROAD" };
+  const result = matches.safeParse(raw);
+  if (!result.success) throw new SudregError("SUDREG_PARSE_FAILED");
+
+  // /subjekti has no company names. Resolve only this small shortlist,
+  // stopping on the first failure instead of returning misleading partial data.
+  const items: SearchItem[] = [];
+  for (const oib of new Set(result.data.map((row) => row.oib))) {
+    const company = await fetchCompanyByOibFromSudreg(oib);
+    items.push({
+      oib,
+      name: company.name,
+      shortName: company.shortName,
+      address: company.address,
+      city: company.city,
+    });
+  }
+  return { items };
 }
