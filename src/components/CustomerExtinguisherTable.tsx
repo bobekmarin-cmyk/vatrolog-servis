@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import ExtinguisherStatusIcon from "@/components/ExtinguisherStatusIcon";
 import { type ExtStatus } from "@/lib/extinguisherStatus";
 
@@ -54,7 +55,7 @@ export default function CustomerExtinguisherTable({ rows }: { rows: RowData[] })
   return (
     <section className="surface">
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
-        <h2 className="text-sm font-semibold">
+        <h2 className="text-sm font-semibold text-[#1d1d1f]">
           Aparati ({filtered.length}{query.trim() ? ` / ${rows.length}` : ""})
         </h2>
         <div className="flex items-center gap-1">
@@ -74,7 +75,7 @@ export default function CustomerExtinguisherTable({ rows }: { rows: RowData[] })
                 title="Zatvori pretragu"
                 onClick={() => { setSearchOpen(false); setQuery(""); }}
               >
-                ✕
+                <X size={14} strokeWidth={1.75} aria-hidden />
               </button>
             </>
           ) : (
@@ -84,15 +85,15 @@ export default function CustomerExtinguisherTable({ rows }: { rows: RowData[] })
               title="Pretraži"
               onClick={() => setSearchOpen(true)}
             >
-              🔍
+              <Search size={14} strokeWidth={1.75} aria-hidden />
             </button>
           )}
         </div>
       </div>
-      <div className="h-px bg-black/10" />
+      <div className="h-px bg-[#dadadd]" />
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-gray-50">
+          <thead className="bg-[#f6f6f5]">
             <tr className="text-left">
               <th className="px-3 py-2">Interni kod</th>
               <th className="px-3 py-2">Status</th>
@@ -112,7 +113,7 @@ export default function CustomerExtinguisherTable({ rows }: { rows: RowData[] })
               const ppb = DUE_BADGE[r.ppStatus];
               const upb = DUE_BADGE[r.upStatus];
               return (
-                <tr key={r.id} className="hover:bg-slate-50/60">
+                <tr key={r.id} className="hover:bg-[#f6f6f5]">
                   <td className="px-3 py-2 font-mono font-medium">{r.internalCode}</td>
                   <td className="px-3 py-2">
                     <ExtinguisherStatusIcon status={r.status} />
@@ -126,17 +127,17 @@ export default function CustomerExtinguisherTable({ rows }: { rows: RowData[] })
                   <td className="px-3 py-2 whitespace-nowrap">
                     <div className="flex items-center gap-1">
                       <span className={`badge badge-tight ${ppb.cls}`}>{ppb.label}</span>
-                      <span className="text-slate-500">{r.ppDue}</span>
+                      <span className="text-[#55565c]">{r.ppDue}</span>
                     </div>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
                     <div className="flex items-center gap-1">
                       <span className={`badge badge-tight ${upb.cls}`}>{upb.label}</span>
-                      <span className="text-slate-500">{r.upDue}</span>
+                      <span className="text-[#55565c]">{r.upDue}</span>
                     </div>
                   </td>
                   <td className="px-3 py-2">
-                    <Link href={`/work-orders/${r.workOrderId}`} className="text-blue-600 hover:underline">
+                    <Link href={`/work-orders/${r.workOrderId}`} className="text-[#b41238] hover:underline">
                       {r.orderNumber}
                     </Link>
                   </td>
@@ -145,7 +146,7 @@ export default function CustomerExtinguisherTable({ rows }: { rows: RowData[] })
             })}
             {filtered.length === 0 && (
               <tr>
-                <td className="px-4 py-6 text-slate-400 text-center" colSpan={11}>
+                <td className="px-4 py-6 text-[#55565c] text-center" colSpan={11}>
                   {query.trim() ? "Nema rezultata za zadanu pretragu." : "Nema aparata za ovog kupca."}
                 </td>
               </tr>

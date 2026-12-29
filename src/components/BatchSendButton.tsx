@@ -62,17 +62,17 @@ export default function BatchSendButton({ month, customers }: Props) {
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-xl bg-white p-5 shadow-lg max-h-[80vh] overflow-y-auto">
-            <h3 className="text-lg font-bold">Slanje automatskih obavijesti</h3>
+          <div className="w-full max-w-lg rounded-md border border-[#dadadd] bg-white p-5 max-h-[80vh] overflow-y-auto">
+            <h3 className="text-lg font-semibold text-[#1d1d1f]">Slanje automatskih obavijesti</h3>
 
             {!results ? (
               <>
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-[#55565c]">
                   Sljedeći kupci s uključenim automatskim obavijestima dobit će email:
                 </p>
-                <div className="mt-3 max-h-60 overflow-y-auto rounded border">
+                <div className="mt-3 max-h-60 overflow-y-auto rounded-md border border-[#dadadd]">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 sticky top-0">
+                    <thead className="bg-[#f6f6f5] sticky top-0">
                       <tr className="text-left">
                         <th className="px-3 py-1.5">Kupac</th>
                         <th className="px-3 py-1.5">Email</th>
@@ -84,7 +84,7 @@ export default function BatchSendButton({ month, customers }: Props) {
                       {customers.map((c) => (
                         <tr key={c.id + c.type}>
                           <td className="px-3 py-1.5 font-medium">{c.name}</td>
-                          <td className="px-3 py-1.5 text-xs text-slate-500">{c.email}</td>
+                          <td className="px-3 py-1.5 text-xs text-[#55565c]">{c.email}</td>
                           <td className="px-3 py-1.5 text-right tabular-nums">{c.count}</td>
                           <td className="px-3 py-1.5 text-xs">{c.type === "overdue" ? "Zaostatak" : "Istek"}</td>
                         </tr>
