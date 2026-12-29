@@ -68,8 +68,8 @@ export default function AddAccountButton({
   }
 
   return (
-    <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-xs space-y-2">
-      <div className="font-semibold text-slate-800">Novi račun za servisnu lokaciju</div>
+    <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3 text-xs space-y-2">
+      <div className="font-semibold text-[#1d1d1f]">Novi račun za servisnu lokaciju</div>
       <div className="flex items-center gap-2">
         <label className="flex items-center gap-1">
           <input
@@ -109,7 +109,7 @@ export default function AddAccountButton({
           Odustani
         </button>
       </div>
-      <p className="text-[11px] text-slate-600">
+      <p className="text-[11px] text-[#55565c]">
         Username će se generirati automatski (sljedeći ordinal po tipu). Setup link odlazi adminu na mail.
       </p>
       {err ? <div className="text-rose-600">{err}</div> : null}

@@ -36,9 +36,9 @@ export default function HardPurgeCompanyForm({
       className="space-y-3"
       onSubmit={onSubmit}
     >
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-[#55565c]">
         Upiši točan naziv tvrtke da potvrdiš:{" "}
-        <span className="font-semibold text-slate-900">{companyName}</span>
+        <span className="font-semibold text-[#1d1d1f]">{companyName}</span>
       </p>
       <input
         name="confirmName"

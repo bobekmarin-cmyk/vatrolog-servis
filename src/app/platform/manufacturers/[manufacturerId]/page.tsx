@@ -111,11 +111,11 @@ export default async function PlatformManufacturerDetailPage({
     <main className="max-w-6xl space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <Link className="text-sm text-slate-500 hover:text-slate-700" href="/platform/manufacturers">
+          <Link className="text-sm text-[#55565c] hover:text-[#1d1d1f]" href="/platform/manufacturers">
             ← Proizvođači
           </Link>
-          <h1 className="mt-1 text-3xl font-bold">{manufacturer.name}</h1>
-          <div className="mt-1 text-xs text-slate-500">
+          <h1 className="mt-1 text-2xl font-semibold">{manufacturer.name}</h1>
+          <div className="mt-1 text-xs text-[#55565c]">
             Tipova: {manufacturer._count.supportedTypes} · Dijelova: {manufacturer._count.parts} · Aparata u bazi: {manufacturer._count.extinguishers}
           </div>
         </div>
@@ -143,7 +143,7 @@ export default async function PlatformManufacturerDetailPage({
 
           <section className="surface p-4">
             <h2 className="text-base font-semibold text-rose-700">Opasna zona</h2>
-            <p className="mt-1 text-sm text-gray-600">
+            <p className="mt-1 text-sm text-[#55565c]">
               Brisanje je moguće samo ako nijedan aparat u bazi ne koristi ovog proizvođača.
             </p>
             <ConfirmForm
@@ -160,7 +160,7 @@ export default async function PlatformManufacturerDetailPage({
                 Obriši proizvođača
               </button>
               {manufacturer._count.extinguishers > 0 && (
-                <span className="ml-2 text-xs text-gray-500">
+                <span className="ml-2 text-xs text-[#55565c]">
                   Nije moguće — {manufacturer._count.extinguishers} aparata u bazi.
                 </span>
               )}

@@ -13,7 +13,7 @@ function DocLink({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+      className="inline-flex items-center rounded-md border border-[#dadadd] bg-white px-2.5 py-1 text-xs font-medium text-[#1d1d1f] transition hover:border-[#b41238] hover:bg-[#fff2f4] hover:text-[#b41238]"
     >
       {label}
     </a>
@@ -43,8 +43,8 @@ export default async function OwnerNaloziPage({ searchParams }: PageProps) {
     <>
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Servisni nalozi i dokumenti</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold text-[#1d1d1f]">Servisni nalozi i dokumenti</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             {orders.length} od {all.length} naloga — za svaki preuzmite primku, upisnik, otpremnicu i račun.
           </p>
         </div>
@@ -74,26 +74,26 @@ export default async function OwnerNaloziPage({ searchParams }: PageProps) {
           return (
             <div
               key={`${o.companyId}-${o.id}`}
-              className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-red-200 hover:shadow md:flex-row md:items-center md:justify-between"
+              className="flex flex-col gap-3 rounded-md border border-[#dadadd] bg-white p-4 transition hover:border-[#b41238] md:flex-row md:items-center md:justify-between"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-base font-semibold text-slate-900">{o.orderNumber}</span>
+                  <span className="text-base font-semibold text-[#1d1d1f]">{o.orderNumber}</span>
                   {o.deliveryNote ? (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">Otpremljeno</span>
                   ) : done ? (
-                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-800">Servis završen</span>
+                    <span className="rounded-full bg-[#fff2f4] px-2 py-0.5 text-[11px] font-semibold text-[#b41238]">Servis završen</span>
                   ) : (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Servis u tijeku</span>
                   )}
                 </div>
-                <div className="mt-1 text-sm text-slate-600">
+                <div className="mt-1 text-sm text-[#55565c]">
                   {o.servicerName}
                   {o.departmentName ? ` · ${o.departmentName}` : ""}
                   {" · "}zaprimljeno {o.receivedAt.toLocaleDateString("hr-HR")}
                   {o.finishedAt ? ` · završeno ${o.finishedAt.toLocaleDateString("hr-HR")}` : ""}
                 </div>
-                <div className="mt-0.5 text-xs text-slate-500">{o.itemsServiced}/{o.itemsTotal} stavki servisirano</div>
+                <div className="mt-0.5 text-xs text-[#55565c]">{o.itemsServiced}/{o.itemsTotal} stavki servisirano</div>
               </div>
 
               <div className="flex flex-wrap gap-1.5 md:justify-end">
@@ -105,7 +105,7 @@ export default async function OwnerNaloziPage({ searchParams }: PageProps) {
                     label={`Otpremnica ${o.deliveryNote.number}`}
                   />
                 ) : (
-                  <span className="inline-flex items-center rounded-lg border border-dashed border-slate-200 px-2.5 py-1 text-xs text-slate-400">
+                  <span className="inline-flex items-center rounded-md border border-dashed border-[#dadadd] px-2.5 py-1 text-xs text-[#55565c]">
                     Otpremnica nije izdana
                   </span>
                 )}
@@ -121,7 +121,7 @@ export default async function OwnerNaloziPage({ searchParams }: PageProps) {
         })}
 
         {orders.length === 0 && (
-          <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-sm">
+          <div className="rounded-md border border-[#dadadd] bg-white p-10 text-center text-sm text-[#55565c]">
             {all.length === 0 ? "Još nema servisnih naloga." : "Nema naloga za odabrani filter."}
           </div>
         )}

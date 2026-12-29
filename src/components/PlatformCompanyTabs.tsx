@@ -14,7 +14,7 @@ export default function PlatformCompanyTabs({ tabs, children }: Props) {
 
   return (
     <div>
-      <div className="flex gap-1 border-b border-slate-200 mb-6">
+      <div className="flex gap-1 border-b border-[#dadadd] mb-6">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -22,8 +22,8 @@ export default function PlatformCompanyTabs({ tabs, children }: Props) {
             className={`
               px-4 py-2.5 text-sm font-medium -mb-px transition-colors
               ${active === t.id
-                ? "border-b-2 border-slate-900 text-slate-900"
-                : "text-slate-500 hover:text-slate-700"
+                ? "border-b-2 border-[#1d1d1f] text-[#1d1d1f]"
+                : "text-[#55565c] hover:text-[#1d1d1f]"
               }
             `}
             onClick={() => setActive(t.id)}

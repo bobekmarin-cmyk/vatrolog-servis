@@ -145,8 +145,8 @@ export default function CategoriesClient({
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3 w-44">Naziv</th>
                 <th className="p-3 w-44">Slug</th>
                 <th className="p-3">Opis</th>
@@ -157,15 +157,15 @@ export default function CategoriesClient({
                 <th className="p-3 w-32 text-right">Akcija</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {initialCategories.map((c) => (
-                <tr key={c.id} className="hover:bg-gray-50">
+                <tr key={c.id} className="hover:bg-[#f6f6f5]">
                   <td className="p-3 align-top font-medium">{c.name}</td>
-                  <td className="p-3 align-top font-mono text-xs text-slate-600">{c.slug}</td>
-                  <td className="p-3 align-top text-xs text-slate-600">{c.description ?? "—"}</td>
+                  <td className="p-3 align-top font-mono text-xs text-[#55565c]">{c.slug}</td>
+                  <td className="p-3 align-top text-xs text-[#55565c]">{c.description ?? "—"}</td>
                   <td className="p-3 align-top">
                     <span
-                      className="inline-block h-4 w-8 rounded border border-slate-200"
+                      className="inline-block h-4 w-8 rounded border border-[#dadadd]"
                       style={{ backgroundColor: c.color ?? "#475569" }}
                       title={c.color ?? ""}
                     />
@@ -176,7 +176,7 @@ export default function CategoriesClient({
                       type="button"
                       className={[
                         "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                        c.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600",
+                        c.active ? "bg-emerald-100 text-emerald-800" : "bg-[#f6f6f5] text-[#55565c]",
                       ].join(" ")}
                       onClick={() => updateCategory(c, { active: !c.active })}
                       disabled={saving === c.id}
@@ -184,7 +184,7 @@ export default function CategoriesClient({
                       {c.active ? "Aktivna" : "Neaktivna"}
                     </button>
                   </td>
-                  <td className="p-3 align-top text-center text-slate-700">
+                  <td className="p-3 align-top text-center text-[#1d1d1f]">
                     {c.notificationsCount}
                   </td>
                   <td className="p-3 align-top text-right">
@@ -206,7 +206,7 @@ export default function CategoriesClient({
               ))}
               {initialCategories.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-6 text-center text-gray-500">
+                  <td colSpan={8} className="p-6 text-center text-[#55565c]">
                     Nema kategorija.
                   </td>
                 </tr>
@@ -225,7 +225,7 @@ export default function CategoriesClient({
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
-            <span className="block text-xs font-medium text-slate-700">Naziv *</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Naziv *</span>
             <input
               className="input mt-1 w-full"
               value={draft.name}
@@ -234,7 +234,7 @@ export default function CategoriesClient({
             />
           </label>
           <label className="text-sm">
-            <span className="block text-xs font-medium text-slate-700">Slug</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Slug</span>
             <input
               className="input mt-1 w-full font-mono"
               value={draft.slug}
@@ -243,7 +243,7 @@ export default function CategoriesClient({
             />
           </label>
           <label className="text-sm sm:col-span-2">
-            <span className="block text-xs font-medium text-slate-700">Opis</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Opis</span>
             <textarea
               className="input mt-1 w-full"
               rows={2}
@@ -253,11 +253,11 @@ export default function CategoriesClient({
             />
           </label>
           <label className="text-sm">
-            <span className="block text-xs font-medium text-slate-700">Boja oznake</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Boja oznake</span>
             <div className="mt-1 flex items-center gap-2">
               <input
                 type="color"
-                className="h-9 w-12 rounded border border-slate-200"
+                className="h-9 w-12 rounded border border-[#dadadd]"
                 value={draft.color}
                 onChange={(e) => setDraft((d) => ({ ...d, color: e.target.value }))}
               />
@@ -278,7 +278,7 @@ export default function CategoriesClient({
             <span>Kategorija predstavlja <b>Ažuriranja</b> (proširen prikaz)</span>
           </label>
           <label className="text-sm">
-            <span className="block text-xs font-medium text-slate-700">Sort order</span>
+            <span className="block text-xs font-medium text-[#1d1d1f]">Sort order</span>
             <input
               type="number"
               className="input mt-1 w-full"

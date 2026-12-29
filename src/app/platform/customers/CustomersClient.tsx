@@ -61,7 +61,7 @@ export default function CustomersClient({ companies }: { companies: Company[] })
       <section className="surface space-y-3 p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="sm:col-span-2">
-            <label className="text-xs uppercase text-slate-500">Pretraga (ime / OIB / email / telefon)</label>
+            <label className="text-xs uppercase text-[#55565c]">Pretraga (ime / OIB / email / telefon)</label>
             <input
               className="input mt-1 w-full"
               value={q}
@@ -76,7 +76,7 @@ export default function CustomersClient({ companies }: { companies: Company[] })
             />
           </div>
           <div>
-            <label className="text-xs uppercase text-slate-500">Tvrtka</label>
+            <label className="text-xs uppercase text-[#55565c]">Tvrtka</label>
             <select className="input mt-1 w-full" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
               <option value="">— Sve —</option>
               {companies.map((c) => (
@@ -116,15 +116,15 @@ export default function CustomersClient({ companies }: { companies: Company[] })
           >
             Resetiraj
           </button>
-          <span className="ml-auto text-sm text-slate-500">{total} kupaca</span>
+          <span className="ml-auto text-sm text-[#55565c]">{total} kupaca</span>
         </div>
       </section>
 
-      {err && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
+      {err && <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#b41238]">{err}</div>}
 
       <section className="surface overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50">
+          <thead className="bg-[#f6f6f5]">
             <tr className="text-left">
               <th className="px-3 py-2">Tvrtka</th>
               <th className="px-3 py-2">Naziv</th>
@@ -137,16 +137,16 @@ export default function CustomersClient({ companies }: { companies: Company[] })
           </thead>
           <tbody className="divide-y">
             {rows.map((r) => (
-              <tr key={r.id} className={["hover:bg-slate-50/60", r.deletedAt ? "opacity-60" : ""].join(" ")}>
+              <tr key={r.id} className={["hover:bg-[#f6f6f5]", r.deletedAt ? "opacity-60" : ""].join(" ")}>
                 <td className="px-3 py-2 text-xs">
-                  <Link href={`/platform/companies/${r.company.id}`} className="text-blue-700 hover:underline">
+                  <Link href={`/platform/companies/${r.company.id}`} className="text-[#b41238] hover:underline">
                     {r.company.serviceCode} · {r.company.name}
                   </Link>
                 </td>
                 <td className="px-3 py-2 text-xs font-medium">
                   {r.name}
                   {r.deletedAt && (
-                    <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] text-slate-700">obrisan</span>
+                    <span className="ml-2 rounded-full bg-[#dadadd] px-2 py-0.5 text-[10px] text-[#1d1d1f]">obrisan</span>
                   )}
                 </td>
                 <td className="px-3 py-2 font-mono text-xs">{r.oib}</td>
@@ -156,7 +156,7 @@ export default function CustomersClient({ companies }: { companies: Company[] })
                 <td className="px-3 py-2 text-right">
                   <Link
                     href={`/platform/customers/${r.id}`}
-                    className="text-xs text-blue-700 hover:underline"
+                    className="text-xs text-[#b41238] hover:underline"
                   >
                     Detalji →
                   </Link>
@@ -165,7 +165,7 @@ export default function CustomersClient({ companies }: { companies: Company[] })
             ))}
             {rows.length === 0 && !loading && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={7} className="px-4 py-8 text-center text-[#55565c]">
                   Nema kupaca za odabrane filtere.
                 </td>
               </tr>
@@ -184,7 +184,7 @@ export default function CustomersClient({ companies }: { companies: Company[] })
           >
             ← Prethodna
           </button>
-          <span className="text-sm text-slate-500">Stranica {page} od {totalPages}</span>
+          <span className="text-sm text-[#55565c]">Stranica {page} od {totalPages}</span>
           <button
             type="button"
             className="btn btn-outline px-3 py-1 text-xs"

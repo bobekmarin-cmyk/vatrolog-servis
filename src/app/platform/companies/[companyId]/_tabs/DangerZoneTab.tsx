@@ -51,7 +51,7 @@ export default async function DangerZoneTab({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-red-300 bg-red-50 px-5 py-4">
+      <div className="rounded-md border border-red-300 bg-red-50 px-5 py-4">
         <h2 className="text-base font-semibold text-red-900">Opasna zona</h2>
         <p className="mt-1 text-sm text-red-800">
           Sve akcije ovdje su nepovratne (ili tesko reverzibilne). Svaka akcija se biljezi u audit
@@ -60,7 +60,7 @@ export default async function DangerZoneTab({
       </div>
 
       <Section title="Prisilno otključavanje naloga">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-[#55565c]">
           Zaključani nalog za koji postoji račun u e-računima (koncept ili izdan) tenant vise ne
           moze otkljucati sam — otkljucavanje je rezervirano za vendora u iznimnim slucajevima.
           Nalog se SAMO otkljuca (korisnik doradi i ponovo zakljuca); naljepnice i skladiste se ne
@@ -84,7 +84,7 @@ export default async function DangerZoneTab({
       </Section>
 
       <Section title="Force logout svih korisnika tvrtke">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-[#55565c]">
           Invalidira sve postojece sesije za {company._count.accounts}{" "}
           {company._count.accounts === 1 ? "racun" : "racuna"}. Korisnici ce se morati ponovo
           prijaviti.
@@ -102,7 +102,7 @@ export default async function DangerZoneTab({
       <Section title={isSoftDeleted ? "Vrati tvrtku" : "Soft-delete tvrtke"}>
         {isSoftDeleted ? (
           <>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-[#55565c]">
               Tvrtka je soft-deletana {fmtDateTime(company.deletedAt)}. Vracanjem se ponovo
               omogucuje pristup (postavlja se <code>deletedAt = null</code>; <code>blocked</code>{" "}
               ostaje kako jest).
@@ -118,7 +118,7 @@ export default async function DangerZoneTab({
           </>
         ) : (
           <>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-[#55565c]">
               Postavlja <code>deletedAt = now()</code> i <code>blocked = true</code>. Tvrtka
               nestaje iz svih listi i niti jedan racun se ne moze prijaviti. Reverzibilno preko
               gumba &quot;Vrati&quot; (pojavljuje se nakon soft-delete-a).

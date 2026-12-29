@@ -24,11 +24,11 @@ export default async function PlatformEmailTemplateEditorPage({ params }: PagePr
     <main className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <Link className="text-xs text-slate-500 hover:text-red-600 hover:underline" href="/platform/email-templates">
+          <Link className="text-xs text-[#55565c] hover:text-[#b41238] hover:underline" href="/platform/email-templates">
             ← Svi predlošci
           </Link>
-          <h1 className="mt-1 text-3xl font-bold">{resolved.def.label}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">{resolved.def.description}</p>
+          <h1 className="mt-1 text-2xl font-semibold">{resolved.def.label}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-[#55565c]">{resolved.def.description}</p>
         </div>
       </div>
 

@@ -37,11 +37,11 @@ export default async function PlatformEditNotificationPage({
   return (
     <main className="space-y-6">
       <div>
-        <Link href="/platform/notifications" className="text-sm text-slate-600 hover:underline">
+        <Link href="/platform/notifications" className="text-sm text-[#55565c] hover:underline">
           ← Sve obavijesti
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">{n.title}</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="mt-2 text-2xl font-semibold">{n.title}</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Status: <b>{n.status}</b> · Pročitanost: {n._count.reads}
         </p>
       </div>

@@ -19,15 +19,14 @@ export default async function OwnerOrgSelectPage() {
   if (orgs.length === 0) redirect("/korisnik/login?nema-pristupa=1");
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-red-50/60 via-slate-50 to-slate-50">
-      <header className="bg-gradient-to-br from-red-700 to-red-900 text-white shadow-sm">
+    <div className="vl-app min-h-dvh">
+      <header className="border-b border-[#dadadd] bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 p-4">
           <div className="leading-tight">
-            <span className="text-xl font-extrabold tracking-tight">
-              <span className="text-white">Vatro</span>
-              <span className="text-red-200">Log</span>
+            <span className="text-xl font-semibold tracking-tight text-[#1d1d1f]">
+              VatroLog
             </span>
-            <div className="text-xs font-medium text-red-100">Korisnički portal</div>
+            <div className="text-xs font-medium text-[#55565c]">Korisnički portal</div>
           </div>
           <OwnerLogoutButton />
         </div>
@@ -35,8 +34,8 @@ export default async function OwnerOrgSelectPage() {
 
       <main className="mx-auto max-w-3xl space-y-6 p-4 py-8">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Odaberite tvrtku</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold text-[#1d1d1f]">Odaberite tvrtku</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Vaš račun ({session.email}) povezan je s više tvrtki. Odaberite kojoj želite pristupiti.
           </p>
         </div>

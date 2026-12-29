@@ -126,7 +126,7 @@ export default async function PlatformCompanyDetailPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold">{company.name}</h1>
+            <h1 className="text-2xl font-semibold">{company.name}</h1>
             {company.deletedAt ? (
               <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-red-800 ring-1 ring-red-200">
                 Soft-deleted
@@ -138,14 +138,14 @@ export default async function PlatformCompanyDetailPage({
               </span>
             ) : null}
           </div>
-          <div className="mt-2 text-sm text-gray-600">
+          <div className="mt-2 text-sm text-[#55565c]">
             <span className="font-medium">OIB:</span>{" "}
             <span className="font-mono">{company.oib}</span>
-            <span className="mx-2 text-slate-300">|</span>
+            <span className="mx-2 text-[#55565c]">|</span>
             <span className="font-medium">Sifra:</span>{" "}
             <span className="font-mono">{company.serviceCode}</span>
-            <span className="mx-2 text-slate-300">|</span>
-            <span className="text-slate-500">
+            <span className="mx-2 text-[#55565c]">|</span>
+            <span className="text-[#55565c]">
               {company.street}, {company.postalCode} {company.city}
             </span>
           </div>

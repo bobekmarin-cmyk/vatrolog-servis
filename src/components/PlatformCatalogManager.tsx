@@ -170,7 +170,7 @@ export default function PlatformCatalogManager(props: {
       <section className="surface">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-[#f6f6f5] text-left">
               <tr>
                 <th className="p-3">Code</th>
                 <th className="p-3">Label</th>
@@ -180,14 +180,14 @@ export default function PlatformCatalogManager(props: {
                 <th className="p-3">Akcije</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {rows.map((r) => {
                 const extraVal = "symbol" in r ? r.symbol : r.prefix;
                 return (
-                  <tr key={r.id} className="hover:bg-slate-50">
+                  <tr key={r.id} className="hover:bg-[#f6f6f5]">
                     <td className="p-3 font-mono text-xs">{r.code}</td>
                     <td className="p-3">{r.label}</td>
-                    <td className="p-3 text-slate-600">{extraVal ?? "—"}</td>
+                    <td className="p-3 text-[#55565c]">{extraVal ?? "—"}</td>
                     <td className="p-3">{r.sortOrder}</td>
                     <td className="p-3">
                       {r.active ? (
@@ -221,7 +221,7 @@ export default function PlatformCatalogManager(props: {
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td className="p-6 text-slate-500 text-center" colSpan={6}>
+                  <td className="p-6 text-[#55565c] text-center" colSpan={6}>
                     Nema zapisa.
                   </td>
                 </tr>

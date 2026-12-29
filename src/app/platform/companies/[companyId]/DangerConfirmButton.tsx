@@ -10,7 +10,7 @@ export default function DangerConfirmButton({
   action,
   confirmText,
   buttonLabel,
-  buttonClass = "btn btn-outline h-9 px-4 text-sm text-red-700",
+  buttonClass = "btn btn-outline h-9 px-4 text-sm text-[#b41238]",
 }: {
   action: string;
   confirmText: string;

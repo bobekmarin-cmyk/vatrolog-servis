@@ -40,18 +40,18 @@ export default function OwnerOrgPicker({ orgs }: { orgs: Org[] }) {
           type="button"
           disabled={busyId !== null}
           onClick={() => pick(o.ownerOrgId)}
-          className="flex w-full items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-red-300 hover:bg-red-50/50 disabled:opacity-60"
+          className="flex w-full items-center justify-between gap-4 rounded-md border border-[#dadadd] bg-white p-4 text-left transition hover:border-[#b41238] hover:bg-[#fff2f4] disabled:opacity-60"
         >
           <div>
-            <div className="font-semibold text-slate-900">{o.name ?? "Vlasnik"}</div>
-            <div className="text-sm text-slate-500">OIB: {o.oib}</div>
+            <div className="font-semibold text-[#1d1d1f]">{o.name ?? "Vlasnik"}</div>
+            <div className="text-sm text-[#55565c]">OIB: {o.oib}</div>
           </div>
-          <span className="text-sm font-medium text-red-700">
+          <span className="text-sm font-medium text-[#b41238]">
             {busyId === o.ownerOrgId ? "Otvaram…" : "Otvori →"}
           </span>
         </button>
       ))}
-      {error ? <div className="text-sm text-red-700">{error}</div> : null}
+      {error ? <div className="text-sm text-[#b41238]">{error}</div> : null}
     </div>
   );
 }

@@ -380,13 +380,13 @@ export default function ApproveRequestForm({
           <div className="mt-3 space-y-2">
             <button
               type="button"
-              className="text-xs text-slate-700 underline"
+              className="text-xs text-[#1d1d1f] underline"
               onClick={() => setShowLabelEdit((s) => !s)}
             >
               {showLabelEdit ? "Sakrij" : "Prepravi"} labele lokacija
             </button>
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs space-y-2">
-              <div className="grid grid-cols-1 gap-1 sm:grid-cols-[auto_1fr_auto] font-medium text-slate-600">
+            <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-xs space-y-2">
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-[auto_1fr_auto] font-medium text-[#55565c]">
                 <div>Tip</div>
                 <div>Labela</div>
                 <div>Username</div>
@@ -416,9 +416,9 @@ export default function ApproveRequestForm({
                         maxLength={60}
                       />
                     ) : (
-                      <span className="text-slate-800">{loc.label}</span>
+                      <span className="text-[#1d1d1f]">{loc.label}</span>
                     )}
-                    <span className="font-mono text-slate-500">{username || "—"}</span>
+                    <span className="font-mono text-[#55565c]">{username || "—"}</span>
                   </div>
                 );
               })}
@@ -433,12 +433,12 @@ export default function ApproveRequestForm({
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Planirani računi">
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
+            <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-xs space-y-1">
               <div className="font-mono">
                 {previewAdmin || (
                   <span className="text-rose-600">XX-slug (popuni šifru i slug)</span>
                 )}{" "}
-                <span className="text-slate-400">(admin)</span>
+                <span className="text-[#55565c]">(admin)</span>
               </div>
               {locations.length > 0 ? (
                 locations.map((loc) => {
@@ -446,12 +446,12 @@ export default function ApproveRequestForm({
                   return (
                     <div key={key} className="font-mono">
                       {previewLocationUsername(loc.kind, loc.ordinal) || "—"}{" "}
-                      <span className="text-slate-400">({loc.label})</span>
+                      <span className="text-[#55565c]">({loc.label})</span>
                     </div>
                   );
                 })
               ) : (
-                <div className="font-mono text-slate-400">Dodaj barem jednu lokaciju.</div>
+                <div className="font-mono text-[#55565c]">Dodaj barem jednu lokaciju.</div>
               )}
             </div>
           </Field>
@@ -491,7 +491,7 @@ export default function ApproveRequestForm({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#dadadd] pt-4">
         <button
           className="btn btn-primary px-5 disabled:opacity-60"
           type="submit"
@@ -518,11 +518,11 @@ function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="rounded-md border border-[#dadadd] bg-white p-4">
       <header className="mb-3">
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+        <h3 className="text-sm font-semibold text-[#1d1d1f]">{title}</h3>
         {description && (
-          <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+          <p className="mt-0.5 text-xs text-[#55565c]">{description}</p>
         )}
       </header>
       {children}
@@ -548,7 +548,7 @@ function Field({
       <label className="label">{label}</label>
       {children}
       {error && <p className="mt-1 text-xs font-medium text-rose-700">{error}</p>}
-      {!error && hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      {!error && hint && <p className="mt-1 text-xs text-[#55565c]">{hint}</p>}
     </div>
   );
 }

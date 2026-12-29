@@ -46,7 +46,7 @@ function statusChip(s: AccountStatus) {
     );
   }
   return (
-    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">
+    <span className="rounded-full bg-[#dadadd] px-2 py-0.5 text-xs font-semibold text-[#1d1d1f]">
       Neaktivan
     </span>
   );
@@ -123,7 +123,7 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
       <Section
         title="Racuni"
         right={
-          <div className="flex items-center gap-3 text-xs text-slate-500">
+          <div className="flex items-center gap-3 text-xs text-[#55565c]">
             <span>Aktivni: {activeAccountCount}</span>
             <span>Ukupno: {company.accounts.length}</span>
             <AddAccountButton
@@ -136,8 +136,8 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
       >
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Username</th>
                 <th className="p-3">Uloga</th>
                 <th className="p-3">Lokacija</th>
@@ -147,14 +147,14 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                 <th className="p-3">Akcije</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {company.accounts.map((a) => {
                 const status = statusOf(a.active, a.lastLoginAt);
                 const isAdmin = a.role === "ADMIN";
                 const latest = latestByAccount.get(a.id);
                 const activeTok = activeTokenByAccount.get(a.id);
                 return (
-                  <tr key={a.id} className="hover:bg-gray-50 align-top">
+                  <tr key={a.id} className="hover:bg-[#f6f6f5] align-top">
                     <td className="p-3 font-mono text-xs whitespace-nowrap">{a.username}</td>
                     <td className="p-3 whitespace-nowrap">
                       {isAdmin ? "Admin" : "User/Workshop"}
@@ -171,10 +171,10 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                           >
                             {a.serviceLocation.kind === "STATIONARY" ? "S" : "V"}
                           </span>
-                          <span className="text-xs text-slate-700">{a.serviceLocation.label}</span>
+                          <span className="text-xs text-[#1d1d1f]">{a.serviceLocation.label}</span>
                         </div>
                       ) : isAdmin ? (
-                        <span className="text-xs text-slate-400">— (svi)</span>
+                        <span className="text-xs text-[#55565c]">— (svi)</span>
                       ) : (
                         <span className="text-xs text-rose-600">bez lokacije</span>
                       )}
@@ -184,7 +184,7 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                         {statusChip(status)}
                         {activeTok ? (
                           <span
-                            className="text-[11px] text-slate-500"
+                            className="text-[11px] text-[#55565c]"
                             title={fmtDateTime(activeTok.expiresAt)}
                           >
                             {tokenLabel(activeTok.type)} aktivan · vrijedi do{" "}
@@ -192,7 +192,7 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                           </span>
                         ) : latest ? (
                           <span
-                            className="text-[11px] text-slate-500"
+                            className="text-[11px] text-[#55565c]"
                             title={fmtDateTime(latest.createdAt)}
                           >
                             {tokenLabel(latest.type)} {relative(latest.createdAt)}
@@ -201,8 +201,8 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                         ) : null}
                       </div>
                     </td>
-                    <td className="p-3 text-xs text-slate-700">{a.email ?? "—"}</td>
-                    <td className="p-3 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="p-3 text-xs text-[#1d1d1f]">{a.email ?? "—"}</td>
+                    <td className="p-3 text-xs text-[#55565c] whitespace-nowrap">
                       {a.lastLoginAt ? fmtDateTime(a.lastLoginAt) : "—"}
                     </td>
                     <td className="p-3">
@@ -293,7 +293,7 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                           </button>
                         </form>
                         <details className="text-xs">
-                          <summary className="cursor-pointer text-slate-500 hover:text-slate-800">
+                          <summary className="cursor-pointer text-[#55565c] hover:text-[#1d1d1f]">
                             Vise…
                           </summary>
                           <div className="mt-2 space-y-2">
@@ -325,7 +325,7 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                                 Postavi
                               </button>
                             </form>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-[11px] text-[#55565c]">
                               Koristi rucnu lozinku samo iznimno — radije posalji reset/setup link.
                             </p>
                           </div>
@@ -337,7 +337,7 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
               })}
               {company.accounts.length === 0 && (
                 <tr>
-                  <td className="p-6 text-gray-500" colSpan={7}>
+                  <td className="p-6 text-[#55565c]" colSpan={7}>
                     Nema racuna.
                   </td>
                 </tr>
@@ -349,12 +349,12 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
 
       <Section title="Servisne lokacije">
         {locationStats.length === 0 ? (
-          <p className="text-sm text-slate-500">Nema definiranih servisnih lokacija.</p>
+          <p className="text-sm text-[#55565c]">Nema definiranih servisnih lokacija.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50">
-                <tr className="text-left text-xs font-semibold text-gray-600">
+              <thead className="bg-[#f6f6f5]">
+                <tr className="text-left text-xs font-semibold text-[#55565c]">
                   <th className="p-3">Tip</th>
                   <th className="p-3">Naziv</th>
                   <th className="p-3">Redni br.</th>
@@ -363,9 +363,9 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                   <th className="p-3">Nalozi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#dadadd]">
                 {locationStats.map((l) => (
-                  <tr key={l.id} className="hover:bg-gray-50">
+                  <tr key={l.id} className="hover:bg-[#f6f6f5]">
                     <td className="p-3 whitespace-nowrap">
                       <span
                         className={`badge badge-tight ${l.kind === "STATIONARY" ? "badge-info" : "badge-success"}`}
@@ -379,7 +379,7 @@ export default async function AccountsTab({ companyId }: { companyId: string }) 
                       {l.active ? (
                         <span className="text-xs text-emerald-700">Aktivna</span>
                       ) : (
-                        <span className="text-xs text-slate-400">Neaktivna</span>
+                        <span className="text-xs text-[#55565c]">Neaktivna</span>
                       )}
                     </td>
                     <td className="p-3 tabular-nums">{l.accountCount}</td>

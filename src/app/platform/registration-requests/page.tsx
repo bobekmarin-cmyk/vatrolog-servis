@@ -17,7 +17,7 @@ const STATUS_LABEL: Record<string, { label: string; tone: string }> = {
   PENDING: { label: "Na pregledu", tone: "bg-amber-50 text-amber-800 border-amber-200" },
   APPROVED: {
     label: "Odobreno (čeka kreaciju)",
-    tone: "bg-blue-50 text-blue-800 border-blue-200",
+    tone: "bg-[#fff2f4] text-[#b41238] border-[#dadadd]",
   },
   REJECTED: { label: "Odbijeno", tone: "bg-rose-50 text-rose-800 border-rose-200" },
   CONVERTED: {
@@ -74,8 +74,8 @@ export default async function RegistrationRequestsListPage({
   return (
     <main className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Zahtjevi za probni pristup</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Zahtjevi za probni pristup</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Svaki javni zahtjev s formulara čeka ručno odobrenje. Po odobrenju
           kreiramo tvrtku i šaljemo onboarding pozivnicu.
         </p>
@@ -93,14 +93,14 @@ export default async function RegistrationRequestsListPage({
               href={href}
               className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                 active
-                  ? "border-slate-900 bg-slate-900 text-white"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                  ? "border-[#1d1d1f] bg-[#1d1d1f] text-white"
+                  : "border-[#dadadd] bg-white text-[#1d1d1f] hover:border-[#dadadd]"
               }`}
             >
               {t.label}
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] tabular-nums ${
-                  active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                  active ? "bg-white/20 text-white" : "bg-[#f6f6f5] text-[#55565c]"
                 }`}
               >
                 {t.count}
@@ -119,8 +119,8 @@ export default async function RegistrationRequestsListPage({
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Zaprimljen</th>
                 <th className="p-3">Subjekt</th>
                 <th className="p-3">OIB</th>
@@ -129,18 +129,18 @@ export default async function RegistrationRequestsListPage({
                 <th className="p-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {requests.map((r) => {
                 const statusInfo = STATUS_LABEL[r.status] ?? {
                   label: r.status,
-                  tone: "bg-slate-50 text-slate-700 border-slate-200",
+                  tone: "bg-[#f6f6f5] text-[#1d1d1f] border-[#dadadd]",
                 };
                 return (
-                  <tr key={r.id} className="hover:bg-gray-50">
-                    <td className="p-3 text-xs text-slate-600">{fmtDate(r.createdAt)}</td>
+                  <tr key={r.id} className="hover:bg-[#f6f6f5]">
+                    <td className="p-3 text-xs text-[#55565c]">{fmtDate(r.createdAt)}</td>
                     <td className="p-3">
                       <div className="font-medium">{r.companyName}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-[#55565c]">
                         {r.city}
                         {r.postalCode ? `, ${r.postalCode}` : ""}
                       </div>
@@ -149,7 +149,7 @@ export default async function RegistrationRequestsListPage({
                     <td className="p-3 text-xs">
                       <div>{r.contactEmail}</div>
                       {r.contactPhone && (
-                        <div className="text-slate-500">{r.contactPhone}</div>
+                        <div className="text-[#55565c]">{r.contactPhone}</div>
                       )}
                     </td>
                     <td className="p-3">
@@ -173,7 +173,7 @@ export default async function RegistrationRequestsListPage({
 
               {requests.length === 0 && (
                 <tr>
-                  <td className="p-6 text-gray-500" colSpan={6}>
+                  <td className="p-6 text-[#55565c]" colSpan={6}>
                     Nema zahtjeva u ovoj kategoriji.
                   </td>
                 </tr>

@@ -207,12 +207,12 @@ export default function EmailTemplateEditor(props: Props) {
       {/* LEFT: form */}
       <section className="surface space-y-5 p-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900">Sadržaj</h2>
+          <h2 className="text-base font-semibold text-[#1d1d1f]">Sadržaj</h2>
           <span
             className={
               hasOverride
                 ? "inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200"
-                : "inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200"
+                : "inline-flex rounded-full bg-[#f6f6f5] px-2 py-0.5 text-xs font-medium text-[#55565c] ring-1 ring-[#dadadd]"
             }
           >
             {hasOverride ? "Override aktivan" : "Default"}
@@ -273,9 +273,9 @@ export default function EmailTemplateEditor(props: Props) {
           onFocus={() => (focusedField.current = "footerNote")}
         />
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Varijable</div>
-          <p className="mt-1 text-xs text-slate-600">
+        <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-4">
+          <div className="text-xs font-semibold uppercase tracking-wide text-[#55565c]">Varijable</div>
+          <p className="mt-1 text-xs text-[#55565c]">
             Klikom umećeš varijablu na trenutnu poziciju kursora u zadnjem aktivnom polju.
           </p>
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -285,24 +285,24 @@ export default function EmailTemplateEditor(props: Props) {
                   type="button"
                   onClick={() => insertVariableAtCursor(v.name)}
                   title={`${v.description} (npr. ${v.example})`}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-800 shadow-sm hover:border-red-300 hover:bg-red-50"
+                  className="rounded-md border border-[#dadadd] bg-white px-2 py-1 font-mono text-xs text-[#1d1d1f] hover:border-[#b41238] hover:bg-[#fff2f4]"
                 >
                   {`{{${v.name}}}`}
                 </button>
               </li>
             ))}
           </ul>
-          <dl className="mt-3 space-y-1 text-xs text-slate-600">
+          <dl className="mt-3 space-y-1 text-xs text-[#55565c]">
             {props.variables.map((v) => (
               <div key={`d-${v.name}`} className="flex gap-2">
-                <dt className="min-w-[110px] font-mono text-slate-700">{v.name}</dt>
+                <dt className="min-w-[110px] font-mono text-[#1d1d1f]">{v.name}</dt>
                 <dd>{v.description}</dd>
               </div>
             ))}
           </dl>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#dadadd] pt-4">
           <button
             type="button"
             className="btn btn-primary px-4"
@@ -331,9 +331,9 @@ export default function EmailTemplateEditor(props: Props) {
           )}
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pošalji test mail</div>
-          <p className="mt-1 text-xs text-slate-600">
+        <div className="rounded-md border border-[#dadadd] bg-white p-4">
+          <div className="text-xs font-semibold uppercase tracking-wide text-[#55565c]">Pošalji test mail</div>
+          <p className="mt-1 text-xs text-[#55565c]">
             Šalje se trenutni (neutralni) sadržaj iz forme s primjerima varijabli. Subject je
             prefixiran s [TEST].
           </p>
@@ -364,10 +364,10 @@ export default function EmailTemplateEditor(props: Props) {
       {/* RIGHT: live preview */}
       <section className="surface space-y-3 p-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900">Live preview</h2>
-          {previewLoading && <span className="text-xs text-slate-500">Renderiram...</span>}
+          <h2 className="text-base font-semibold text-[#1d1d1f]">Live preview</h2>
+          {previewLoading && <span className="text-xs text-[#55565c]">Renderiram...</span>}
         </div>
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+        <div className="overflow-hidden rounded-md border border-[#dadadd] bg-[#f6f6f5]">
           <iframe
             title="Email preview"
             srcDoc={previewHtml}
@@ -375,7 +375,7 @@ export default function EmailTemplateEditor(props: Props) {
             className="block h-[720px] w-full border-0 bg-white"
           />
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#55565c]">
           Sample varijable se koriste samo za prikaz; pri stvarnom slanju popunjavaju se iz konteksta.
         </p>
       </section>
@@ -406,7 +406,7 @@ const FieldInput = forwardRef<
 >(function FieldInput({ label, value, onChange, onFocus, help }, ref) {
   return (
     <label className="block">
-      <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="block text-xs font-semibold uppercase tracking-wide text-[#55565c]">{label}</span>
       <input
         ref={ref}
         type="text"
@@ -415,7 +415,7 @@ const FieldInput = forwardRef<
         onChange={(e) => onChange(e.target.value)}
         onFocus={onFocus}
       />
-      {help ? <span className="mt-1 block text-xs text-slate-500">{help}</span> : null}
+      {help ? <span className="mt-1 block text-xs text-[#55565c]">{help}</span> : null}
     </label>
   );
 });
@@ -433,7 +433,7 @@ const FieldTextarea = forwardRef<
 >(function FieldTextarea({ label, value, rows, onChange, onFocus, help }, ref) {
   return (
     <label className="block">
-      <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="block text-xs font-semibold uppercase tracking-wide text-[#55565c]">{label}</span>
       <textarea
         ref={ref}
         className="input mt-1 w-full"
@@ -442,7 +442,7 @@ const FieldTextarea = forwardRef<
         onChange={(e) => onChange(e.target.value)}
         onFocus={onFocus}
       />
-      {help ? <span className="mt-1 block text-xs text-slate-500">{help}</span> : null}
+      {help ? <span className="mt-1 block text-xs text-[#55565c]">{help}</span> : null}
     </label>
   );
 });

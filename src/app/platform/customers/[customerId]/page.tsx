@@ -90,10 +90,10 @@ export default async function PlatformCustomerDetailPage({
     <main className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">{customerDisplayName(c)}</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">{customerDisplayName(c)}</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Tvrtka:{" "}
-            <Link href={`/platform/companies/${c.company.id}`} className="text-blue-700 hover:underline">
+            <Link href={`/platform/companies/${c.company.id}`} className="text-[#b41238] hover:underline">
               {c.company.serviceCode} · {c.company.name}
             </Link>
           </p>
@@ -104,7 +104,7 @@ export default async function PlatformCustomerDetailPage({
       </div>
 
       {siblingCustomers.length > 0 && (
-        <section className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <section className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-amber-950">
@@ -128,16 +128,16 @@ export default async function PlatformCustomerDetailPage({
             {siblingCustomers.map((s) => (
               <li
                 key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-100 bg-white/70 px-3 py-2 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-100 bg-white/70 px-3 py-2 text-sm"
               >
                 <div className="min-w-0">
                   <Link
                     href={`/platform/companies/${s.company.id}`}
-                    className="font-medium text-slate-900 hover:underline"
+                    className="font-medium text-[#1d1d1f] hover:underline"
                   >
                     {s.company.serviceCode} · {s.company.name}
                   </Link>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-[#55565c]">
                     {customerDisplayName(s)} · {s._count.workOrders}{" "}
                     {s._count.workOrders === 1 ? "nalog" : "naloga"}
                     {s.ownerLink?.status ? (
@@ -151,7 +151,7 @@ export default async function PlatformCustomerDetailPage({
                 </div>
                 <Link
                   href={`/platform/customers/${s.id}`}
-                  className="shrink-0 text-xs font-medium text-blue-700 hover:underline"
+                  className="shrink-0 text-xs font-medium text-[#b41238] hover:underline"
                 >
                   Otvori zapis →
                 </Link>
@@ -182,18 +182,18 @@ export default async function PlatformCustomerDetailPage({
       </section>
 
       <section className="surface overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-[#dadadd] px-4 py-3">
           <div className="text-sm font-semibold">Zadnjih 10 radnih naloga</div>
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-[#55565c]">
             samo kod {c.company.serviceCode} · {c.company.name}
           </div>
         </div>
         {recentWorkOrders.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-slate-500">Nema radnih naloga za ovog kupca.</p>
+          <p className="px-4 py-8 text-center text-sm text-[#55565c]">Nema radnih naloga za ovog kupca.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+              <thead className="bg-[#f6f6f5] text-left text-xs uppercase text-[#55565c]">
                 <tr>
                   <th className="px-4 py-2">Šifra</th>
                   <th className="px-4 py-2">Status</th>
@@ -203,7 +203,7 @@ export default async function PlatformCustomerDetailPage({
               </thead>
               <tbody>
                 {recentWorkOrders.map((wo) => (
-                  <tr key={wo.id} className="border-t border-slate-100 hover:bg-slate-50/60">
+                  <tr key={wo.id} className="border-t border-[#dadadd] hover:bg-[#f6f6f5]">
                     <td className="px-4 py-2.5 font-mono text-xs">{wo.orderNumber}</td>
                     <td className="px-4 py-2.5">
                       <WorkOrderStatusBadge
@@ -211,10 +211,10 @@ export default async function PlatformCustomerDetailPage({
                         hasShippedDeliveryNote={wo.deliveryNotes.length > 0}
                       />
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-xs text-[#55565c] whitespace-nowrap">
                       {wo.createdAt.toLocaleString("hr-HR")}
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-xs text-[#55565c] whitespace-nowrap">
                       {wo.lockedAt ? wo.lockedAt.toLocaleString("hr-HR") : "—"}
                     </td>
                   </tr>
@@ -225,9 +225,9 @@ export default async function PlatformCustomerDetailPage({
         )}
       </section>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-[#55565c]">
         Read-only pregled. Pristupi ovom kupcu se audit-loggiraju i vidljivi su u
-        <Link className="ml-1 text-blue-700 hover:underline" href="/platform/audit">/platform/audit</Link>.
+        <Link className="ml-1 text-[#b41238] hover:underline" href="/platform/audit">/platform/audit</Link>.
       </p>
     </main>
   );
@@ -236,8 +236,8 @@ export default async function PlatformCustomerDetailPage({
 function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <div className="text-xs uppercase text-slate-500">{label}</div>
-      <div className={["mt-1 text-sm font-medium text-slate-800", mono ? "font-mono" : ""].join(" ")}>
+      <div className="text-xs uppercase text-[#55565c]">{label}</div>
+      <div className={["mt-1 text-sm font-medium text-[#1d1d1f]", mono ? "font-mono" : ""].join(" ")}>
         {value}
       </div>
     </div>
@@ -246,9 +246,9 @@ function Field({ label, value, mono }: { label: string; value: string; mono?: bo
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-      <div className="text-2xl font-bold text-slate-800">{value}</div>
-      <div className="text-xs text-slate-500">{label}</div>
+    <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-center">
+      <div className="text-2xl font-semibold text-[#1d1d1f]">{value}</div>
+      <div className="text-xs text-[#55565c]">{label}</div>
     </div>
   );
 }

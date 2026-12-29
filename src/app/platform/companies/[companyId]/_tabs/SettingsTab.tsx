@@ -44,19 +44,19 @@ export default async function SettingsTab({ companyId }: { companyId: string }) 
       <Section title="Stripe / Billing">
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 text-sm">
           <div>
-            <dt className="font-medium text-slate-500">Stripe customer ID</dt>
+            <dt className="font-medium text-[#55565c]">Stripe customer ID</dt>
             <dd className="font-mono text-xs">
-              {company.stripeCustomerId ?? <span className="text-slate-400">— (nije povezan)</span>}
+              {company.stripeCustomerId ?? <span className="text-[#55565c]">— (nije povezan)</span>}
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-slate-500">Trial istice</dt>
+            <dt className="font-medium text-[#55565c]">Trial istice</dt>
             <dd className="text-xs">
               {company.trialEndsAt ? fmtDateTime(company.trialEndsAt) : "—"}
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-slate-500">Zadnji subscription audit</dt>
+            <dt className="font-medium text-[#55565c]">Zadnji subscription audit</dt>
             <dd className="text-xs">
               {lastSubAudit ? (
                 <span>
@@ -64,7 +64,7 @@ export default async function SettingsTab({ companyId }: { companyId: string }) 
                   {fmtDateTime(lastSubAudit.createdAt)}
                 </span>
               ) : (
-                <span className="text-slate-400">— (nije bilo events-a)</span>
+                <span className="text-[#55565c]">— (nije bilo events-a)</span>
               )}
             </dd>
           </div>
@@ -72,7 +72,7 @@ export default async function SettingsTab({ companyId }: { companyId: string }) 
       </Section>
 
       <Section title="Moduli">
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-[#55565c]">
           Odaberi koje module zelis omoguciti za Admin i Workshop korisnike ove tvrtke.
         </p>
         <PlatformFeatureToggles companyId={company.id} features={features} />

@@ -131,13 +131,13 @@ export default function ScanClient() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Skeniraj QR kod</h2>
-        <p className="mt-1 text-sm text-slate-600">
+      <section className="rounded-md border border-[#dadadd] bg-white p-4">
+        <h2 className="text-base font-semibold text-[#1d1d1f]">Skeniraj QR kod</h2>
+        <p className="mt-1 text-sm text-[#55565c]">
           Usmjerite kameru na QR naljepnicu aparata. Ako skeniranje nije dostupno, unesite oznaku ručno ispod.
         </p>
 
-        <div className="mt-3 overflow-hidden rounded-lg bg-slate-900">
+        <div className="mt-3 overflow-hidden rounded-md bg-[#1d1d1f]">
           <video
             ref={videoRef}
             playsInline
@@ -145,7 +145,7 @@ export default function ScanClient() {
             className={scanning ? "h-64 w-full object-cover" : "hidden"}
           />
           {!scanning ? (
-            <div className="flex h-40 items-center justify-center text-sm text-slate-300">
+            <div className="flex h-40 items-center justify-center text-sm text-[#55565c]">
               Kamera je isključena
             </div>
           ) : null}
@@ -169,8 +169,8 @@ export default function ScanClient() {
         ) : null}
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Ručni unos oznake</h2>
+      <section className="rounded-md border border-[#dadadd] bg-white p-4">
+        <h2 className="text-base font-semibold text-[#1d1d1f]">Ručni unos oznake</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -191,30 +191,30 @@ export default function ScanClient() {
         </form>
       </section>
 
-      {error ? <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div> : null}
+      {error ? <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-[#b41238]">{error}</div> : null}
 
       {notFound ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
           Aparat s tom oznakom nije pronađen među vašim aparatima.
         </div>
       ) : null}
 
       {matches && matches.length > 0 ? (
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-          <header className="border-b border-slate-200 p-4">
-            <h2 className="text-base font-semibold text-slate-900">
+        <section className="rounded-md border border-[#dadadd] bg-white">
+          <header className="border-b border-[#dadadd] p-4">
+            <h2 className="text-base font-semibold text-[#1d1d1f]">
               {matches.length > 1 ? "Pronađeno više aparata — odaberite" : "Pronađeni aparat"}
             </h2>
           </header>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-[#dadadd]">
             {matches.map((m) => (
               <li key={`${m.companyId}-${m.extinguisherId}`} className="flex items-center justify-between gap-3 p-4">
                 <div>
-                  <div className="font-semibold text-slate-900">{m.internalCode}</div>
-                  <div className="text-sm text-slate-600">
+                  <div className="font-semibold text-[#1d1d1f]">{m.internalCode}</div>
+                  <div className="text-sm text-[#55565c]">
                     {m.typeCode ?? "—"} · {m.manufacturerName} · serijski {m.serialNumber}
                   </div>
-                  <div className="text-xs text-slate-500">Servis: {m.servicerName}</div>
+                  <div className="text-xs text-[#55565c]">Servis: {m.servicerName}</div>
                 </div>
                 <Link
                   href={`/korisnik/pregledi/novi?ext=${encodeURIComponent(m.extinguisherId)}&company=${encodeURIComponent(m.companyId)}`}

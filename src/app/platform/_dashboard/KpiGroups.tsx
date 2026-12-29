@@ -6,7 +6,7 @@ import type { DashboardKpis } from "./getDashboardKpis";
 type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 
 const TONE_CLASS: Record<Tone, string> = {
-  neutral: "border-slate-200 bg-white text-slate-800",
+  neutral: "border-[#dadadd] bg-white text-[#1d1d1f]",
   success: "border-emerald-200 bg-emerald-50 text-emerald-900",
   warning: "border-amber-200 bg-amber-50 text-amber-900",
   danger: "border-red-200 bg-red-50 text-red-900",
@@ -14,7 +14,7 @@ const TONE_CLASS: Record<Tone, string> = {
 };
 
 const TREND_COLOR: Record<Tone, string> = {
-  neutral: "text-slate-400",
+  neutral: "text-[#55565c]",
   success: "text-emerald-500",
   warning: "text-amber-500",
   danger: "text-red-500",
@@ -38,7 +38,7 @@ function Card({
 }) {
   const inner = (
     <div
-      className={`rounded-lg border px-3 py-2 shadow-sm transition-shadow ${TONE_CLASS[tone]} ${href ? "hover:shadow-md" : ""}`}
+      className={`rounded-md border px-3 py-2 ${TONE_CLASS[tone]} ${href ? "hover:border-[#b41238]" : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="text-[10px] font-semibold uppercase tracking-wide opacity-75">
@@ -52,7 +52,7 @@ function Card({
           />
         ) : null}
       </div>
-      <div className="mt-0.5 text-2xl font-bold leading-tight tabular-nums">{value}</div>
+      <div className="mt-0.5 text-2xl font-semibold leading-tight tabular-nums">{value}</div>
       {hint ? <div className="mt-0.5 text-[11px] opacity-70">{hint}</div> : null}
     </div>
   );
@@ -67,7 +67,7 @@ function Card({
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+    <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#55565c]">
       {children}
     </h2>
   );
@@ -96,7 +96,7 @@ export function KpiGroups({ kpis }: { kpis: DashboardKpis }) {
             label="Zahtjevi za pregled"
             value={pendingRequests}
             tone={pendingRequests > 0 ? "warning" : "success"}
-            hint={pendingRequests > 0 ? "Otvori i odluči" : "Sve riješeno ☕"}
+            hint={pendingRequests > 0 ? "Otvori i odluči" : "Sve riješeno"}
             href="/platform/registration-requests?status=PENDING"
           />
           <Card
@@ -150,7 +150,7 @@ export function KpiGroups({ kpis }: { kpis: DashboardKpis }) {
             label="Email greške / mjesec"
             value={emailFailuresMonth}
             tone={emailFailuresMonth > 0 ? "danger" : "success"}
-            hint={emailFailuresMonth > 0 ? "Provjeri vendor Gmail / SMTP" : "Sve dostavljeno ✓"}
+            hint={emailFailuresMonth > 0 ? "Provjeri vendor Gmail / SMTP" : "Sve dostavljeno"}
             trend={emailFailuresTrend}
             href="/platform/email-log?status=FAILED"
           />

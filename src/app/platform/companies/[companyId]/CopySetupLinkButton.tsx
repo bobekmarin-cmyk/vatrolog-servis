@@ -58,7 +58,7 @@ export default function CopySetupLinkButton({
         disabled={busy}
         title="Generiraj setup link i kopiraj u clipboard (mail se ne šalje)"
       >
-        {busy ? "Generiram…" : copied ? "Kopirano ✓" : "Kopiraj setup link"}
+        {busy ? "Generiram…" : copied ? "Kopirano" : "Kopiraj setup link"}
       </button>
       {error && <span className="text-[11px] text-rose-700">{error}</span>}
     </div>

@@ -44,7 +44,7 @@ export default function OwnerAcceptInviteForm({ token, hasAccount }: { token: st
     if (linked) {
       return (
         <div className="space-y-4">
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             Pristup je povezan s vašim računom. Prijavite se da nastavite.
           </div>
           <Link href="/korisnik/login" className="btn btn-primary h-10 w-full">Idi na prijavu</Link>
@@ -53,8 +53,8 @@ export default function OwnerAcceptInviteForm({ token, hasAccount }: { token: st
     }
     return (
       <>
-        {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
-        <p className="mb-4 text-sm text-slate-600">Već imate račun na ovoj e-mail adresi. Potvrdite da povežemo novi pristup.</p>
+        {error && <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+        <p className="mb-4 text-sm text-[#55565c]">Već imate račun na ovoj e-mail adresi. Potvrdite da povežemo novi pristup.</p>
         <button className="btn btn-primary h-10 w-full" disabled={busy} onClick={() => submit({})}>
           {busy ? "Povezivanje…" : "Poveži i nastavi"}
         </button>
@@ -81,7 +81,7 @@ export default function OwnerAcceptInviteForm({ token, hasAccount }: { token: st
 
   return (
     <>
-      {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
           <label className="label" htmlFor="name">Ime i prezime (opcionalno)</label>

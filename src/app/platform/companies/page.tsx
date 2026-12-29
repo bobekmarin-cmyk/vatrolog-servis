@@ -108,8 +108,8 @@ export default async function PlatformCompaniesPage({
   return (
     <main className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Tvrtke</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Tvrtke</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Upravljanje tenantima i login računima.
         </p>
       </div>
@@ -121,13 +121,13 @@ export default async function PlatformCompaniesPage({
       </div>
 
       {hardPurge === "ok" ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           Tvrtka{purgedName ? ` „${purgedName}”` : ""} je trajno obrisana.
         </div>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold text-slate-500 uppercase tracking-wide">Health:</span>
+        <span className="font-semibold text-[#55565c] uppercase tracking-wide">Health:</span>
         {HEALTH_FILTERS.map((f) => {
           const active = f.value === healthFilter;
           const href = f.value === "all" ? "/platform/companies" : `/platform/companies?health=${f.value}`;
@@ -139,8 +139,8 @@ export default async function PlatformCompaniesPage({
               className={
                 "inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium transition-colors " +
                 (active
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200")
+                  ? "bg-[#1d1d1f] text-white"
+                  : "bg-[#f6f6f5] text-[#1d1d1f] hover:bg-[#dadadd]")
               }
             >
               {f.label}
@@ -169,8 +169,8 @@ export default async function PlatformCompaniesPage({
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Naziv</th>
                 <th className="p-3">OIB</th>
                 <th className="p-3">Šifra</th>
@@ -183,7 +183,7 @@ export default async function PlatformCompaniesPage({
                 <th className="p-3">Akcije</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {filtered.map((c) => {
                 const lastLogin = c.accounts
                   .map((a) => a.lastLoginAt)
@@ -194,11 +194,11 @@ export default async function PlatformCompaniesPage({
                 const score = scoreById.get(c.id);
                 const badge = score ? healthClassToBadge(score.klass) : null;
                 return (
-                  <tr key={c.id} className="hover:bg-gray-50">
+                  <tr key={c.id} className="hover:bg-[#f6f6f5]">
                     <td className="p-3">
                       <div className="font-medium">{c.name}</div>
                       {c.email && (
-                        <div className="text-xs text-slate-400">{c.email}</div>
+                        <div className="text-xs text-[#55565c]">{c.email}</div>
                       )}
                     </td>
                     <td className="p-3 font-mono text-xs">{c.oib}</td>
@@ -210,17 +210,16 @@ export default async function PlatformCompaniesPage({
                           title={score.topReason?.label ?? undefined}
                           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${badge.badgeClass}`}
                         >
-                          {badge.emoji}
                           <span className="tabular-nums">{score.score}</span>
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-400">—</span>
+                        <span className="text-xs text-[#55565c]">—</span>
                       )}
                     </td>
                     <td className="p-3 text-center">{c._count.customers}</td>
                     <td className="p-3 text-center">{c._count.extinguishers}</td>
                     <td className="p-3 text-center">{c._count.workOrders}</td>
-                    <td className="p-3 text-xs text-slate-500">
+                    <td className="p-3 text-xs text-[#55565c]">
                       {lastLogin ? fmtDate(lastLogin) : "—"}
                     </td>
                     <td className="p-3">
@@ -237,7 +236,7 @@ export default async function PlatformCompaniesPage({
 
               {filtered.length === 0 && (
                 <tr>
-                  <td className="p-6 text-gray-500" colSpan={10}>
+                  <td className="p-6 text-[#55565c]" colSpan={10}>
                     {healthFilter === "all"
                       ? "Nema tvrtki."
                       : `Nema tvrtki u kategoriji "${healthFilter}".`}

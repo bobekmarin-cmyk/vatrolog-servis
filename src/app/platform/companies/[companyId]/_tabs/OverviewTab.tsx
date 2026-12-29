@@ -61,7 +61,7 @@ export default async function OverviewTab({ companyId }: { companyId: string }) 
               stats.lastLoginAt ? (
                 <span className="text-base font-semibold">{fmtDateTime(stats.lastLoginAt)}</span>
               ) : (
-                <span className="text-base text-slate-400">—</span>
+                <span className="text-base text-[#55565c]">—</span>
               )
             }
             tone={stats.lastLoginAt ? "neutral" : "warning"}
@@ -95,12 +95,11 @@ function HealthBreakdown({
   const badge = healthClassToBadge(health.klass);
   return (
     <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
-      <div className="flex flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-6 py-4">
-        <div className="text-5xl font-bold tabular-nums text-slate-900">{health.score}</div>
+      <div className="flex flex-col items-center justify-center rounded-md border border-[#dadadd] bg-[#f6f6f5] px-6 py-4">
+        <div className="text-5xl font-bold tabular-nums text-[#1d1d1f]">{health.score}</div>
         <span
           className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${badge.badgeClass}`}
         >
-          <span aria-hidden="true">{badge.emoji}</span>
           {badge.label}
         </span>
       </div>
@@ -114,9 +113,9 @@ function HealthBreakdown({
             {health.reasons.map((r) => (
               <li
                 key={r.key}
-                className="flex items-center justify-between gap-3 rounded-md border border-slate-100 px-3 py-1.5"
+                className="flex items-center justify-between gap-3 rounded-md border border-[#dadadd] px-3 py-1.5"
               >
-                <span className="text-slate-700">{r.label}</span>
+                <span className="text-[#1d1d1f]">{r.label}</span>
                 <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-800">
                   −{r.penalty}
                 </span>
@@ -141,7 +140,7 @@ function MonthlyTrendChart({
   const max = Math.max(1, ...createdSeries, ...finishedSeries);
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-4 text-xs text-slate-600">
+      <div className="flex items-center gap-4 text-xs text-[#55565c]">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-sm bg-sky-500" /> Kreirano
         </span>
@@ -167,7 +166,7 @@ function MonthlyTrendChart({
                   title={`${m}: ${f} zavrsenih`}
                 />
               </div>
-              <span className="text-[9px] text-slate-500">{m.slice(5)}</span>
+              <span className="text-[9px] text-[#55565c]">{m.slice(5)}</span>
             </div>
           );
         })}
@@ -184,10 +183,10 @@ function StatusBars({
   total: number;
 }) {
   if (total === 0)
-    return <p className="text-sm text-slate-500">Nema aparata u sustavu.</p>;
+    return <p className="text-sm text-[#55565c]">Nema aparata u sustavu.</p>;
   const COLOR: Record<string, string> = {
     ACTIVE: "bg-emerald-500",
-    SCRAPPED: "bg-slate-400",
+    SCRAPPED: "bg-[#dadadd]",
     LOST: "bg-amber-500",
   };
   return (
@@ -197,14 +196,14 @@ function StatusBars({
         return (
           <div key={r.status}>
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700">{r.status}</span>
-              <span className="tabular-nums text-slate-600">
-                {r.count} <span className="text-slate-400">({pct.toFixed(0)}%)</span>
+              <span className="font-medium text-[#1d1d1f]">{r.status}</span>
+              <span className="tabular-nums text-[#55565c]">
+                {r.count} <span className="text-[#55565c]">({pct.toFixed(0)}%)</span>
               </span>
             </div>
-            <div className="mt-1 h-2 w-full rounded bg-slate-100">
+            <div className="mt-1 h-2 w-full rounded bg-[#f6f6f5]">
               <div
-                className={`h-2 rounded ${COLOR[r.status] ?? "bg-slate-300"}`}
+                className={`h-2 rounded ${COLOR[r.status] ?? "bg-[#dadadd]"}`}
                 style={{ width: `${pct}%` }}
               />
             </div>

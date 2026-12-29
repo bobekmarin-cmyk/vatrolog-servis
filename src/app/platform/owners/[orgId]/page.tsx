@@ -20,8 +20,8 @@ export default async function PlatformOwnerDetailPage({
     <main className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">{detail.name ?? "Vlasnik"}</h1>
-          <p className="mt-1 font-mono text-sm text-slate-500">OIB {detail.oib}</p>
+          <h1 className="text-2xl font-semibold">{detail.name ?? "Vlasnik"}</h1>
+          <p className="mt-1 font-mono text-sm text-[#55565c]">OIB {detail.oib}</p>
         </div>
         <Link className="btn btn-outline px-3" href="/platform/owners">
           ← Natrag
@@ -31,11 +31,11 @@ export default async function PlatformOwnerDetailPage({
       <section className="surface">
         <div className="surface-header flex items-center justify-between">
           <h2 className="h1">Korisnički računi</h2>
-          <span className="text-xs text-slate-500">{detail.accounts.length} računa</span>
+          <span className="text-xs text-[#55565c]">{detail.accounts.length} računa</span>
         </div>
         <div className="surface-body space-y-3">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+            <thead className="bg-[#f6f6f5] text-left text-xs uppercase text-[#55565c]">
               <tr>
                 <th className="px-3 py-2">E-mail</th>
                 <th className="px-3 py-2">Uloga</th>
@@ -46,14 +46,14 @@ export default async function PlatformOwnerDetailPage({
             </thead>
             <tbody>
               {detail.accounts.map((a) => (
-                <tr key={a.id} className="border-t border-slate-100">
+                <tr key={a.id} className="border-t border-[#dadadd]">
                   <td className="px-3 py-2">
-                    <div className="font-medium text-slate-800">{a.email}</div>
-                    {a.name ? <div className="text-xs text-slate-500">{a.name}</div> : null}
+                    <div className="font-medium text-[#1d1d1f]">{a.email}</div>
+                    {a.name ? <div className="text-xs text-[#55565c]">{a.name}</div> : null}
                   </td>
                   <td className="px-3 py-2">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${a.role === "ADMIN" ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-600"}`}
+                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${a.role === "ADMIN" ? "bg-red-100 text-red-800" : "bg-[#f6f6f5] text-[#55565c]"}`}
                     >
                       {a.role === "ADMIN" ? "Administrator" : "Član"}
                     </span>
@@ -65,7 +65,7 @@ export default async function PlatformOwnerDetailPage({
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Pozvan</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-slate-600">
+                  <td className="px-3 py-2 text-[#55565c]">
                     {a.lastLoginAt ? a.lastLoginAt.toLocaleString("hr-HR") : "—"}
                   </td>
                   <td className="px-3 py-2 text-right">
@@ -75,7 +75,7 @@ export default async function PlatformOwnerDetailPage({
               ))}
               {detail.accounts.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
+                  <td colSpan={5} className="px-3 py-6 text-center text-[#55565c]">
                     Nijedan račun još nije aktiviran. Pošaljite pozivnicu ispod.
                   </td>
                 </tr>
@@ -83,7 +83,7 @@ export default async function PlatformOwnerDetailPage({
             </tbody>
           </table>
 
-          <div className="border-t border-slate-100 pt-3">
+          <div className="border-t border-[#dadadd] pt-3">
             <InviteAccountForm orgId={detail.id} />
           </div>
         </div>
@@ -95,7 +95,7 @@ export default async function PlatformOwnerDetailPage({
         </div>
         <div className="surface-body">
           <ServicerTable orgId={detail.id} servicers={detail.servicers} />
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-[#55565c]">
             „Prisilno uključi” aktivira servis bez odobrenja servisera (override). „Sakrij” uklanja
             servis iz vlasnikovog portala bez brisanja veze.
           </p>

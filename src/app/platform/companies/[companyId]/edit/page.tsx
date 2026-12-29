@@ -30,8 +30,8 @@ export default async function PlatformCompanyEditPage({
     <main className="max-w-4xl space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Uredi tvrtku</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Uredi tvrtku</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             OIB: <span className="font-mono">{company.oib}</span> (ne može se mijenjati)
           </p>
         </div>
@@ -41,7 +41,7 @@ export default async function PlatformCompanyEditPage({
       </div>
 
       {accountEmailMismatch && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <strong>Napomena:</strong> trenutni email admin računa
           (<span className="font-mono">{adminAccount?.email}</span>) razlikuje se od kontakt emaila tvrtke
           (<span className="font-mono">{company.email}</span>). Pozivnice i password reset šalju se na
@@ -61,7 +61,7 @@ export default async function PlatformCompanyEditPage({
           </div>
           <div>
             <label className="label">OIB</label>
-            <input className="input font-mono bg-slate-100 cursor-not-allowed" value={company.oib} disabled />
+            <input className="input font-mono bg-[#f6f6f5] cursor-not-allowed" value={company.oib} disabled />
           </div>
           <div>
             <label className="label">Šifra servisa</label>
@@ -111,14 +111,14 @@ export default async function PlatformCompanyEditPage({
           </div>
           <div>
             <label className="label">Servisne lokacije (info)</label>
-            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs space-y-1">
+            <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-xs space-y-1">
               <div>
                 Stacionarne: <strong>{stationaryCount}</strong>
               </div>
               <div>
                 Vozila: <strong>{vehicleCount}</strong>
               </div>
-              <div className="text-slate-500">
+              <div className="text-[#55565c]">
                 Lokacije se dodaju i mijenjaju na stranici tvrtke (gumb „+ Dodaj novi račun“).
               </div>
             </div>

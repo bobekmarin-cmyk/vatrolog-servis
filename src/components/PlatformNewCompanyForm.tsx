@@ -262,17 +262,17 @@ export default function PlatformNewCompanyForm() {
           <div className="mt-3 space-y-2">
             <button
               type="button"
-              className="text-xs underline text-slate-700"
+              className="text-xs underline text-[#1d1d1f]"
               onClick={() => setShowLabelEdit((s) => !s)}
             >
               {showLabelEdit ? "Sakrij" : "Prepravi"} labele lokacija
             </button>
 
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs space-y-2">
+            <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-xs space-y-2">
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-[auto_1fr_auto]">
-                <div className="font-medium text-slate-600">Tip</div>
-                <div className="font-medium text-slate-600">Labela</div>
-                <div className="font-medium text-slate-600">Username</div>
+                <div className="font-medium text-[#55565c]">Tip</div>
+                <div className="font-medium text-[#55565c]">Labela</div>
+                <div className="font-medium text-[#55565c]">Username</div>
               </div>
               {locations.map((loc) => {
                 const key = `${loc.kind}:${loc.ordinal}`;
@@ -299,7 +299,7 @@ export default function PlatformNewCompanyForm() {
                       />
                     ) : (
                       <>
-                        <span className="text-slate-800">{loc.label}</span>
+                        <span className="text-[#1d1d1f]">{loc.label}</span>
                         <input
                           type="hidden"
                           name={`locationLabel:${loc.kind}:${loc.ordinal}`}
@@ -307,7 +307,7 @@ export default function PlatformNewCompanyForm() {
                         />
                       </>
                     )}
-                    <span className="font-mono text-slate-500">{username || "—"}</span>
+                    <span className="font-mono text-[#55565c]">{username || "—"}</span>
                   </div>
                 );
               })}
@@ -326,20 +326,20 @@ export default function PlatformNewCompanyForm() {
         </div>
         <div>
           <label className="label">Planirani računi</label>
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-2 text-xs">
-            <div className="font-mono">{previewAdmin || "XX-slug"} <span className="text-slate-400">(admin)</span></div>
+          <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-2 text-xs">
+            <div className="font-mono">{previewAdmin || "XX-slug"} <span className="text-[#55565c]">(admin)</span></div>
             {locations.length > 0 ? (
               locations.map((loc) => {
                 const key = `${loc.kind}:${loc.ordinal}`;
                 return (
                   <div key={key} className="font-mono">
                     {previewUsername(loc.kind, loc.ordinal) || "—"}{" "}
-                    <span className="text-slate-400">({loc.label})</span>
+                    <span className="text-[#55565c]">({loc.label})</span>
                   </div>
                 );
               })
             ) : (
-              <div className="font-mono text-slate-400">Dodaj barem jednu lokaciju.</div>
+              <div className="font-mono text-[#55565c]">Dodaj barem jednu lokaciju.</div>
             )}
           </div>
         </div>

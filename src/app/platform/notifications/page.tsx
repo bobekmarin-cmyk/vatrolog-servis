@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Pin } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePlatformSession } from "@/lib/platformAuth";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
@@ -6,7 +7,7 @@ import { formatDateDdMmYyyy } from "@/lib/dateFormat";
 export const dynamic = "force-dynamic";
 
 const STATUS_BADGE: Record<string, string> = {
-  DRAFT: "bg-slate-100 text-slate-700 border-slate-200",
+  DRAFT: "bg-[#f6f6f5] text-[#1d1d1f] border-[#dadadd]",
   PUBLISHED: "bg-emerald-100 text-emerald-700 border-emerald-200",
   ARCHIVED: "bg-amber-100 text-amber-700 border-amber-200",
 };
@@ -38,8 +39,8 @@ export default async function PlatformNotificationsPage() {
     <main className="space-y-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Obavijesti</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold">Obavijesti</h1>
+          <p className="mt-1 text-sm text-[#55565c]">
             Poruke koje se prikazuju adminima svih aktivnih tvrtki. Sidebar im prikazuje crveni broj
             nepročitanih, a otvaranjem se obavijest označava pročitanom.
           </p>
@@ -65,8 +66,8 @@ export default async function PlatformNotificationsPage() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3 w-28">Datum</th>
                 <th className="p-3 w-44">Kategorija</th>
                 <th className="p-3">Naslov</th>
@@ -75,15 +76,15 @@ export default async function PlatformNotificationsPage() {
                 <th className="p-3 text-right w-28">Akcija</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {notifications.map((n) => {
                 const date = n.publishedAt ?? n.createdAt;
                 const reach = n._count.reads;
                 const reachPct =
                   totalAdmins > 0 ? Math.round((reach / totalAdmins) * 100) : 0;
                 return (
-                  <tr key={n.id} className="hover:bg-gray-50">
-                    <td className="p-3 align-top tabular-nums text-slate-700">
+                  <tr key={n.id} className="hover:bg-[#f6f6f5]">
+                    <td className="p-3 align-top tabular-nums text-[#1d1d1f]">
                       {formatDateDdMmYyyy(date)}
                     </td>
                     <td className="p-3 align-top">
@@ -94,22 +95,21 @@ export default async function PlatformNotificationsPage() {
                           color: n.category.color ?? "#475569",
                         }}
                       >
-                        {n.category.isUpdate ? "★ " : ""}
                         {n.category.name}
                       </span>
                     </td>
                     <td className="p-3 align-top">
-                      <div className="font-medium text-slate-900">
-                        {n.pinned ? <span className="mr-1 text-amber-600">📌</span> : null}
+                      <div className="font-medium text-[#1d1d1f]">
+                        {n.pinned ? <Pin className="mr-1 inline text-amber-600" size={14} strokeWidth={1.75} aria-hidden /> : null}
                         {n.title}
                       </div>
                       {n.summary ? (
-                        <div className="mt-0.5 line-clamp-1 text-xs text-slate-500">
+                        <div className="mt-0.5 line-clamp-1 text-xs text-[#55565c]">
                           {n.summary}
                         </div>
                       ) : null}
                       {n.authorPlatformUser?.username ? (
-                        <div className="mt-0.5 text-[11px] text-slate-400">
+                        <div className="mt-0.5 text-[11px] text-[#55565c]">
                           autor: {n.authorPlatformUser.username}
                         </div>
                       ) : null}
@@ -124,14 +124,14 @@ export default async function PlatformNotificationsPage() {
                         {STATUS_LABEL[n.status] ?? n.status}
                       </span>
                     </td>
-                    <td className="p-3 align-top text-xs text-slate-700">
+                    <td className="p-3 align-top text-xs text-[#1d1d1f]">
                       {n.status === "PUBLISHED" ? (
                         <span>
                           {reach} / {totalAdmins}{" "}
-                          <span className="text-slate-400">({reachPct}%)</span>
+                          <span className="text-[#55565c]">({reachPct}%)</span>
                         </span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-[#55565c]">—</span>
                       )}
                     </td>
                     <td className="p-3 align-top text-right">
@@ -147,7 +147,7 @@ export default async function PlatformNotificationsPage() {
               })}
               {notifications.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-gray-500">
+                  <td colSpan={6} className="p-6 text-center text-[#55565c]">
                     Još nema obavijesti. Kliknite <b>+ Nova obavijest</b> da kreirate prvu.
                   </td>
                 </tr>

@@ -14,8 +14,8 @@ export default async function PlatformManufacturersPage() {
   return (
     <main className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Proizvođači</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold">Proizvođači</h1>
+        <p className="mt-1 text-sm text-[#55565c]">
           Unos i uređivanje proizvođača. Tipove aparata i dijelove dodaješ na detalju pojedinog proizvođača.
         </p>
       </div>
@@ -38,8 +38,8 @@ export default async function PlatformManufacturersPage() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr className="text-left text-xs font-semibold text-gray-600">
+            <thead className="bg-[#f6f6f5]">
+              <tr className="text-left text-xs font-semibold text-[#55565c]">
                 <th className="p-3">Naziv</th>
                 <th className="p-3">Tipovi</th>
                 <th className="p-3">Dijelovi</th>
@@ -47,15 +47,15 @@ export default async function PlatformManufacturersPage() {
                 <th className="p-3 text-right">Akcija</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#dadadd]">
               {manufacturers.map((m) => (
-                <tr key={m.id} className="hover:bg-gray-50">
+                <tr key={m.id} className="hover:bg-[#f6f6f5]">
                   <td className="p-3 font-medium">
                     <div className="flex flex-wrap items-center gap-2">
                       <span>{m.name}</span>
                       {m.displayName && m.displayName.trim() && (
                         <span
-                          className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono uppercase text-slate-700"
+                          className="rounded-md bg-[#f6f6f5] px-2 py-0.5 text-xs font-mono uppercase text-[#1d1d1f]"
                           title="Prikaz na dokumentima"
                         >
                           {m.displayName}
@@ -78,7 +78,7 @@ export default async function PlatformManufacturersPage() {
               ))}
               {manufacturers.length === 0 && (
                 <tr>
-                  <td className="p-6 text-gray-500" colSpan={5}>
+                  <td className="p-6 text-[#55565c]" colSpan={5}>
                     Nema proizvođača.
                   </td>
                 </tr>

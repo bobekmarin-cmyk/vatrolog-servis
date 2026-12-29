@@ -135,7 +135,7 @@ export function QuickActions() {
   });
 
   const buttonClass =
-    "inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50 hover:border-slate-300";
+    "inline-flex items-center gap-1.5 rounded-md border border-[#dadadd] bg-white px-3 py-1.5 text-xs font-medium text-[#1d1d1f] hover:bg-[#f6f6f5] hover:border-[#dadadd]";
 
   return (
     <section aria-label="Brze akcije" className="flex flex-wrap gap-2">
