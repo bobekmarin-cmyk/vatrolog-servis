@@ -256,23 +256,8 @@ const styles = StyleSheet.create({
   hMetaKey: { fontSize: 7.5, color: "#55565c" },
   hMetaValue: { fontSize: 9, color: "#1d1d1f", fontWeight: 700 },
 
-  sectionHeader: {
-    marginTop: 12,
-    marginBottom: 0,
-    paddingBottom: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: "#dadadd",
-  },
-  sectionTitle: {
-    fontSize: 9.2,
-    fontWeight: 700,
-    color: "#1d1d1f",
-    letterSpacing: 0.5,
-    textTransform: "uppercase" as const,
-  },
-
   table: {
-    marginTop: 2,
+    marginTop: 12,
   },
   tableHead: {
     flexDirection: "row",
@@ -302,7 +287,7 @@ const styles = StyleSheet.create({
     color: "#1d1d1f",
   },
 
-  colQty: { width: 60, textAlign: "center" as const },
+  colQty: { width: 72, textAlign: "center" as const },
 
   colService: { flex: 1, minWidth: 220 },
   colServiceKind: { fontWeight: 700 as const, color: "#1d1d1f" },
@@ -310,9 +295,20 @@ const styles = StyleSheet.create({
   colCode: { width: 90 },
   colCodeMono: { fontFamily: "IBM Plex Sans" as const, color: "#55565c", fontSize: 8 },
 
-  colPartCode: { width: 90 },
-  colPartName: { flex: 1, minWidth: 220 },
-  colPartQty: { width: 70, textAlign: "center" as const },
+  categoryRow: {
+    backgroundColor: "#f6f6f5",
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#dadadd",
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  categoryText: {
+    fontSize: 8,
+    fontWeight: 700,
+    color: "#1d1d1f",
+    letterSpacing: 0.5,
+    textTransform: "uppercase" as const,
+  },
 
   empty: {
     paddingVertical: 6,
@@ -399,6 +395,12 @@ const styles = StyleSheet.create({
   footerPage: { fontSize: 7, color: "#8a8a8e", flex: 1, textAlign: "right" as const },
 });
 
+function formatQty(quantity: number | null | undefined, unit?: string | null): string {
+  if (quantity == null) return "—";
+  const measure = unit && unit.trim().length > 0 ? unit.trim() : "kom";
+  return `${quantity} ${measure}`;
+}
+
 function formatCustomerAddress(c: DeliveryNoteCustomerInfo): string {
   const line =
     c.street && c.city
@@ -437,7 +439,6 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
   const watermarkLabel = "U RADU";
   const watermarkColor = "#d97706";
 
-  const hasParts = partsAggregated.length > 0;
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -491,15 +492,15 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
           </View>
         </View>
 
-        {/* IZVRŠENE USLUGE */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Izvršene usluge</Text>
-        </View>
         <View style={styles.table}>
           <View style={styles.tableHead} fixed>
             <Text style={[styles.th, styles.colCode]}>Šifra</Text>
             <Text style={[styles.th, styles.colService]}>Usluga</Text>
             <Text style={[styles.th, styles.colQty]}>Količina</Text>
+          </View>
+
+          <View style={styles.categoryRow} wrap={false}>
+            <Text style={styles.categoryText}>Izvršene usluge</Text>
           </View>
           {services.length === 0 ? (
             <View style={styles.tr}>
@@ -519,39 +520,29 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
                   <Text style={styles.colServiceKind}>{s.kindLabel}</Text>
                   <Text style={styles.colServiceItem}> {s.itemLabel}</Text>
                 </Text>
-                <Text style={[styles.td, styles.colQty]}>{s.quantity}</Text>
+                <Text style={[styles.td, styles.colQty]}>{formatQty(s.quantity, "kom")}</Text>
               </View>
             ))
           )}
-        </View>
 
-        {/* UGRAĐENI DIJELOVI */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Ugrađeni dijelovi</Text>
-        </View>
-        {!hasParts ? (
-          <View style={styles.table}>
+          <View style={styles.categoryRow} wrap={false}>
+            <Text style={styles.categoryText}>Ugrađeni dijelovi</Text>
+          </View>
+          {partsAggregated.length === 0 ? (
             <View style={styles.tr}>
               <Text style={styles.empty}>Nema evidentiranih dijelova.</Text>
             </View>
-          </View>
-        ) : (
-          <View style={styles.table}>
-            <View style={styles.tableHead} fixed>
-              <Text style={[styles.th, styles.colPartCode]}>Šifra</Text>
-              <Text style={[styles.th, styles.colPartName]}>Naziv</Text>
-              <Text style={[styles.th, styles.colPartQty]}>Količina</Text>
-            </View>
-            {partsAggregated.map((p, idx) => (
+          ) : (
+            partsAggregated.map((p, idx) => (
               <View
                 key={`p-${idx}`}
                 style={idx % 2 === 1 ? [styles.tr, styles.trAlt] : styles.tr}
                 wrap={false}
               >
-                <Text style={[styles.td, styles.colPartCode, styles.colCodeMono]}>
+                <Text style={[styles.td, styles.colCode, styles.colCodeMono]}>
                   {p.code && p.code.length > 0 ? p.code : "—"}
                 </Text>
-                <Text style={[styles.td, styles.colPartName]}>
+                <Text style={[styles.td, styles.colService]}>
                   {p.name}
                   {p.manufacturerCode ? (
                     <>
@@ -560,50 +551,34 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
                     </>
                   ) : null}
                 </Text>
-                <Text style={[styles.td, styles.colPartQty]}>
-                  {p.quantity == null
-                    ? "—"
-                    : p.unit && p.unit.length > 0
-                      ? `${p.quantity} ${p.unit}`
-                      : String(p.quantity)}
-                </Text>
+                <Text style={[styles.td, styles.colQty]}>{formatQty(p.quantity, p.unit)}</Text>
               </View>
-            ))}
-          </View>
-        )}
+            ))
+          )}
 
-        {/* SERVISNE NALJEPNICE */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Servisne naljepnice</Text>
-        </View>
-        {labels.length === 0 ? (
-          <View style={styles.table}>
+          <View style={styles.categoryRow} wrap={false}>
+            <Text style={styles.categoryText}>Servisne naljepnice</Text>
+          </View>
+          {labels.length === 0 ? (
             <View style={styles.tr}>
               <Text style={styles.empty}>Nema evidentirane potrošnje naljepnica.</Text>
             </View>
-          </View>
-        ) : (
-          <View style={styles.table}>
-            <View style={styles.tableHead} fixed>
-              <Text style={[styles.th, styles.colPartCode]}>Šifra</Text>
-              <Text style={[styles.th, styles.colPartName]}>Naziv</Text>
-              <Text style={[styles.th, styles.colPartQty]}>Količina</Text>
-            </View>
-            {labels.map((l, idx) => (
+          ) : (
+            labels.map((l, idx) => (
               <View
                 key={`l-${idx}`}
                 style={idx % 2 === 1 ? [styles.tr, styles.trAlt] : styles.tr}
                 wrap={false}
               >
-                <Text style={[styles.td, styles.colPartCode, styles.colCodeMono]}>
+                <Text style={[styles.td, styles.colCode, styles.colCodeMono]}>
                   {l.code && l.code.length > 0 ? l.code : "—"}
                 </Text>
-                <Text style={[styles.td, styles.colPartName]}>{l.name}</Text>
-                <Text style={[styles.td, styles.colPartQty]}>{l.quantity}</Text>
+                <Text style={[styles.td, styles.colService]}>{l.name}</Text>
+                <Text style={[styles.td, styles.colQty]}>{formatQty(l.quantity, "kom")}</Text>
               </View>
-            ))}
-          </View>
-        )}
+            ))
+          )}
+        </View>
 
         <View style={styles.spacer} />
         <View style={styles.sigBox} wrap={false}>
