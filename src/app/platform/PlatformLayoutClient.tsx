@@ -5,43 +5,43 @@ import PlatformShell, { type PlatformNavSection } from "@/components/PlatformShe
 
 const nav: PlatformNavSection[] = [
   {
-    items: [{ href: "/platform", label: "Dashboard", icon: "▣" }],
+    items: [{ href: "/platform", label: "Dashboard", icon: "platform-dashboard" }],
   },
   {
     label: "Serviseri",
     items: [
-      { href: "/platform/registration-requests", label: "Zahtjevi", icon: "📨" },
-      { href: "/platform/companies", label: "Tvrtke", icon: "🏢" },
+      { href: "/platform/registration-requests", label: "Zahtjevi", icon: "registration-requests" },
+      { href: "/platform/companies", label: "Tvrtke", icon: "companies" },
     ],
   },
   {
     label: "Kupci i portal",
     items: [
-      { href: "/platform/customers", label: "Kupci (po serviseru)", icon: "👥" },
-      { href: "/platform/owners", label: "Vlasnici (portal)", icon: "🔑" },
+      { href: "/platform/customers", label: "Kupci (po serviseru)", icon: "platform-customers" },
+      { href: "/platform/owners", label: "Vlasnici (portal)", icon: "owners" },
     ],
   },
   {
     label: "Šifrarnici",
     items: [
-      { href: "/platform/manufacturers", label: "Proizvođači", icon: "🏭" },
-      { href: "/platform/katalog", label: "Katalog", icon: "📚" },
+      { href: "/platform/manufacturers", label: "Proizvođači", icon: "manufacturers" },
+      { href: "/platform/katalog", label: "Katalog", icon: "catalog" },
     ],
   },
   {
     label: "Komunikacija",
     items: [
-      { href: "/platform/notifications", label: "Obavijesti", icon: "🔔" },
-      { href: "/platform/email-templates", label: "Email predlošci", icon: "✉️" },
-      { href: "/platform/email-log", label: "Email log", icon: "📧" },
+      { href: "/platform/notifications", label: "Obavijesti", icon: "notifications" },
+      { href: "/platform/email-templates", label: "Email predlošci", icon: "email-templates" },
+      { href: "/platform/email-log", label: "Email log", icon: "platform-email-log" },
     ],
   },
   {
     label: "Operativa",
     items: [
-      { href: "/platform/health", label: "Zdravlje sustava", icon: "❤️" },
-      { href: "/platform/audit", label: "Audit log", icon: "🛡️" },
-      { href: "/platform/settings", label: "Postavke", icon: "⚙️" },
+      { href: "/platform/health", label: "Zdravlje sustava", icon: "health" },
+      { href: "/platform/audit", label: "Audit log", icon: "audit" },
+      { href: "/platform/settings", label: "Postavke", icon: "settings" },
     ],
   },
 ];

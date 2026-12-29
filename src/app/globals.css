@@ -1,13 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  /* PowerPixel-like palette */
-  --background: #ffffff; /* app canvas */
-  --foreground: #111827; /* slate-900 */
-  --brand: #dc2626;
-  --brand-hover: #b91c1c;
-  --brand-soft: #fef2f2;
-  --brand-ring: #fecaca;
+  --background: #f6f6f5;
+  --foreground: #1d1d1f;
+  --muted: #55565c;
+  --line: #dadadd;
+  --surface: #ffffff;
+  --brand: #b41238;
+  --brand-hover: #c21b43;
+  --brand-soft: #fff2f4;
+  --brand-ring: #f3c5cf;
+  --font-app-sans: "IBM Plex Sans", Arial, sans-serif;
+  --font-app-heading: "Manrope Variable", Arial, sans-serif;
 }
 
 @theme inline {
@@ -19,70 +23,137 @@
 
 body {
   color-scheme: light;
-  background: var(--background);
+  background: #ffffff;
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Prijavljena aplikacija: landing tokeni, gušći radni raspored. */
+.vl-app {
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-app-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.vl-app :where(h1, h2, h3, .h1) {
+  font-family: var(--font-app-heading);
+  letter-spacing: -0.03em;
+}
+
+.vl-app :focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
 }
 
 @layer components {
   /* Surfaces */
   .surface {
-    @apply rounded-2xl bg-white shadow-sm;
+    @apply rounded-md bg-white;
+    border: 1px solid var(--line);
+    box-shadow: none;
   }
   .surface-header {
     @apply flex items-start justify-between gap-3 p-4;
   }
   .surface-body {
-    @apply bg-white/60 p-4;
+    @apply bg-white p-4;
   }
 
   /* Typography helpers */
   .h1 {
     @apply text-xl font-semibold;
+    color: var(--foreground);
   }
   .subtle {
-    @apply text-xs text-slate-500;
+    @apply text-xs;
+    color: var(--muted);
   }
 
   /* Controls */
   .label {
-    @apply block text-xs font-medium text-slate-600;
+    @apply block text-xs font-medium;
+    color: var(--muted);
   }
   .help {
-    @apply mt-1 text-xs text-slate-500;
+    @apply mt-1 text-xs;
+    color: var(--muted);
   }
   .input {
-    @apply mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-500;
-    @apply focus:ring-2 focus:ring-red-200;
+    @apply mt-1 w-full rounded-md bg-white px-3 py-2 text-sm outline-none;
+    border: 1px solid var(--line);
+    color: var(--foreground);
+    box-shadow: none;
+  }
+  .input::placeholder {
+    color: var(--muted);
+  }
+  .input:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-soft);
   }
   .select {
-    @apply mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none;
-    @apply focus:ring-2 focus:ring-red-200;
+    @apply mt-1 w-full rounded-md bg-white px-3 py-2 text-sm outline-none;
+    border: 1px solid var(--line);
+    color: var(--foreground);
+    box-shadow: none;
+  }
+  .select:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-soft);
   }
   .select option {
-    color: #0f172a;
+    color: #1d1d1f;
     background-color: #ffffff;
   }
   .textarea {
-    @apply mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-500;
-    @apply focus:ring-2 focus:ring-red-200;
+    @apply mt-1 w-full rounded-md bg-white px-3 py-2 text-sm outline-none;
+    border: 1px solid var(--line);
+    color: var(--foreground);
+    box-shadow: none;
+  }
+  .textarea::placeholder {
+    color: var(--muted);
+  }
+  .textarea:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-soft);
   }
 
   /* Buttons */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium cursor-pointer;
   }
   .btn-primary {
-    @apply bg-red-600 text-white hover:bg-red-700;
+    background: var(--brand);
+    color: #ffffff;
+  }
+  .btn-primary:hover {
+    background: var(--brand-hover);
   }
   .btn-outline {
-    @apply bg-white hover:bg-slate-50 text-slate-800 shadow-sm;
+    background: #ffffff;
+    color: var(--foreground);
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+  .btn-outline:hover {
+    background: var(--background);
   }
   .btn-ghost {
-    @apply text-slate-700 hover:bg-slate-100;
+    color: var(--foreground);
+  }
+  .btn-ghost:hover {
+    background: #ececeb;
   }
   .btn-danger {
-    @apply bg-rose-50 text-rose-700 hover:bg-rose-100 shadow-sm;
+    background: var(--brand-soft);
+    color: var(--brand);
+    box-shadow: none;
+  }
+  .btn-danger:hover {
+    background: #ffe4e9;
   }
 
   /* Badges / pills */
@@ -93,10 +164,12 @@ body {
     @apply py-0.5;
   }
   .badge-neutral {
-    @apply bg-slate-100 text-slate-700;
+    background: #ececeb;
+    color: var(--foreground);
   }
   .badge-info {
-    @apply bg-red-50 text-red-700;
+    background: var(--brand-soft);
+    color: var(--brand);
   }
   .badge-success {
     @apply bg-emerald-50 text-emerald-700;
@@ -105,7 +178,8 @@ body {
     @apply bg-amber-50 text-amber-800;
   }
   .badge-danger {
-    @apply bg-rose-50 text-rose-700;
+    background: var(--brand-soft);
+    color: var(--brand);
   }
 
   /* Tables */
@@ -114,18 +188,24 @@ body {
   }
   .table {
     @apply w-full text-sm leading-snug;
+    font-variant-numeric: tabular-nums;
   }
   .table-head {
-    @apply bg-slate-50 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide;
+    @apply text-left text-[11px] font-semibold uppercase tracking-wide;
+    background: var(--background);
+    color: var(--muted);
   }
   .table-cell {
     @apply p-2 align-top;
+    border-color: var(--line);
   }
   .table-muted {
-    @apply text-[11px] text-slate-500;
+    @apply text-[11px];
+    color: var(--muted);
   }
   .table-strong {
-    @apply font-medium text-slate-900;
+    @apply font-medium;
+    color: var(--foreground);
   }
 
   /* Clamp helpers (no plugin needed) */
@@ -134,5 +214,11 @@ body {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+  }
+}
+
+@media print {
+  .surface {
+    box-shadow: none;
   }
 }

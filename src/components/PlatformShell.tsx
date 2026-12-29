@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Menu, X } from "lucide-react";
 import NowDateTime from "@/components/NowDateTime";
 import PlatformLogoutButton from "@/components/PlatformLogoutButton";
+import { NavIcon, type NavIconName } from "@/components/navIcons";
 
 export type PlatformNavItem = {
   href: string;
   label: string;
-  icon?: string;
+  icon?: NavIconName;
 };
 
 export type PlatformNavSection = {
@@ -26,12 +28,16 @@ function NavItem({ href, label, icon }: PlatformNavItem) {
     <Link
       href={href}
       className={[
-        "group flex items-center gap-2 rounded-xl px-3 py-2 text-sm",
-        active ? "bg-white/10 text-white" : "text-white/80 hover:bg-white/10 hover:text-white",
+        "group flex items-center gap-2 rounded-md px-3 py-2 text-sm",
+        active ? "bg-[#b41238] text-white" : "text-white/80 hover:bg-white/10 hover:text-white",
       ].join(" ")}
       aria-current={active ? "page" : undefined}
     >
-      {icon ? <span className="w-5 text-center">{icon}</span> : null}
+      {icon ? (
+        <span className="flex w-5 justify-center">
+          <NavIcon name={icon} />
+        </span>
+      ) : null}
       <span className="font-medium">{label}</span>
     </Link>
   );
@@ -50,42 +56,35 @@ export default function PlatformShell(props: {
   const sections: PlatformNavSection[] = isSectioned(nav) ? nav : [{ items: nav }];
 
   return (
-    <div className="min-h-dvh bg-transparent">
+    <div className="vl-app">
       {/* TOP BAR */}
-      <header className="sticky top-0 z-40 bg-slate-100/95 backdrop-blur shadow-sm">
-        <div className="mx-auto flex h-14 max-w-[1800px] items-center justify-between gap-3 px-3 sm:px-4 text-slate-900">
+      <header className="sticky top-0 z-40 border-b border-[#dadadd] bg-white">
+        <div className="mx-auto flex h-14 max-w-[1800px] items-center justify-between gap-3 px-3 text-[#1d1d1f] sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 md:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#dadadd] bg-white hover:bg-[#f6f6f5] md:hidden"
               onClick={() => setOpen(true)}
               aria-label="Otvori izbornik"
             >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 6h16" />
-                <path d="M4 12h16" />
-                <path d="M4 18h16" />
-              </svg>
+              <Menu size={18} strokeWidth={1.75} />
             </button>
 
-            <div className="min-w-0 flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <div className="truncate text-sm font-semibold">{title}</div>
               <span className="badge badge-neutral badge-tight">{roleLabel}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <NowDateTime className="hidden text-xs text-slate-700 sm:inline" />
-            <PlatformLogoutButton
-              className="btn btn-outline"
-              label="Odjava"
-            />
+            <NowDateTime className="hidden text-xs text-[#55565c] sm:inline" />
+            <PlatformLogoutButton className="btn btn-outline" label="Odjava" />
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1800px] px-3 py-6 sm:px-4">
-        <div className="flex rounded-3xl bg-white shadow-lg overflow-hidden">
+      <div className="mx-auto max-w-[1800px] px-3 py-5 sm:px-4">
+        <div className="flex items-start">
           {/* MOBILE OVERLAY */}
           {open && (
             <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setOpen(false)} aria-hidden="true" />
@@ -94,8 +93,8 @@ export default function PlatformShell(props: {
           {/* SIDEBAR */}
           <aside
             className={[
-              "z-50 w-72 bg-slate-900",
-              "fixed left-0 top-0 h-dvh md:relative md:h-auto",
+              "z-50 w-72 bg-[#1d1d1f]",
+              "fixed left-0 top-0 h-dvh md:sticky md:top-20 md:h-auto md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:rounded-md",
               "transition-transform md:translate-x-0",
               open ? "translate-x-0" : "-translate-x-full md:translate-x-0",
             ].join(" ")}
@@ -105,14 +104,11 @@ export default function PlatformShell(props: {
               <div className="text-sm font-semibold text-white">Izbornik</div>
               <button
                 type="button"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/15"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-white/10 text-white hover:bg-white/15"
                 onClick={() => setOpen(false)}
                 aria-label="Zatvori izbornik"
               >
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M18 6L6 18" />
-                  <path d="M6 6l12 12" />
-                </svg>
+                <X size={18} strokeWidth={1.75} />
               </button>
             </div>
 
@@ -135,8 +131,8 @@ export default function PlatformShell(props: {
           </aside>
 
           {/* CONTENT */}
-          <div className="min-w-0 flex-1 bg-slate-50">
-            <div className="px-4 py-6">{children}</div>
+          <div className="min-w-0 flex-1 md:ml-4">
+            <div className="px-1 py-1 sm:px-0">{children}</div>
           </div>
         </div>
       </div>
@@ -147,4 +143,3 @@ export default function PlatformShell(props: {
 function isSectioned(nav: PlatformNavItem[] | PlatformNavSection[]): nav is PlatformNavSection[] {
   return nav.length > 0 && "items" in (nav[0] as object);
 }
-

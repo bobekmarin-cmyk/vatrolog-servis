@@ -65,16 +65,16 @@ export default async function CompanyLayout({ children }: { children: React.Reac
 
   const sectionsAll: NavSectionConfig[] = [
     {
-      items: [{ href: "/dashboard", label: "Dashboard", icon: "📊", featureKey: "DASHBOARD" }],
+      items: [{ href: "/dashboard", label: "Dashboard", icon: "dashboard", featureKey: "DASHBOARD" }],
     },
     {
       title: "SERVIS",
       items: [
-        { href: "/work-orders", label: "Radni nalozi", icon: "🧾", featureKey: "WORK_ORDERS" },
+        { href: "/work-orders", label: "Radni nalozi", icon: "work-orders", featureKey: "WORK_ORDERS" },
         {
           href: "/work-orders/delivery-notes",
           label: "Otpremnice",
-          icon: "📄",
+          icon: "delivery-notes",
           featureKey: "WORK_ORDERS",
           adminOnly: true,
           activePathPrefixes: ["/work-orders/delivery-notes"],
@@ -82,21 +82,21 @@ export default async function CompanyLayout({ children }: { children: React.Reac
         {
           href: "/warehouse/parts",
           label: "Skladište – dijelovi",
-          icon: "📦",
+          icon: "warehouse-parts",
           featureKey: "WAREHOUSE",
           activePathPrefixes: ["/warehouse/parts", "/warehouse/manufacturer", "/warehouse/receipts"],
         },
         {
           href: "/warehouse/labels",
           label: "Skladište – naljepnice",
-          icon: "🏷️",
+          icon: "warehouse-labels",
           featureKey: "WAREHOUSE",
           activePathPrefixes: ["/warehouse/labels"],
         },
         {
           href: "/qr-naljepnice",
           label: "QR naljepnice",
-          icon: "🔳",
+          icon: "qr-labels",
           featureKey: "QR_LABELS",
           activePathPrefixes: ["/qr-naljepnice"],
         },
@@ -106,11 +106,11 @@ export default async function CompanyLayout({ children }: { children: React.Reac
       title: "PRODAJA",
       inactiveSection: true,
       items: [
-        { href: "/sales/orders", label: "Prodajni nalozi", icon: "🛒", featureKey: "SALES_ORDERS" },
+        { href: "/sales/orders", label: "Prodajni nalozi", icon: "sales-orders", featureKey: "SALES_ORDERS" },
         {
           href: "/sales/warehouse",
           label: "Skladište – prodaja",
-          icon: "📦",
+          icon: "sales-warehouse",
           featureKey: "SALES_WAREHOUSE",
         },
       ],
@@ -119,27 +119,27 @@ export default async function CompanyLayout({ children }: { children: React.Reac
       title: "IZVJEŠTAJI",
       collapsible: true,
       items: [
-        { href: "/customers", label: "Kupci", icon: "🏢", featureKey: "CUSTOMERS" },
-        { href: "/reports/monthly", label: "Plan servisa", icon: "📅", featureKey: "REPORTS_MONTHLY" },
-        { href: "/reports/email-log", label: "Poslana pošta", icon: "✉️", featureKey: "REPORTS_MONTHLY" },
+        { href: "/customers", label: "Kupci", icon: "customers", featureKey: "CUSTOMERS" },
+        { href: "/reports/monthly", label: "Plan servisa", icon: "service-plan", featureKey: "REPORTS_MONTHLY" },
+        { href: "/reports/email-log", label: "Poslana pošta", icon: "email-log", featureKey: "REPORTS_MONTHLY" },
         {
           href: "/reports/operations",
           label: "Servisna analitika",
-          icon: "📈",
+          icon: "operations",
           featureKey: "REPORTS_MONTHLY",
           activePathPrefixes: ["/reports/operations"],
           adminOnly: true,
         },
-        { href: "/extinguishers", label: "Aparati", icon: "🧯", featureKey: "EXTINGUISHERS" },
+        { href: "/extinguishers", label: "Aparati", icon: "extinguishers", featureKey: "EXTINGUISHERS" },
       ],
     },
     {
       title: "Admin",
       collapsible: true,
       items: [
-        { href: "/admin/users", label: "Korisnici", icon: "👥", featureKey: "ADMIN_SETTINGS" },
-        { href: "/admin/settings", label: "Postavke", icon: "⚙️", featureKey: "ADMIN_SETTINGS" },
-        { href: "/notifications", label: "Obavijesti", icon: "🔔", featureKey: "ADMIN_SETTINGS" },
+        { href: "/admin/users", label: "Korisnici", icon: "users", featureKey: "ADMIN_SETTINGS" },
+        { href: "/admin/settings", label: "Postavke", icon: "settings", featureKey: "ADMIN_SETTINGS" },
+        { href: "/notifications", label: "Obavijesti", icon: "notifications", featureKey: "ADMIN_SETTINGS" },
       ],
     },
   ];
