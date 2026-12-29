@@ -75,6 +75,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  outputFileTracingIncludes: {
+    "/*": ["./src/pdf/fonts/**/*"],
+  },
   async headers() {
     return [
       {

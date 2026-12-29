@@ -34,6 +34,7 @@ export type BuiltPdf = { body: Buffer; filename: string; companyId: string };
 /** Samo struktura PrimkaPdfData (bez rendera / loga) — za izdavanje zamrznute primke. */
 export async function buildPrimkaPdfData(
   workOrderId: string,
+  primkaVersion = 1,
 ): Promise<{ data: PrimkaPdfData; companyId: string; filename: string; fileBase: string } | null> {
   const order = await prisma.workOrder.findUnique({
     where: { id: workOrderId },
@@ -144,6 +145,7 @@ export async function buildPrimkaPdfData(
       email: order.company.email ?? null,
     },
     orderNumber: order.orderNumber,
+    primkaVersion: primkaVersion > 0 ? primkaVersion : 1,
     customer: {
       displayName: customerDisplayName(cust),
       fullName: cust.name,
@@ -185,7 +187,12 @@ export async function buildPrimkaPdfData(
 
 /** Live generiranje (portal / legacy). Tenant UI koristi izdane primke preko `primkaIssue`. */
 export async function buildPrimkaPdf(workOrderId: string): Promise<BuiltPdf | null> {
-  const built = await buildPrimkaPdfData(workOrderId);
+  const latestIssue = await prisma.workOrderPrimkaIssue.findFirst({
+    where: { workOrderId },
+    orderBy: { version: "desc" },
+    select: { version: true },
+  });
+  const built = await buildPrimkaPdfData(workOrderId, latestIssue?.version ?? 1);
   if (!built) return null;
 
   await prisma.documentLog.create({
