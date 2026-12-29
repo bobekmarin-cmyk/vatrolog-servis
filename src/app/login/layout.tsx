@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import PublicShell from "../_landing/PublicShell";
 
 export default async function LoginLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -9,5 +10,5 @@ export default async function LoginLayout({ children }: { children: React.ReactN
     }
     redirect("/dashboard");
   }
-  return <>{children}</>;
+  return <PublicShell variant="auth">{children}</PublicShell>;
 }

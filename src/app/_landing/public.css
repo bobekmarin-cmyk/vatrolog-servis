@@ -1,0 +1,429 @@
+/* Javne pravne i auth stranice. Tokeni i chrome dolaze iz landing.css,
+   a ovaj sloj ostaje unutar .vl-public da ne dira prijavljenu aplikaciju. */
+
+.vl-public {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.vl-public > main {
+  flex: 1;
+  padding-block: clamp(32px, 5vw, 64px) clamp(40px, 6vw, 80px);
+}
+
+.vl-public .vl-header nav a[aria-current="page"],
+.vl-public .vl-login[aria-current="page"] {
+  color: var(--a);
+}
+
+.vl-public-cta {
+  padding: 9px 16px;
+  font-size: 15px;
+}
+
+.vl-public .vl-public-cta,
+.vl-public .vl-public-cta:hover {
+  color: var(--p);
+}
+
+.vl-public-cta[aria-current="page"] {
+  background: var(--k);
+}
+
+@media (min-width: 1001px) {
+  .vl-public .vl-header nav {
+    font-size: 14px;
+  }
+}
+
+.vl-public-doc > main {
+  max-width: min(760px, 90%);
+}
+
+.vl-public-doc article {
+  color: var(--k);
+}
+
+.vl-public-doc :where(h1) {
+  font-size: clamp(28px, 3.1vw, 40px);
+  letter-spacing: -.04em;
+  line-height: 1.18;
+  overflow-wrap: break-word;
+}
+
+.vl-public-doc :where(h2) {
+  font-size: clamp(20px, 2vw, 24px);
+  letter-spacing: -.03em;
+  margin-top: 2.1em;
+  margin-bottom: .55em;
+}
+
+.vl-public-doc :where(p, li) {
+  color: var(--k);
+  line-height: 1.7;
+  max-width: 68ch;
+}
+
+.vl-public-doc :where(p) {
+  margin-top: 1em;
+}
+
+.vl-public-doc :where(ul) {
+  margin: .7em 0 0;
+  padding-left: 1.2em;
+}
+
+.vl-public-doc :where(li + li) {
+  margin-top: .4em;
+}
+
+.vl-public-doc main :where(a) {
+  color: var(--a);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  overflow-wrap: anywhere;
+}
+
+.vl-public-doc main :where(a:hover) {
+  color: var(--r);
+}
+
+.vl-public-doc :where(strong) {
+  font-weight: 650;
+}
+
+.vl-public-doc :where(code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+  background: var(--base);
+  padding: .08em .35em;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.vl-public .vl-doc-meta {
+  margin-top: 10px;
+  color: var(--g);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.vl-doc-table-wrap {
+  margin-top: 1em;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+
+.vl-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.vl-doc-table th,
+.vl-doc-table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.vl-doc-table th {
+  background: var(--base);
+  color: var(--k);
+  font-weight: 650;
+}
+
+.vl-doc-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.vl-doc-note {
+  margin-top: 1em;
+  padding: 16px 18px;
+  background: var(--base);
+  border-left: 3px solid var(--a);
+  color: var(--k);
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 68ch;
+}
+
+.vl-doc-note a {
+  color: var(--a);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.vl-public-auth > main {
+  max-width: min(40rem, 90%);
+}
+
+.vl-public-auth h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -.04em;
+}
+
+.vl-public .vl-auth-lead {
+  margin-top: 12px;
+  max-width: 58ch;
+  color: var(--g);
+}
+
+.vl-auth-narrow {
+  max-width: 28rem;
+}
+
+.vl-auth-panel {
+  margin-top: 28px;
+}
+
+.vl-auth-panel-wide {
+  max-width: none;
+}
+
+.vl-auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+.vl-auth-links a,
+.vl-auth-note a,
+.vl-auth-back a {
+  color: var(--a);
+  font-weight: 600;
+}
+
+.vl-auth-links a:hover,
+.vl-auth-note a:hover,
+.vl-auth-back a:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.vl-public .vl-auth-note {
+  margin-top: 14px;
+  color: var(--g);
+  font-size: 14px;
+}
+
+.vl-auth-back {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.vl-auth-back-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.vl-public .label {
+  display: block;
+  margin: 0;
+  color: var(--k);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vl-public .input,
+.vl-public .textarea {
+  margin-top: 6px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--p);
+  padding: 10px 12px;
+  color: var(--k);
+  font: inherit;
+  box-shadow: none;
+}
+
+.vl-public .input:focus,
+.vl-public .textarea:focus,
+.vl-public .input:focus-visible,
+.vl-public .textarea:focus-visible {
+  outline: 3px solid var(--a);
+  outline-offset: 2px;
+  border-color: var(--a);
+  box-shadow: none;
+}
+
+.vl-public .btn {
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.vl-public .btn-primary {
+  background: var(--a);
+  color: var(--p);
+}
+
+.vl-public .btn-primary:hover:not(:disabled) {
+  background: var(--k);
+}
+
+.vl-public .btn-primary:disabled {
+  opacity: .65;
+}
+
+.vl-auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.vl-public .vl-auth-error {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #efc2cb;
+  background: var(--rose);
+  color: var(--a);
+  font-size: 14px;
+}
+
+.vl-auth-error button {
+  flex-shrink: 0;
+  padding: 2px;
+  color: var(--a);
+}
+
+.vl-auth-field-error {
+  margin-top: 6px;
+  color: var(--a);
+  font-size: 13px;
+}
+
+.vl-auth-fieldset {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.vl-auth-fieldset + .vl-auth-fieldset {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.vl-auth-fieldset legend {
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--k);
+  font-family: var(--heading);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.vl-auth-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.vl-auth-optional {
+  color: var(--g);
+  font-weight: 500;
+}
+
+.vl-auth-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--k);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.vl-auth-check input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--a);
+}
+
+.vl-auth-check a {
+  color: var(--a);
+  font-weight: 600;
+}
+
+.vl-auth-success {
+  padding: 18px 0 0;
+}
+
+.vl-auth-success h3 {
+  font-size: 20px;
+}
+
+.vl-public .vl-auth-success p,
+.vl-public .vl-auth-success li {
+  color: var(--k);
+}
+
+.vl-auth-success ul {
+  margin: 12px 0 0;
+  padding-left: 1.2em;
+}
+
+.vl-auth-success .vl-cta {
+  margin-top: 20px;
+}
+
+@media (max-width: 1000px) {
+  .vl-public .vl-header nav {
+    display: none;
+  }
+
+  .vl-public .vl-header nav[data-open="true"] {
+    display: grid;
+  }
+
+  .vl-public-cta {
+    display: none;
+  }
+}
+
+@media (max-width: 719px) {
+  .vl-public-doc :where(h1),
+  .vl-public-auth h1 {
+    font-size: 26px;
+    letter-spacing: -.035em;
+  }
+
+  .vl-public-doc :where(h2) {
+    font-size: 20px;
+  }
+
+  .vl-public-doc :where(p, li) {
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .vl-auth-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vl-public > main {
+    padding-block: 24px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vl-public * {
+    scroll-behavior: auto;
+  }
+}

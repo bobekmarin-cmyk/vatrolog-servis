@@ -9,7 +9,7 @@ export default function GoogleApiPage() {
   return (
     <article>
       <h1>Gmail integracija (Google API)</h1>
-      <p className="text-sm text-slate-500">Zadnje ažuriranje: 13. svibnja 2026.</p>
+      <p className="vl-doc-meta">Zadnje ažuriranje: 13. svibnja 2026.</p>
 
       <p>
         VatroLog je SaaS aplikacija za servise vatrogasnih aparata. Korisnik aplikacije može <strong>opcionalno</strong>
@@ -113,14 +113,13 @@ export default function GoogleApiPage() {
       </ul>
 
       <h2>4. Limited Use disclosure (English)</h2>
-      <p className="not-prose rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+      <p className="vl-doc-note">
         VatroLog&apos;s use and transfer of information received from Google APIs to any other app
         will adhere to the{" "}
         <a
           href="https://developers.google.com/terms/api-services-user-data-policy"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline"
         >
           Google API Services User Data Policy
         </a>

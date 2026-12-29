@@ -7,7 +7,7 @@ export default function TermsPage() {
   return (
     <article>
       <h1>Uvjeti korištenja usluge VatroLog</h1>
-      <p className="text-sm text-slate-500">Zadnje ažuriranje: 13. svibnja 2026.</p>
+      <p className="vl-doc-meta">Zadnje ažuriranje: 13. svibnja 2026.</p>
 
       <p>
         Ovi Uvjeti korištenja (u daljnjem tekstu: „Uvjeti”) reguliraju odnos između pružatelja usluge <strong>VatroLog</strong> (u daljnjem tekstu: „Pružatelj”) i

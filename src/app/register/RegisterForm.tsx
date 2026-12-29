@@ -93,22 +93,17 @@ export default function RegisterForm() {
 
   if (success) {
     return (
-      <div className="space-y-4">
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4">
-          <h3 className="font-semibold text-emerald-800">
-            {success.duplicate ? "Zahtjev je već u obradi" : "Zahtjev je zaprimljen"}
-          </h3>
-          <p className="mt-2 text-sm text-emerald-800">{success.message}</p>
-          <ul className="mt-3 space-y-1 text-xs text-emerald-700 list-disc pl-5">
-            <li>Pregledamo zahtjev i javimo se u roku 1 radnog dana.</li>
-            <li>Ako odobrimo, dobit ćete e-mail s pozivnicom za postavljanje lozinki.</li>
-            <li>Probni rad od 30 dana kreće tek nakon odobrenja i prihvaćanja pozivnice.</li>
-          </ul>
-        </div>
-        <Link
-          href="/"
-          className="block text-center rounded-md bg-red-600 text-white py-2 font-medium hover:bg-red-700"
-        >
+      <div className="vl-auth-success">
+        <h3>
+          {success.duplicate ? "Zahtjev je već u obradi" : "Zahtjev je zaprimljen"}
+        </h3>
+        <p>{success.message}</p>
+        <ul>
+          <li>Pregledamo zahtjev i javimo se u roku 1 radnog dana.</li>
+          <li>Ako odobrimo, dobit ćete e-mail s pozivnicom za postavljanje lozinki.</li>
+          <li>Probni rad od 30 dana kreće tek nakon odobrenja i prihvaćanja pozivnice.</li>
+        </ul>
+        <Link href="/" className="vl-cta">
           Natrag na početnu
         </Link>
       </div>
@@ -116,12 +111,12 @@ export default function RegisterForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold text-slate-700">Podaci o subjektu</legend>
+    <form onSubmit={onSubmit} className="vl-auth-form">
+      <fieldset className="vl-auth-fieldset">
+        <legend>Podaci o subjektu</legend>
 
         <div>
-          <label htmlFor={ids.companyName} className="block text-sm">
+          <label htmlFor={ids.companyName} className="label">
             Naziv tvrtke / obrta / udruge
           </label>
           <input
@@ -132,13 +127,13 @@ export default function RegisterForm() {
             className="input"
           />
           {fieldErrors.companyName && (
-            <p className="mt-1 text-xs text-red-700">{fieldErrors.companyName}</p>
+            <p className="vl-auth-field-error">{fieldErrors.companyName}</p>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="vl-auth-grid">
           <div>
-            <label htmlFor={ids.oib} className="block text-sm">
+            <label htmlFor={ids.oib} className="label">
               OIB / matični broj
             </label>
             <input
@@ -150,10 +145,10 @@ export default function RegisterForm() {
               onChange={(e) => setOib(e.target.value.replace(/\D/g, "").slice(0, 15))}
               className="input mt-0 font-mono"
             />
-            {fieldErrors.oib && <p className="mt-1 text-xs text-red-700">{fieldErrors.oib}</p>}
+            {fieldErrors.oib && <p className="vl-auth-field-error">{fieldErrors.oib}</p>}
           </div>
           <div>
-            <label htmlFor={ids.postalCode} className="block text-sm">
+            <label htmlFor={ids.postalCode} className="label">
               Poštanski broj
             </label>
             <input
@@ -167,13 +162,13 @@ export default function RegisterForm() {
               className="input"
             />
             {fieldErrors.postalCode && (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.postalCode}</p>
+              <p className="vl-auth-field-error">{fieldErrors.postalCode}</p>
             )}
           </div>
         </div>
 
         <div>
-          <label htmlFor={ids.street} className="block text-sm">
+          <label htmlFor={ids.street} className="label">
             Adresa (ulica i kućni broj)
           </label>
           <input
@@ -184,12 +179,12 @@ export default function RegisterForm() {
             className="input"
           />
           {fieldErrors.street && (
-            <p className="mt-1 text-xs text-red-700">{fieldErrors.street}</p>
+            <p className="vl-auth-field-error">{fieldErrors.street}</p>
           )}
         </div>
 
         <div>
-          <label htmlFor={ids.city} className="block text-sm">
+          <label htmlFor={ids.city} className="label">
             Grad
           </label>
           <input
@@ -199,18 +194,16 @@ export default function RegisterForm() {
             onChange={(e) => setCity(e.target.value)}
             className="input"
           />
-          {fieldErrors.city && <p className="mt-1 text-xs text-red-700">{fieldErrors.city}</p>}
+          {fieldErrors.city && <p className="vl-auth-field-error">{fieldErrors.city}</p>}
         </div>
       </fieldset>
 
-      <fieldset className="space-y-3 pt-2 border-t border-slate-200">
-        <legend className="text-sm font-semibold text-slate-700 pt-2">
-          Kontakt osoba
-        </legend>
+      <fieldset className="vl-auth-fieldset">
+        <legend>Kontakt osoba</legend>
 
         <div>
-          <label htmlFor={ids.contactName} className="block text-sm">
-            Ime i prezime <span className="text-slate-400">(neobavezno)</span>
+          <label htmlFor={ids.contactName} className="label">
+            Ime i prezime <span className="vl-auth-optional">(neobavezno)</span>
           </label>
           <input
             id={ids.contactName}
@@ -221,9 +214,9 @@ export default function RegisterForm() {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="vl-auth-grid">
           <div>
-            <label htmlFor={ids.contactEmail} className="block text-sm">
+            <label htmlFor={ids.contactEmail} className="label">
               E-mail
             </label>
             <input
@@ -236,12 +229,12 @@ export default function RegisterForm() {
               className="input"
             />
             {fieldErrors.contactEmail && (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.contactEmail}</p>
+              <p className="vl-auth-field-error">{fieldErrors.contactEmail}</p>
             )}
           </div>
           <div>
-            <label htmlFor={ids.contactPhone} className="block text-sm">
-              Telefon <span className="text-slate-400">(neobavezno)</span>
+            <label htmlFor={ids.contactPhone} className="label">
+              Telefon <span className="vl-auth-optional">(neobavezno)</span>
             </label>
             <input
               id={ids.contactPhone}
@@ -255,8 +248,8 @@ export default function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor={ids.note} className="block text-sm">
-            Napomena <span className="text-slate-400">(neobavezno)</span>
+          <label htmlFor={ids.note} className="label">
+            Napomena <span className="vl-auth-optional">(neobavezno)</span>
           </label>
           <textarea
             id={ids.note}
@@ -264,52 +257,48 @@ export default function RegisterForm() {
             onChange={(e) => setNote(e.target.value)}
             rows={3}
             placeholder="Npr. broj radionica, postojeći sustav, željeni početak…"
-            className="input min-h-[72px]"
+            className="input textarea"
           />
         </div>
       </fieldset>
 
-      <label
-        htmlFor={ids.terms}
-        className="flex items-start gap-2 text-sm text-slate-700 pt-2"
-      >
+      <label htmlFor={ids.terms} className="vl-auth-check">
         <input
           id={ids.terms}
           type="checkbox"
           checked={termsAccepted}
           onChange={(e) => setTermsAccepted(e.target.checked)}
-          className="mt-1"
         />
         <span>
           Prihvaćam{" "}
-          <a href="/legal/terms" target="_blank" className="text-red-600 hover:underline">
+          <a href="/legal/terms" target="_blank">
             uvjete korištenja
           </a>{" "}
           i{" "}
-          <a href="/legal/privacy" target="_blank" className="text-red-600 hover:underline">
+          <a href="/legal/privacy" target="_blank">
             politiku privatnosti
           </a>
           .
         </span>
       </label>
       {fieldErrors.termsAccepted && (
-        <p className="text-xs text-red-700">{fieldErrors.termsAccepted}</p>
+        <p className="vl-auth-field-error">{fieldErrors.termsAccepted}</p>
       )}
 
       <button
         type="submit"
         disabled={submitting}
-        className="btn btn-primary h-11 w-full disabled:opacity-50"
+        className="btn btn-primary h-11 w-full"
       >
         {submitting ? "Šaljemo zahtjev..." : "Pošalji zahtjev za probni pristup"}
       </button>
 
-      <p className="text-xs text-slate-500">
+      <p className="vl-auth-note">
         Ne tražimo lozinku ni broj kartice. Ako odobrimo zahtjev, dobit ćete e-mail s
         pozivnicom za postavljanje korisničkih računa i početak 30-dnevnog probnog rada.
       </p>
 
-      {error && <p className="text-sm text-red-700 bg-red-50 p-2 rounded">{error}</p>}
+      {error && <p className="vl-auth-error">{error}</p>}
     </form>
   );
 }
