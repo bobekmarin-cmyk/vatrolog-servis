@@ -16,6 +16,8 @@ export type PickerPart = {
   unit: PartUnit;
   isCustom: boolean;
   isCommon: boolean;
+  /** Trenutno stanje skladišta za tenant; 0 ako nema PartStock retka. */
+  stockQty: number;
 };
 
 type SelectedRow = {
@@ -24,6 +26,14 @@ type SelectedRow = {
 };
 
 const DEFAULT_QTY = 1;
+
+type StockView = "known" | "loading" | "unavailable";
+
+type StockState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; byId: Map<string, number> }
+  | { status: "unavailable" };
 
 function comparePartsByName(a: PickerPart, b: PickerPart): number {
   return a.name.localeCompare(b.name, "hr") || a.code.localeCompare(b.code, "hr");
@@ -49,6 +59,58 @@ function filterParts(source: PickerPart[], term: string): PickerPart[] {
   });
 }
 
+function partStockQty(part: PickerPart): number {
+  return Number.isFinite(part.stockQty) ? part.stockQty : 0;
+}
+
+function stockLabelClass(stockQty: number): string {
+  if (stockQty < 0) return "font-medium text-rose-700";
+  if (stockQty === 0) return "font-medium text-amber-800";
+  return "text-[#55565c]";
+}
+
+function overlayStock(parts: PickerPart[], stockState: StockState): PickerPart[] {
+  if (stockState.status !== "ready") return parts;
+  return parts.map((part) => ({
+    ...part,
+    stockQty: stockState.byId.get(part.id) ?? 0,
+  }));
+}
+
+function stockViewFromState(stockState: StockState): StockView {
+  if (stockState.status === "loading") return "loading";
+  if (stockState.status === "unavailable") return "unavailable";
+  return "known";
+}
+
+function StockHint(props: {
+  part: PickerPart;
+  requestedQty?: number;
+  stockView?: StockView;
+}) {
+  const stockView = props.stockView ?? "known";
+  if (stockView === "loading") {
+    return <div className="mt-0.5 text-xs text-[#55565c]">Učitavam stanje skladišta…</div>;
+  }
+  if (stockView === "unavailable") {
+    return (
+      <div className="mt-0.5 text-xs font-medium text-amber-800">
+        Stanje skladišta nije dostupno
+      </div>
+    );
+  }
+  const stockQty = partStockQty(props.part);
+  const overStock = props.requestedQty != null && props.requestedQty > stockQty;
+  return (
+    <div className={"mt-0.5 text-xs " + stockLabelClass(stockQty)}>
+      Na skladištu: {stockQty} {formatPartUnit(props.part.unit)}
+      {overStock ? (
+        <span className="ml-1.5 font-medium text-amber-800">Količina veća od skladišta</span>
+      ) : null}
+    </div>
+  );
+}
+
 export default function WorkOrderPartsPicker(props: {
   kind: string;
   /** Već odabrani dijelovi — dovoljni za prikaz tablice bez punog kataloga. */
@@ -56,8 +118,10 @@ export default function WorkOrderPartsPicker(props: {
   initialSelected: Array<{ id: string; quantity: number }>;
   /** Puni katalog; dohvaća se tek kad se otvori „Dodaj dio”. */
   loadCatalog?: () => Promise<PickerPart[]>;
+  /** Svježe stanje skladišta; dohvaća se na svako otvaranje „Dodaj dio”. */
+  loadStock?: () => Promise<Map<string, number>>;
 }) {
-  const { seedParts, loadCatalog } = props;
+  const { seedParts, loadCatalog, loadStock } = props;
   const scrapMode = useServiceScrapMode();
   const selectionBackupRef = useRef<Map<string, number> | null>(null);
 
@@ -65,11 +129,18 @@ export default function WorkOrderPartsPicker(props: {
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const catalogRequestedRef = useRef(false);
+  const [stockState, setStockState] = useState<StockState>({ status: "idle" });
+  const stockRequestRef = useRef(0);
 
-  const parts = useMemo(
+  const catalogMerged = useMemo(
     () => mergePartsById(seedParts, catalogParts),
     [seedParts, catalogParts],
   );
+  const parts = useMemo(
+    () => overlayStock(catalogMerged, stockState),
+    [catalogMerged, stockState],
+  );
+  const stockView = stockViewFromState(stockState);
 
   const ensureCatalog = useCallback(() => {
     if (!loadCatalog || catalogRequestedRef.current) return;
@@ -84,6 +155,21 @@ export default function WorkOrderPartsPicker(props: {
       })
       .finally(() => setCatalogLoading(false));
   }, [loadCatalog]);
+
+  const refreshStock = useCallback(() => {
+    if (!loadStock) return;
+    const requestId = ++stockRequestRef.current;
+    setStockState({ status: "loading" });
+    loadStock()
+      .then((byId) => {
+        if (stockRequestRef.current !== requestId) return;
+        setStockState({ status: "ready", byId });
+      })
+      .catch(() => {
+        if (stockRequestRef.current !== requestId) return;
+        setStockState({ status: "unavailable" });
+      });
+  }, [loadStock]);
 
   const partsById = useMemo(() => {
     const m = new Map<string, PickerPart>();
@@ -184,6 +270,7 @@ export default function WorkOrderPartsPicker(props: {
             className="btn btn-primary px-4"
             onClick={() => {
               ensureCatalog();
+              refreshStock();
               setPickerOpen(true);
             }}
             onMouseEnter={ensureCatalog}
@@ -260,7 +347,11 @@ export default function WorkOrderPartsPicker(props: {
         commonParts={commonParts}
         loading={catalogLoading}
         errorText={catalogError}
-        onRetry={ensureCatalog}
+        stockView={stockView}
+        onRetry={() => {
+          ensureCatalog();
+          refreshStock();
+        }}
         initialSelected={selected}
         onSave={(next) => {
           setSelected(next);
@@ -272,6 +363,7 @@ export default function WorkOrderPartsPicker(props: {
         key={editingQty?.id ?? "__closed__"}
         row={editingQty}
         part={editingQty ? partsById.get(editingQty.id) ?? null : null}
+        stockView={stockView}
         onClose={() => setEditingQty(null)}
         onSave={commitQty}
       />
@@ -286,12 +378,23 @@ function PartsSelectionModal(props: {
   commonParts: PickerPart[];
   loading: boolean;
   errorText: string | null;
+  stockView: StockView;
   onRetry: () => void;
   initialSelected: Map<string, number>;
   onSave: (next: Map<string, number>) => void;
 }) {
-  const { open, onClose, parts, commonParts, loading, errorText, onRetry, initialSelected, onSave } =
-    props;
+  const {
+    open,
+    onClose,
+    parts,
+    commonParts,
+    loading,
+    errorText,
+    stockView,
+    onRetry,
+    initialSelected,
+    onSave,
+  } = props;
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Map<string, number>>(() => new Map(initialSelected));
   const [quantities, setQuantities] = useState<Map<string, number>>(() => new Map(initialSelected));
@@ -347,8 +450,18 @@ function PartsSelectionModal(props: {
     [parts, commonIds],
   );
 
+  const searching = search.trim().length > 0;
   const filteredCommon = useMemo(() => filterParts(commonParts, search), [commonParts, search]);
-  const filteredOther = useMemo(() => filterParts(otherParts, search), [otherParts, search]);
+  const filteredOther = useMemo(
+    () => (searching ? filterParts(otherParts, search) : []),
+    [otherParts, search, searching],
+  );
+  const selectedOtherParts = useMemo(() => {
+    const selected = otherParts.filter((p) => draft.has(p.id));
+    if (!searching) return selected;
+    const visibleIds = new Set(filteredOther.map((p) => p.id));
+    return selected.filter((p) => !visibleIds.has(p.id));
+  }, [otherParts, draft, searching, filteredOther]);
 
   function renderRows(rows: PickerPart[], emptyText: string) {
     if (rows.length === 0) {
@@ -375,6 +488,7 @@ function PartsSelectionModal(props: {
             <div className="clamp-2 max-w-[460px]" title={p.name}>
               {p.name}
             </div>
+            <StockHint part={p} requestedQty={getQty(p.id)} stockView={stockView} />
           </td>
           <td className="table-cell whitespace-nowrap text-xs">
             <span
@@ -471,11 +585,25 @@ function PartsSelectionModal(props: {
           </div>
         ) : null}
 
+        {stockView === "unavailable" ? (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <span>Stanje skladišta nije dostupno. Odabir dijelova ostaje moguć.</span>
+            <button type="button" className="btn btn-outline h-8 px-3 text-xs" onClick={onRetry}>
+              Pokušaj ponovno
+            </button>
+          </div>
+        ) : null}
+
         <div>
           <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">
             Uobičajeni dijelovi
           </div>
-          <div className="max-h-[28vh] overflow-auto rounded-md bg-white border border-[#dadadd]">
+          <div
+            className={
+              "overflow-auto rounded-md border border-[#dadadd] bg-white " +
+              (searching || selectedOtherParts.length > 0 ? "max-h-[28vh]" : "max-h-[52vh]")
+            }
+          >
             <table className="table">
               <thead className="table-head sticky top-0 bg-white">
                 <tr>
@@ -492,33 +620,63 @@ function PartsSelectionModal(props: {
                   filteredCommon,
                   loading
                     ? "Učitavam katalog dijelova…"
-                    : "Nema uobičajenih dijelova za ovaj aparat. Označite ih zvjezdicom u Postavke → Rezervni dijelovi.",
+                    : searching
+                      ? "Nema uobičajenih dijelova za ovu pretragu."
+                      : "Nema uobičajenih dijelova za ovaj aparat. Označite ih zvjezdicom u Postavke → Rezervni dijelovi.",
                 )}
               </tbody>
             </table>
           </div>
         </div>
 
-        <div>
-          <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">Ostali dijelovi</div>
-          <div className="max-h-[34vh] overflow-auto rounded-md bg-white border border-[#dadadd]">
-          <table className="table">
-            <thead className="table-head sticky top-0 bg-white">
-              <tr>
-                <th className="table-cell whitespace-nowrap">Šifra (vlastita)</th>
-                <th className="table-cell whitespace-nowrap">Šifra proizv.</th>
-                <th className="table-cell">Naziv</th>
-                <th className="table-cell whitespace-nowrap">Izvor</th>
-                <th className="table-cell whitespace-nowrap">Količina</th>
-                <th className="table-cell text-right">Akcija</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {renderRows(filteredOther, loading ? "Učitavam katalog dijelova…" : "Nema rezultata.")}
-            </tbody>
-          </table>
+        {selectedOtherParts.length > 0 ? (
+          <div>
+            <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">Odabrani ostali dijelovi</div>
+            <div className="max-h-[22vh] overflow-auto rounded-md border border-[#dadadd] bg-white">
+              <table className="table">
+                <thead className="table-head sticky top-0 bg-white">
+                  <tr>
+                    <th className="table-cell whitespace-nowrap">Šifra (vlastita)</th>
+                    <th className="table-cell whitespace-nowrap">Šifra proizv.</th>
+                    <th className="table-cell">Naziv</th>
+                    <th className="table-cell whitespace-nowrap">Izvor</th>
+                    <th className="table-cell whitespace-nowrap">Količina</th>
+                    <th className="table-cell text-right">Akcija</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {renderRows(selectedOtherParts, "Nema odabranih ostalih dijelova.")}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        ) : null}
+
+        {searching ? (
+          <div>
+            <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">Ostali dijelovi</div>
+            <div className="max-h-[34vh] overflow-auto rounded-md border border-[#dadadd] bg-white">
+              <table className="table">
+                <thead className="table-head sticky top-0 bg-white">
+                  <tr>
+                    <th className="table-cell whitespace-nowrap">Šifra (vlastita)</th>
+                    <th className="table-cell whitespace-nowrap">Šifra proizv.</th>
+                    <th className="table-cell">Naziv</th>
+                    <th className="table-cell whitespace-nowrap">Izvor</th>
+                    <th className="table-cell whitespace-nowrap">Količina</th>
+                    <th className="table-cell text-right">Akcija</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {renderRows(
+                    filteredOther,
+                    loading ? "Učitavam katalog dijelova…" : "Nema rezultata.",
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
       </div>
     </Modal>
   );
@@ -527,10 +685,11 @@ function PartsSelectionModal(props: {
 function EditQuantityModal(props: {
   row: SelectedRow | null;
   part: PickerPart | null;
+  stockView: StockView;
   onClose: () => void;
   onSave: (id: string, qty: number) => void;
 }) {
-  const { row, part, onClose, onSave } = props;
+  const { row, part, stockView, onClose, onSave } = props;
   const [qty, setQtyLocal] = useState(() => row?.qty ?? DEFAULT_QTY);
 
   return (
@@ -565,6 +724,7 @@ function EditQuantityModal(props: {
           <div className="text-sm text-[#1d1d1f]">
             <div className="font-medium text-[#1d1d1f]">{part.name}</div>
             <div className="mt-1 font-mono text-xs text-[#55565c]">{part.code}</div>
+            <StockHint part={part} requestedQty={qty} stockView={stockView} />
           </div>
         )}
         <label className="block">

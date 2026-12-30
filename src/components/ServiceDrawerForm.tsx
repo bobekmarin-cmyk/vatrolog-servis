@@ -6,7 +6,7 @@ import ServicerPickerGrid from "@/components/ServicerPickerGrid";
 import WorkOrderCustomServicesPicker from "@/components/WorkOrderCustomServicesPicker";
 import WorkOrderPartsPicker from "@/components/WorkOrderPartsPicker";
 import { useCallback, type RefObject } from "react";
-import { fetchServiceFormCatalog } from "@/lib/serviceFormCatalogClient";
+import { fetchServiceFormCatalog, fetchServiceFormStock } from "@/lib/serviceFormCatalogClient";
 import type { ServiceFormPayload } from "@/lib/serviceFormData";
 import { useServiceScrapMode } from "@/components/ServiceScrapModeContext";
 
@@ -109,6 +109,10 @@ export default function ServiceDrawerForm({
     async () => (await fetchServiceFormCatalog({ orderId, itemId, catalogKey })).parts,
     [orderId, itemId, catalogKey],
   );
+  const loadStock = useCallback(
+    async () => fetchServiceFormStock({ orderId, itemId }),
+    [orderId, itemId],
+  );
   const loadCustomServices = useCallback(
     async () => (await fetchServiceFormCatalog({ orderId, itemId, catalogKey })).customServices,
     [orderId, itemId, catalogKey],
@@ -171,6 +175,7 @@ export default function ServiceDrawerForm({
             seedParts={data.seedParts}
             initialSelected={data.initialSelectedParts}
             loadCatalog={loadParts}
+            loadStock={loadStock}
           />
           <div>
             <WorkOrderCustomServicesPicker

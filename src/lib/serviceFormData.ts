@@ -21,6 +21,20 @@ import type { ServicerPickerEntry } from "@/components/ServicerPickerGrid";
 import { validityYear, zagrebYear } from "@/lib/validity";
 import { isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
+/** Trenutno skladišno stanje za tenant; nema retka = 0. */
+async function loadCompanyStockQtyByPartId(
+  companyId: string,
+  partIds: string[],
+): Promise<Map<string, number>> {
+  const uniqueIds = Array.from(new Set(partIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return new Map();
+  const rows = await prisma.partStock.findMany({
+    where: { companyId, partId: { in: uniqueIds } },
+    select: { partId: true, stockQty: true },
+  });
+  return new Map(rows.map((row) => [row.partId, row.stockQty]));
+}
+
 export type ServiceFormPayload = {
   orderId: string;
   orderNumber: string;
@@ -66,6 +80,11 @@ export type ServiceFormCatalogPayload = {
   customServices: CustomServiceLite[];
 };
 
+/** Trenutno skladišno stanje; dohvaća se iznova na svako otvaranje „Dodaj dio”. */
+export type ServiceFormStockPayload = {
+  stocks: Array<{ partId: string; stockQty: number }>;
+};
+
 export type ServiceFormLoadError =
   | "NOT_FOUND"
   | "FORBIDDEN"
@@ -78,6 +97,10 @@ export type ServiceFormLoadResult =
 
 export type ServiceFormCatalogResult =
   | { ok: true; data: ServiceFormCatalogPayload }
+  | { ok: false; code: ServiceFormLoadError; status: number; error: string };
+
+export type ServiceFormStockResult =
+  | { ok: true; data: ServiceFormStockPayload }
   | { ok: false; code: ServiceFormLoadError; status: number; error: string };
 
 type ResolvedItem = NonNullable<Awaited<ReturnType<typeof findServiceItem>>>;
@@ -219,10 +242,13 @@ export async function loadServiceFormData(args: {
 
   // Prikaz već odabranih dijelova mora biti točan i bez punog kataloga —
   // dovoljni su overrideovi za te dijelove.
-  const seedOverrides = await getCompanyPartOverridesByPartIds(prisma, {
-    companyId,
-    partIds: initialSelectedIds,
-  });
+  const [seedOverrides, seedStockByPartId] = await Promise.all([
+    getCompanyPartOverridesByPartIds(prisma, {
+      companyId,
+      partIds: initialSelectedIds,
+    }),
+    loadCompanyStockQtyByPartId(companyId, initialSelectedIds),
+  ]);
 
   const seedPartsById = new Map<string, PickerPart>();
   for (const row of selectedRows) {
@@ -237,6 +263,7 @@ export async function loadServiceFormData(args: {
       unit: p.unit,
       isCustom: !!p.companyId,
       isCommon: partEffectiveCommon(p, ov),
+      stockQty: seedStockByPartId.get(p.id) ?? 0,
     });
   }
 
@@ -371,6 +398,11 @@ export async function loadServiceFormCatalog(args: {
     }),
   ]);
 
+  const stockByPartId = await loadCompanyStockQtyByPartId(
+    companyId,
+    availableParts.map((a) => a.part.id),
+  );
+
   return {
     ok: true,
     data: {
@@ -382,12 +414,67 @@ export async function loadServiceFormCatalog(args: {
         unit: a.part.unit,
         isCustom: a.isCustom,
         isCommon: a.isCommon,
+        stockQty: stockByPartId.get(a.part.id) ?? 0,
       })),
       customServices: customServicesDb.map((s) => ({
         id: s.id,
         name: s.name,
         code: s.code ?? null,
         price: s.price ? Number(s.price) : null,
+      })),
+    },
+  };
+}
+
+/**
+ * Svježe skladišno stanje za izbornik „Dodaj dio”. Katalog se smije keširati;
+ * ovo se ne smije, jer se količina na skladištu mijenja dok je forma otvorena.
+ */
+export async function loadServiceFormStock(args: {
+  companyId: string;
+  orderId: string;
+  itemId: string;
+}): Promise<ServiceFormStockResult> {
+  const { companyId, orderId, itemId } = args;
+
+  const [orderRow, itemRow] = await Promise.all([
+    prisma.workOrder.findFirst({
+      where: { id: orderId, companyId },
+      select: { id: true, status: true },
+    }),
+    findServiceItem(itemId),
+  ]);
+
+  const guard = guardServiceItem({ companyId, order: orderRow, item: itemRow });
+  if (!guard.ok) return guard;
+  const ex = guard.extinguisher;
+
+  const [availableParts, selectedRows] = await Promise.all([
+    listAvailablePartsForCompany(prisma, {
+      companyId,
+      manufacturerId: ex.manufacturerId,
+      extinguisherTypeId: ex.extinguisherTypeId,
+    }),
+    prisma.workOrderItemPart.findMany({
+      where: { workOrderItemId: guard.item.id, companyId },
+      select: { partId: true },
+    }),
+  ]);
+
+  const partIds = Array.from(
+    new Set([
+      ...availableParts.map((a) => a.part.id),
+      ...selectedRows.map((r) => r.partId),
+    ]),
+  );
+  const stockByPartId = await loadCompanyStockQtyByPartId(companyId, partIds);
+
+  return {
+    ok: true,
+    data: {
+      stocks: partIds.map((partId) => ({
+        partId,
+        stockQty: stockByPartId.get(partId) ?? 0,
       })),
     },
   };
