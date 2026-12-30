@@ -80,6 +80,11 @@ export type ServiceFormCatalogPayload = {
   customServices: CustomServiceLite[];
 };
 
+/** Trenutno skladišno stanje; dohvaća se iznova na svako otvaranje „Dodaj dio”. */
+export type ServiceFormStockPayload = {
+  stocks: Array<{ partId: string; stockQty: number }>;
+};
+
 export type ServiceFormLoadError =
   | "NOT_FOUND"
   | "FORBIDDEN"
@@ -92,6 +97,10 @@ export type ServiceFormLoadResult =
 
 export type ServiceFormCatalogResult =
   | { ok: true; data: ServiceFormCatalogPayload }
+  | { ok: false; code: ServiceFormLoadError; status: number; error: string };
+
+export type ServiceFormStockResult =
+  | { ok: true; data: ServiceFormStockPayload }
   | { ok: false; code: ServiceFormLoadError; status: number; error: string };
 
 type ResolvedItem = NonNullable<Awaited<ReturnType<typeof findServiceItem>>>;
@@ -412,6 +421,60 @@ export async function loadServiceFormCatalog(args: {
         name: s.name,
         code: s.code ?? null,
         price: s.price ? Number(s.price) : null,
+      })),
+    },
+  };
+}
+
+/**
+ * Svježe skladišno stanje za izbornik „Dodaj dio”. Katalog se smije keširati;
+ * ovo se ne smije, jer se količina na skladištu mijenja dok je forma otvorena.
+ */
+export async function loadServiceFormStock(args: {
+  companyId: string;
+  orderId: string;
+  itemId: string;
+}): Promise<ServiceFormStockResult> {
+  const { companyId, orderId, itemId } = args;
+
+  const [orderRow, itemRow] = await Promise.all([
+    prisma.workOrder.findFirst({
+      where: { id: orderId, companyId },
+      select: { id: true, status: true },
+    }),
+    findServiceItem(itemId),
+  ]);
+
+  const guard = guardServiceItem({ companyId, order: orderRow, item: itemRow });
+  if (!guard.ok) return guard;
+  const ex = guard.extinguisher;
+
+  const [availableParts, selectedRows] = await Promise.all([
+    listAvailablePartsForCompany(prisma, {
+      companyId,
+      manufacturerId: ex.manufacturerId,
+      extinguisherTypeId: ex.extinguisherTypeId,
+    }),
+    prisma.workOrderItemPart.findMany({
+      where: { workOrderItemId: guard.item.id, companyId },
+      select: { partId: true },
+    }),
+  ]);
+
+  const partIds = Array.from(
+    new Set([
+      ...availableParts.map((a) => a.part.id),
+      ...selectedRows.map((r) => r.partId),
+    ]),
+  );
+  const stockByPartId = await loadCompanyStockQtyByPartId(companyId, partIds);
+
+  return {
+    ok: true,
+    data: {
+      stocks: partIds.map((partId) => ({
+        partId,
+        stockQty: stockByPartId.get(partId) ?? 0,
       })),
     },
   };

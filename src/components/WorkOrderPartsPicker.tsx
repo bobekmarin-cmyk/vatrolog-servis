@@ -27,6 +27,14 @@ type SelectedRow = {
 
 const DEFAULT_QTY = 1;
 
+type StockView = "known" | "loading" | "unavailable";
+
+type StockState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; byId: Map<string, number> }
+  | { status: "unavailable" };
+
 function comparePartsByName(a: PickerPart, b: PickerPart): number {
   return a.name.localeCompare(b.name, "hr") || a.code.localeCompare(b.code, "hr");
 }
@@ -61,7 +69,36 @@ function stockLabelClass(stockQty: number): string {
   return "text-[#55565c]";
 }
 
-function StockHint(props: { part: PickerPart; requestedQty?: number }) {
+function overlayStock(parts: PickerPart[], stockState: StockState): PickerPart[] {
+  if (stockState.status !== "ready") return parts;
+  return parts.map((part) => ({
+    ...part,
+    stockQty: stockState.byId.get(part.id) ?? 0,
+  }));
+}
+
+function stockViewFromState(stockState: StockState): StockView {
+  if (stockState.status === "loading") return "loading";
+  if (stockState.status === "unavailable") return "unavailable";
+  return "known";
+}
+
+function StockHint(props: {
+  part: PickerPart;
+  requestedQty?: number;
+  stockView?: StockView;
+}) {
+  const stockView = props.stockView ?? "known";
+  if (stockView === "loading") {
+    return <div className="mt-0.5 text-xs text-[#55565c]">Učitavam stanje skladišta…</div>;
+  }
+  if (stockView === "unavailable") {
+    return (
+      <div className="mt-0.5 text-xs font-medium text-amber-800">
+        Stanje skladišta nije dostupno
+      </div>
+    );
+  }
   const stockQty = partStockQty(props.part);
   const overStock = props.requestedQty != null && props.requestedQty > stockQty;
   return (
@@ -81,8 +118,10 @@ export default function WorkOrderPartsPicker(props: {
   initialSelected: Array<{ id: string; quantity: number }>;
   /** Puni katalog; dohvaća se tek kad se otvori „Dodaj dio”. */
   loadCatalog?: () => Promise<PickerPart[]>;
+  /** Svježe stanje skladišta; dohvaća se na svako otvaranje „Dodaj dio”. */
+  loadStock?: () => Promise<Map<string, number>>;
 }) {
-  const { seedParts, loadCatalog } = props;
+  const { seedParts, loadCatalog, loadStock } = props;
   const scrapMode = useServiceScrapMode();
   const selectionBackupRef = useRef<Map<string, number> | null>(null);
 
@@ -90,11 +129,18 @@ export default function WorkOrderPartsPicker(props: {
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const catalogRequestedRef = useRef(false);
+  const [stockState, setStockState] = useState<StockState>({ status: "idle" });
+  const stockRequestRef = useRef(0);
 
-  const parts = useMemo(
+  const catalogMerged = useMemo(
     () => mergePartsById(seedParts, catalogParts),
     [seedParts, catalogParts],
   );
+  const parts = useMemo(
+    () => overlayStock(catalogMerged, stockState),
+    [catalogMerged, stockState],
+  );
+  const stockView = stockViewFromState(stockState);
 
   const ensureCatalog = useCallback(() => {
     if (!loadCatalog || catalogRequestedRef.current) return;
@@ -109,6 +155,21 @@ export default function WorkOrderPartsPicker(props: {
       })
       .finally(() => setCatalogLoading(false));
   }, [loadCatalog]);
+
+  const refreshStock = useCallback(() => {
+    if (!loadStock) return;
+    const requestId = ++stockRequestRef.current;
+    setStockState({ status: "loading" });
+    loadStock()
+      .then((byId) => {
+        if (stockRequestRef.current !== requestId) return;
+        setStockState({ status: "ready", byId });
+      })
+      .catch(() => {
+        if (stockRequestRef.current !== requestId) return;
+        setStockState({ status: "unavailable" });
+      });
+  }, [loadStock]);
 
   const partsById = useMemo(() => {
     const m = new Map<string, PickerPart>();
@@ -209,6 +270,7 @@ export default function WorkOrderPartsPicker(props: {
             className="btn btn-primary px-4"
             onClick={() => {
               ensureCatalog();
+              refreshStock();
               setPickerOpen(true);
             }}
             onMouseEnter={ensureCatalog}
@@ -253,7 +315,7 @@ export default function WorkOrderPartsPicker(props: {
                     <span className="text-xs text-[#55565c]">{formatPartUnit(part.unit)}</span>
                   </td>
                   <td className="px-3 py-2">
-                    <StockHint part={part} requestedQty={qty} />
+                    <StockHint part={part} requestedQty={qty} stockView={stockView} />
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
@@ -289,7 +351,11 @@ export default function WorkOrderPartsPicker(props: {
         commonParts={commonParts}
         loading={catalogLoading}
         errorText={catalogError}
-        onRetry={ensureCatalog}
+        stockView={stockView}
+        onRetry={() => {
+          ensureCatalog();
+          refreshStock();
+        }}
         initialSelected={selected}
         onSave={(next) => {
           setSelected(next);
@@ -301,6 +367,7 @@ export default function WorkOrderPartsPicker(props: {
         key={editingQty?.id ?? "__closed__"}
         row={editingQty}
         part={editingQty ? partsById.get(editingQty.id) ?? null : null}
+        stockView={stockView}
         onClose={() => setEditingQty(null)}
         onSave={commitQty}
       />
@@ -315,12 +382,23 @@ function PartsSelectionModal(props: {
   commonParts: PickerPart[];
   loading: boolean;
   errorText: string | null;
+  stockView: StockView;
   onRetry: () => void;
   initialSelected: Map<string, number>;
   onSave: (next: Map<string, number>) => void;
 }) {
-  const { open, onClose, parts, commonParts, loading, errorText, onRetry, initialSelected, onSave } =
-    props;
+  const {
+    open,
+    onClose,
+    parts,
+    commonParts,
+    loading,
+    errorText,
+    stockView,
+    onRetry,
+    initialSelected,
+    onSave,
+  } = props;
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Map<string, number>>(() => new Map(initialSelected));
   const [quantities, setQuantities] = useState<Map<string, number>>(() => new Map(initialSelected));
@@ -414,7 +492,7 @@ function PartsSelectionModal(props: {
             <div className="clamp-2 max-w-[460px]" title={p.name}>
               {p.name}
             </div>
-            <StockHint part={p} requestedQty={getQty(p.id)} />
+            <StockHint part={p} requestedQty={getQty(p.id)} stockView={stockView} />
           </td>
           <td className="table-cell whitespace-nowrap text-xs">
             <span
@@ -505,6 +583,15 @@ function PartsSelectionModal(props: {
         {errorText ? (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
             <span>{errorText}</span>
+            <button type="button" className="btn btn-outline h-8 px-3 text-xs" onClick={onRetry}>
+              Pokušaj ponovno
+            </button>
+          </div>
+        ) : null}
+
+        {stockView === "unavailable" ? (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <span>Stanje skladišta nije dostupno. Odabir dijelova ostaje moguć.</span>
             <button type="button" className="btn btn-outline h-8 px-3 text-xs" onClick={onRetry}>
               Pokušaj ponovno
             </button>
@@ -602,10 +689,11 @@ function PartsSelectionModal(props: {
 function EditQuantityModal(props: {
   row: SelectedRow | null;
   part: PickerPart | null;
+  stockView: StockView;
   onClose: () => void;
   onSave: (id: string, qty: number) => void;
 }) {
-  const { row, part, onClose, onSave } = props;
+  const { row, part, stockView, onClose, onSave } = props;
   const [qty, setQtyLocal] = useState(() => row?.qty ?? DEFAULT_QTY);
 
   return (
@@ -640,7 +728,7 @@ function EditQuantityModal(props: {
           <div className="text-sm text-[#1d1d1f]">
             <div className="font-medium text-[#1d1d1f]">{part.name}</div>
             <div className="mt-1 font-mono text-xs text-[#55565c]">{part.code}</div>
-            <StockHint part={part} requestedQty={qty} />
+            <StockHint part={part} requestedQty={qty} stockView={stockView} />
           </div>
         )}
         <label className="block">
