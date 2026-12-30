@@ -21,6 +21,20 @@ import type { ServicerPickerEntry } from "@/components/ServicerPickerGrid";
 import { validityYear, zagrebYear } from "@/lib/validity";
 import { isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
 
+/** Trenutno skladišno stanje za tenant; nema retka = 0. */
+async function loadCompanyStockQtyByPartId(
+  companyId: string,
+  partIds: string[],
+): Promise<Map<string, number>> {
+  const uniqueIds = Array.from(new Set(partIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return new Map();
+  const rows = await prisma.partStock.findMany({
+    where: { companyId, partId: { in: uniqueIds } },
+    select: { partId: true, stockQty: true },
+  });
+  return new Map(rows.map((row) => [row.partId, row.stockQty]));
+}
+
 export type ServiceFormPayload = {
   orderId: string;
   orderNumber: string;
@@ -219,10 +233,13 @@ export async function loadServiceFormData(args: {
 
   // Prikaz već odabranih dijelova mora biti točan i bez punog kataloga —
   // dovoljni su overrideovi za te dijelove.
-  const seedOverrides = await getCompanyPartOverridesByPartIds(prisma, {
-    companyId,
-    partIds: initialSelectedIds,
-  });
+  const [seedOverrides, seedStockByPartId] = await Promise.all([
+    getCompanyPartOverridesByPartIds(prisma, {
+      companyId,
+      partIds: initialSelectedIds,
+    }),
+    loadCompanyStockQtyByPartId(companyId, initialSelectedIds),
+  ]);
 
   const seedPartsById = new Map<string, PickerPart>();
   for (const row of selectedRows) {
@@ -237,6 +254,7 @@ export async function loadServiceFormData(args: {
       unit: p.unit,
       isCustom: !!p.companyId,
       isCommon: partEffectiveCommon(p, ov),
+      stockQty: seedStockByPartId.get(p.id) ?? 0,
     });
   }
 
@@ -371,6 +389,11 @@ export async function loadServiceFormCatalog(args: {
     }),
   ]);
 
+  const stockByPartId = await loadCompanyStockQtyByPartId(
+    companyId,
+    availableParts.map((a) => a.part.id),
+  );
+
   return {
     ok: true,
     data: {
@@ -382,6 +405,7 @@ export async function loadServiceFormCatalog(args: {
         unit: a.part.unit,
         isCustom: a.isCustom,
         isCommon: a.isCommon,
+        stockQty: stockByPartId.get(a.part.id) ?? 0,
       })),
       customServices: customServicesDb.map((s) => ({
         id: s.id,

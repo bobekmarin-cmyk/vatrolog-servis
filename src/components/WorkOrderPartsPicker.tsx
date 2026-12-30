@@ -16,6 +16,8 @@ export type PickerPart = {
   unit: PartUnit;
   isCustom: boolean;
   isCommon: boolean;
+  /** Trenutno stanje skladišta za tenant; 0 ako nema PartStock retka. */
+  stockQty: number;
 };
 
 type SelectedRow = {
@@ -47,6 +49,29 @@ function filterParts(source: PickerPart[], term: string): PickerPart[] {
     const haystack = [p.name, p.code, p.manufacturerCode ?? ""].join(" ").toLocaleLowerCase("hr");
     return haystack.includes(q);
   });
+}
+
+function partStockQty(part: PickerPart): number {
+  return Number.isFinite(part.stockQty) ? part.stockQty : 0;
+}
+
+function stockLabelClass(stockQty: number): string {
+  if (stockQty < 0) return "font-medium text-rose-700";
+  if (stockQty === 0) return "font-medium text-amber-800";
+  return "text-[#55565c]";
+}
+
+function StockHint(props: { part: PickerPart; requestedQty?: number }) {
+  const stockQty = partStockQty(props.part);
+  const overStock = props.requestedQty != null && props.requestedQty > stockQty;
+  return (
+    <div className={"mt-0.5 text-xs " + stockLabelClass(stockQty)}>
+      Na skladištu: {stockQty} {formatPartUnit(props.part.unit)}
+      {overStock ? (
+        <span className="ml-1.5 font-medium text-amber-800">Količina veća od skladišta</span>
+      ) : null}
+    </div>
+  );
 }
 
 export default function WorkOrderPartsPicker(props: {
@@ -205,6 +230,7 @@ export default function WorkOrderPartsPicker(props: {
                 <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Šifra proizvođača</th>
                 <th className="border-b border-[#dadadd] px-3 py-2 text-left">Naziv</th>
                 <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Količina</th>
+                <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Skladište</th>
                 <th className="border-b border-[#dadadd] px-3 py-2 text-right">Akcije</th>
               </tr>
             </thead>
@@ -225,6 +251,9 @@ export default function WorkOrderPartsPicker(props: {
                   <td className="px-3 py-2 whitespace-nowrap text-[#1d1d1f]">
                     <span className="font-medium text-[#1d1d1f]">{qty}</span>{" "}
                     <span className="text-xs text-[#55565c]">{formatPartUnit(part.unit)}</span>
+                  </td>
+                  <td className="px-3 py-2">
+                    <StockHint part={part} requestedQty={qty} />
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
@@ -347,8 +376,18 @@ function PartsSelectionModal(props: {
     [parts, commonIds],
   );
 
+  const searching = search.trim().length > 0;
   const filteredCommon = useMemo(() => filterParts(commonParts, search), [commonParts, search]);
-  const filteredOther = useMemo(() => filterParts(otherParts, search), [otherParts, search]);
+  const filteredOther = useMemo(
+    () => (searching ? filterParts(otherParts, search) : []),
+    [otherParts, search, searching],
+  );
+  const selectedOtherParts = useMemo(() => {
+    const selected = otherParts.filter((p) => draft.has(p.id));
+    if (!searching) return selected;
+    const visibleIds = new Set(filteredOther.map((p) => p.id));
+    return selected.filter((p) => !visibleIds.has(p.id));
+  }, [otherParts, draft, searching, filteredOther]);
 
   function renderRows(rows: PickerPart[], emptyText: string) {
     if (rows.length === 0) {
@@ -375,6 +414,7 @@ function PartsSelectionModal(props: {
             <div className="clamp-2 max-w-[460px]" title={p.name}>
               {p.name}
             </div>
+            <StockHint part={p} requestedQty={getQty(p.id)} />
           </td>
           <td className="table-cell whitespace-nowrap text-xs">
             <span
@@ -475,7 +515,12 @@ function PartsSelectionModal(props: {
           <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">
             Uobičajeni dijelovi
           </div>
-          <div className="max-h-[28vh] overflow-auto rounded-md bg-white border border-[#dadadd]">
+          <div
+            className={
+              "overflow-auto rounded-md border border-[#dadadd] bg-white " +
+              (searching || selectedOtherParts.length > 0 ? "max-h-[28vh]" : "max-h-[52vh]")
+            }
+          >
             <table className="table">
               <thead className="table-head sticky top-0 bg-white">
                 <tr>
@@ -492,33 +537,63 @@ function PartsSelectionModal(props: {
                   filteredCommon,
                   loading
                     ? "Učitavam katalog dijelova…"
-                    : "Nema uobičajenih dijelova za ovaj aparat. Označite ih zvjezdicom u Postavke → Rezervni dijelovi.",
+                    : searching
+                      ? "Nema uobičajenih dijelova za ovu pretragu."
+                      : "Nema uobičajenih dijelova za ovaj aparat. Označite ih zvjezdicom u Postavke → Rezervni dijelovi.",
                 )}
               </tbody>
             </table>
           </div>
         </div>
 
-        <div>
-          <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">Ostali dijelovi</div>
-          <div className="max-h-[34vh] overflow-auto rounded-md bg-white border border-[#dadadd]">
-          <table className="table">
-            <thead className="table-head sticky top-0 bg-white">
-              <tr>
-                <th className="table-cell whitespace-nowrap">Šifra (vlastita)</th>
-                <th className="table-cell whitespace-nowrap">Šifra proizv.</th>
-                <th className="table-cell">Naziv</th>
-                <th className="table-cell whitespace-nowrap">Izvor</th>
-                <th className="table-cell whitespace-nowrap">Količina</th>
-                <th className="table-cell text-right">Akcija</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {renderRows(filteredOther, loading ? "Učitavam katalog dijelova…" : "Nema rezultata.")}
-            </tbody>
-          </table>
+        {selectedOtherParts.length > 0 ? (
+          <div>
+            <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">Odabrani ostali dijelovi</div>
+            <div className="max-h-[22vh] overflow-auto rounded-md border border-[#dadadd] bg-white">
+              <table className="table">
+                <thead className="table-head sticky top-0 bg-white">
+                  <tr>
+                    <th className="table-cell whitespace-nowrap">Šifra (vlastita)</th>
+                    <th className="table-cell whitespace-nowrap">Šifra proizv.</th>
+                    <th className="table-cell">Naziv</th>
+                    <th className="table-cell whitespace-nowrap">Izvor</th>
+                    <th className="table-cell whitespace-nowrap">Količina</th>
+                    <th className="table-cell text-right">Akcija</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {renderRows(selectedOtherParts, "Nema odabranih ostalih dijelova.")}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        ) : null}
+
+        {searching ? (
+          <div>
+            <div className="mb-2 text-sm font-semibold text-[#1d1d1f]">Ostali dijelovi</div>
+            <div className="max-h-[34vh] overflow-auto rounded-md border border-[#dadadd] bg-white">
+              <table className="table">
+                <thead className="table-head sticky top-0 bg-white">
+                  <tr>
+                    <th className="table-cell whitespace-nowrap">Šifra (vlastita)</th>
+                    <th className="table-cell whitespace-nowrap">Šifra proizv.</th>
+                    <th className="table-cell">Naziv</th>
+                    <th className="table-cell whitespace-nowrap">Izvor</th>
+                    <th className="table-cell whitespace-nowrap">Količina</th>
+                    <th className="table-cell text-right">Akcija</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {renderRows(
+                    filteredOther,
+                    loading ? "Učitavam katalog dijelova…" : "Nema rezultata.",
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
       </div>
     </Modal>
   );
@@ -565,6 +640,7 @@ function EditQuantityModal(props: {
           <div className="text-sm text-[#1d1d1f]">
             <div className="font-medium text-[#1d1d1f]">{part.name}</div>
             <div className="mt-1 font-mono text-xs text-[#55565c]">{part.code}</div>
+            <StockHint part={part} requestedQty={qty} />
           </div>
         )}
         <label className="block">
