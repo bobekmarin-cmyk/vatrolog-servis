@@ -292,7 +292,6 @@ export default function WorkOrderPartsPicker(props: {
                 <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Šifra proizvođača</th>
                 <th className="border-b border-[#dadadd] px-3 py-2 text-left">Naziv</th>
                 <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Količina</th>
-                <th className="border-b border-[#dadadd] px-3 py-2 text-left whitespace-nowrap">Skladište</th>
                 <th className="border-b border-[#dadadd] px-3 py-2 text-right">Akcije</th>
               </tr>
             </thead>
@@ -313,9 +312,6 @@ export default function WorkOrderPartsPicker(props: {
                   <td className="px-3 py-2 whitespace-nowrap text-[#1d1d1f]">
                     <span className="font-medium text-[#1d1d1f]">{qty}</span>{" "}
                     <span className="text-xs text-[#55565c]">{formatPartUnit(part.unit)}</span>
-                  </td>
-                  <td className="px-3 py-2">
-                    <StockHint part={part} requestedQty={qty} stockView={stockView} />
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
