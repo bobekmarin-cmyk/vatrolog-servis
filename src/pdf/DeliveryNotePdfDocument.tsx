@@ -3,6 +3,7 @@ import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { type CompanyHeaderInfo } from "./PdfCompanyHeader";
 import { PdfDocumentFooter, PdfDocumentHeader, PdfWatermark } from "./PdfLayout";
 import { PdfDocumentNumbers } from "./PdfDocumentNumbers";
+import { deliverySignature as signature } from "./deliverySignatureLayout";
 import { registerPdfFonts } from "./registerPdfFonts";
 
 registerPdfFonts();
@@ -88,15 +89,14 @@ export type DeliveryNotePdfData = {
 const styles = StyleSheet.create({
   page: {
     paddingTop: 26,
-    paddingBottom: 78,
+    // Keep even a full table clear of the signature and the fixed footer.
+    paddingBottom: signature.lineTop + signature.inkHeight + 23,
     paddingHorizontal: 26,
     fontSize: 9,
     fontFamily: "IBM Plex Sans",
     color: "#1d1d1f",
     flexDirection: "column",
   },
-
-  spacer: { flexGrow: 1 },
 
   headerRow: {
     flexDirection: "row",
@@ -321,10 +321,9 @@ const styles = StyleSheet.create({
   },
 
   sigBox: {
-    alignSelf: "flex-end",
-    width: 210,
-    marginTop: 14,
-    marginBottom: 6,
+    position: "absolute",
+    right: signature.margin,
+    width: signature.width,
   },
   sigTitle: {
     fontSize: 7,
@@ -332,17 +331,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     textTransform: "uppercase" as const,
     fontWeight: 700,
-    marginBottom: 4,
+    bottom: signature.lineTop + signature.inkHeight + 4,
   },
   sigLine: {
     borderBottomWidth: 1,
     borderBottomColor: "#55565c",
-    marginTop: 18,
-    marginBottom: 3,
+    bottom: signature.lineTop - 1,
   },
-  sigCaption: { fontSize: 7, color: "#55565c", textAlign: "center" as const },
-  sigRow: { flexDirection: "row" },
-  sigCol: { flex: 1 },
+  sigCaption: { fontSize: 7, color: "#55565c", textAlign: "center" as const, bottom: signature.lineTop - 13 },
 
   footerNotes: { marginBottom: 4 },
   footerNoteText: { fontSize: 6.5, color: "#55565c", lineHeight: 1.3 },
@@ -588,12 +584,17 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
           )}
         </View>
 
-        <View style={styles.spacer} />
-        <View style={styles.sigBox} wrap={false}>
-          <Text style={styles.sigTitle}>Preuzeo kupac</Text>
-          <View style={styles.sigLine} />
-          <Text style={styles.sigCaption}>Potpis i pečat</Text>
-        </View>
+        <View
+          fixed
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+          render={({ pageNumber }) => pageNumber === 1 ? (
+            <>
+              <Text style={[styles.sigBox, styles.sigTitle]}>Preuzeo kupac</Text>
+              <View id={signature.anchor} style={[styles.sigBox, styles.sigLine]} />
+              <Text style={[styles.sigBox, styles.sigCaption]}>Potpis kupca</Text>
+            </>
+          ) : null}
+        />
 
         {showWatermark ? <PdfWatermark label={watermarkLabel} color={watermarkColor} /> : null}
 

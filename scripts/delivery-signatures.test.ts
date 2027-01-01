@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
+import { createElement } from "react";
+import { Document, Page, Text, View } from "@react-pdf/renderer";
 import bcrypt from "bcryptjs";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
@@ -15,6 +17,8 @@ import {
 import { readDeliveryNotePdf, pdfDigest } from "@/lib/deliveryNoteFiles";
 import { DELIVERY_ACCEPTANCE_TEXT } from "@/lib/deliverySignatureContract";
 import { signDeliveryPdf, validateDeliverySignature } from "@/lib/deliverySignaturePdf";
+import { renderPdfToBuffer } from "@/lib/renderPdfToBuffer";
+import DeliveryNotePdfDocument, { type DeliveryNotePdfData } from "@/pdf/DeliveryNotePdfDocument";
 import { ensureRegisterIssuedOnLock } from "@/lib/registerIssue";
 import { ownerCanAccessDeliveryNote } from "@/lib/ownerPortalData";
 import { readPdf } from "@/lib/pdfStorage";
@@ -40,7 +44,7 @@ async function exampleSignature(version: string) {
   };
 }
 
-test("bounded, non-blank signature; signed PDF preserves all original pages", async () => {
+test("bounded, non-blank signature; trim empty canvas and reject unknown layouts", async () => {
   const input = await exampleSignature("a".repeat(64));
   const valid = await validateDeliverySignature(input, "actor");
   const blank = await sharp({ create: { width: 50, height: 25, channels: 3, background: "white" } }).png().toBuffer();
@@ -51,12 +55,139 @@ test("bounded, non-blank signature; signed PDF preserves all original pages", as
   ]) {
     await assert.rejects(validateDeliverySignature({ ...input, ...invalid }, "actor"), /INVALID_SIGNATURE/);
   }
-  const original = await PDFDocument.create();
-  for (const height of [501, 502, 503]) original.addPage([400, height]);
-  const signed = await signDeliveryPdf(Buffer.from(await original.save()), "01-270001", new Date(), valid);
-  const pages = (await PDFDocument.load(signed)).getPages();
-  assert.equal(pages.length, 4);
-  assert.deepEqual(pages.slice(0, 3).map((page) => page.getHeight()), [501, 502, 503]);
+  const { width, height } = await sharp(valid.png).metadata();
+  assert.ok(width < 150 && height < 40);
+  const unknown = await PDFDocument.create();
+  for (const h of [501, 502, 503]) unknown.addPage([400, h]);
+  await assert.rejects(signDeliveryPdf(Buffer.from(await unknown.save()), "01-270001", new Date(), valid),
+    /PDF_SIGNATURE_POSITION/);
+});
+
+function deliveryPdf(rows: number, docId = "01-270001") {
+  const data: DeliveryNotePdfData = {
+    company: { name: "Servis", oib: "123", street: "Ulica", city: "Zagreb", postalCode: "10000", iban: "HR00" },
+    customer: {
+      displayName: "Kupac", fullName: "Kupac", oib: null, address: "Zagreb", street: null,
+      postalCode: null, city: null, contactPerson: null, phone: null, email: null, department: null,
+    },
+    dates: { receiptDate: "21.12.2026.", orderDate: "21.12.2026.", deliveryNoteDate: "31.12.2026." },
+    orderNumber: "27-011", status: "LOCKED", docId, generatedAtLabel: "31.12.2026. 12:30",
+    appVersion: "1.0", qrDataUrl: null, labels: [], partsAggregated: [],
+    services: Array.from({ length: rows }, (_, i) => ({
+      kindLabel: "Pregled", itemLabel: `Aparat S${i + 1}`, code: "172", quantity: 1,
+    })),
+  };
+  return renderPdfToBuffer(createElement(DeliveryNotePdfDocument, { data }));
+}
+
+// Reproduce the pre-anchor template: the signature was a flowing, indivisible
+// block. Its page and vertical position depended on the preceding rows.
+function legacyPdf(pages: number, defect?: "missing" | "occupied") {
+  const box = createElement(View, { wrap: false, style: { alignSelf: "flex-end", width: 210 } },
+    createElement(Text, { style: { fontWeight: 700, letterSpacing: 0.6, marginBottom: 4 } }, "PREUZEO KUPAC"),
+    createElement(View, { style: {
+      marginTop: 18, marginBottom: 3, borderBottomWidth: 1,
+      borderBottomColor: defect === "missing" ? "#fff" : "#55565c",
+    } }),
+    createElement(Text, { style: { textAlign: "center" } }, "Potpis i pečat"),
+    defect === "occupied" && createElement(View, {
+      style: { position: "absolute", left: 44, top: 20, width: 100, height: 2, backgroundColor: "#000" },
+    }),
+  );
+  return renderPdfToBuffer(createElement(Document, null, Array.from({ length: pages }, (_, i) =>
+    createElement(Page, {
+      key: i, size: "A4", style: { padding: 26, fontSize: 7, fontFamily: pages === 1 ? "Roboto" : "IBM Plex Sans" },
+    },
+    createElement(Text, { style: { marginBottom: pages === 1 ? 660 : 230 } }, `01-270001  ·  Stranica ${i + 1}`),
+    i === pages - 1 && box),
+  )));
+}
+
+async function inspectPdf(data: Buffer) {
+  const { getDocument, OPS, Util } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = getDocument({ data: Uint8Array.from(data) });
+  try {
+    const doc = await task.promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const { items } = await page.getTextContent();
+      const texts = items.filter((item) => "str" in item);
+      const { fnArray, argsArray } = await page.getOperatorList();
+      const image = fnArray.indexOf(OPS.paintImageXObject);
+      if (image !== -1) {
+        const caption = texts.find((t) => t.str === "Potpis kupca");
+        assert.ok(caption);
+        let matrix = [1, 0, 0, 1, 0, 0];
+        for (let j = fnArray.lastIndexOf(OPS.save, image); j < image; j++) {
+          if (fnArray[j] === OPS.transform) matrix = Util.transform(matrix, argsArray[j]);
+        }
+        const [width, , , height, x, y] = matrix;
+        const [, pixelWidth, pixelHeight] = argsArray[image];
+        assert.ok(Math.abs(width / height - pixelWidth / pixelHeight) < 0.001);
+        assert.ok(Math.abs(x + width / 2 - caption.transform[4] - caption.width / 2) < 1);
+        assert.ok(Math.abs(y - caption.transform[5] - 11) < 0.5);
+      }
+      pages.push({
+        text: texts.map((t) => t.str).join(" "),
+        images: fnArray.filter((op) => op === OPS.paintImageXObject).length,
+        rows: texts.filter((t) => t.str.includes("Aparat S")).map((t) => t.transform[5]),
+      });
+      page.cleanup();
+    }
+    return pages;
+  } finally {
+    await task.destroy();
+  }
+}
+
+test("PDF preview and signature stay on page one; issue date and all original pages survive", async () => {
+  const valid = await validateDeliverySignature(await exampleSignature("a".repeat(64)), "actor");
+  for (const [rows, count] of [[1, 1], [86, 3]]) {
+    const preview = await inspectPdf(await deliveryPdf(rows, "PREGLED"));
+    const original = await deliveryPdf(rows);
+    const copy = Buffer.from(original);
+    const signed = await signDeliveryPdf(original, "01-270001", new Date("2026-12-31T23:05:00Z"), valid);
+    assert.deepEqual(original, copy);
+    const pages = await inspectPdf(signed);
+    for (const version of [preview, await inspectPdf(original), pages]) {
+      assert.equal(version.length, count);
+      assert.match(version[0].text, /Potpis kupca/);
+      assert.doesNotMatch(version.slice(1).map((p) => p.text).join(" "), /Potpis kupca|Datum potpisa/);
+      assert.doesNotMatch(version.map((p) => p.text).join(" "), /pečat|Potvrda preuzimanja/i);
+      assert.equal(version.flatMap((p) => p.rows).length, rows);
+      assert.ok(version[0].rows.every((y) => y > 154));
+    }
+    assert.match(pages[0].text, /01-270001.*31\.12\.2026\./);
+    assert.match(pages[0].text, /Datum potpisa: 01\.01\.2027\. 00:05.*Ana Žurić/);
+    assert.deepEqual(pages.map((p) => p.images), count === 1 ? [1] : [1, 0, 0]);
+    await assert.rejects(signDeliveryPdf(signed, "01-270001", new Date(), valid), /PDF_SIGNATURE_POSITION/);
+  }
+});
+
+test("PDF legacy: locate actual line even on a later page, reject missing and occupied lines", async () => {
+  const input = await exampleSignature("a".repeat(64));
+  const valid = await validateDeliverySignature({ ...input, signerName: undefined }, "actor");
+  for (const count of [1, 3]) {
+    const original = await legacyPdf(count);
+    const copy = Buffer.from(original);
+    const signed = await signDeliveryPdf(original, "01-270001", new Date("2027-06-30T22:15:00Z"), valid);
+    assert.deepEqual(original, copy);
+    const pages = await inspectPdf(signed);
+    assert.equal(pages.length, count);
+    assert.deepEqual(pages.map((p) => p.images), count === 1 ? [1] : [0, 0, 1]);
+    assert.match(pages[count - 1].text, /Potpis kupca.*Datum potpisa: 01\.07\.2027\. 00:15/);
+    assert.doesNotMatch(pages[count - 1].text, /pečat|Ana Žurić/);
+    await assert.rejects(signDeliveryPdf(signed, "01-270001", new Date(), valid), /PDF_SIGNATURE_POSITION/);
+  }
+  for (const defect of ["missing", "occupied"] as const) {
+    await assert.rejects(signDeliveryPdf(await legacyPdf(1, defect), "01-270001", new Date(), valid),
+      /PDF_SIGNATURE_POSITION/);
+  }
+  const archived = await PDFDocument.load(await legacyPdf(1), { updateMetadata: false });
+  archived.addPage().drawText("Potvrda preuzimanja");
+  await assert.rejects(signDeliveryPdf(Buffer.from(await archived.save()), "01-270001", new Date(), valid),
+    /PDF_SIGNATURE_POSITION/);
 });
 
 test("delivery lifecycle on a real locked order, local storage and transactional outbox", async (t) => {

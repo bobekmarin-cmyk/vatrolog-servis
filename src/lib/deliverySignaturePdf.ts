@@ -1,13 +1,14 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, PageSizes, rgb } from "pdf-lib";
+import { BlendMode, PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFString, rgb } from "pdf-lib";
 import sharp from "sharp";
 import { z } from "zod";
 import { formatDateTimeHr } from "@/lib/dateFormat";
-import { DELIVERY_ACCEPTANCE_TEXT } from "@/lib/deliverySignatureContract";
 import { hashDocumentContent } from "@/lib/documentContentHash";
 import { pdfDigest } from "@/lib/deliveryNoteFiles";
+import { deliverySignature as layout } from "@/pdf/deliverySignatureLayout";
+import { locateLegacySignature } from "./legacyDeliverySignature";
 
 const pngPrefix = "data:image/png;base64,";
 const maxBytes = 512 * 1024;
@@ -37,10 +38,19 @@ export async function validateDeliverySignature(input: unknown, actorId: string)
     // Fully decode and flatten before embedding: no hidden transparent pixels,
     // metadata or extra chunks; a blank canvas is not an acceptance.
     const pixels = await image.flatten({ background: "white" }).greyscale().raw().toBuffer();
-    let ink = 0;
-    for (const pixel of pixels) if (pixel < 200) ink++;
+    let ink = 0, left = width, right = 0, top = height, bottom = 0;
+    for (let i = 0; i < pixels.length; i++) {
+      if (pixels[i] >= 200) continue;
+      ink++;
+      const x = i % width, y = Math.floor(i / width);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
     if (ink < 24 || ink > pixels.length * 0.8) throw new Error();
-    const png = await sharp(pixels, { raw: { width, height, channels: 1 } }).png().toBuffer();
+    const png = await sharp(pixels, { raw: { width, height, channels: 1 } })
+      .extract({ left, top, width: right - left + 1, height: bottom - top + 1 }).png().toBuffer();
     const requestHash = hashDocumentContent({ actorId, version, signerName, ink: pdfDigest(bytes) });
     return { png, signerName: signerName || null, version, requestHash };
   } catch {
@@ -48,32 +58,72 @@ export async function validateDeliverySignature(input: unknown, actorId: string)
   }
 }
 
-/** Append a receipt to the archived pages, regardless of the original page count/layout. */
+async function openUnsignedDelivery(original: Buffer) {
+  try {
+    const pdf = await PDFDocument.load(original, { updateMetadata: false });
+    // Only our unmodified portrait A4 exports have one raw content stream per
+    // page. Both stamped editions and the former appended receipts use arrays.
+    if (pdf.getCreator() !== "react-pdf" || !pdf.getPageCount()) throw new Error();
+    for (const page of pdf.getPages()) {
+      const { x, y, width, height } = page.getCropBox();
+      if (x !== 0 || y !== 0 || Math.abs(width - 595.28) > 0.1 || Math.abs(height - 841.89) > 0.1 ||
+          (page.node.lookupMaybe(PDFName.of("UserUnit"), PDFNumber)?.asNumber() ?? 1) !== 1 ||
+          page.getRotation().angle !== 0 || !(page.node.Contents() instanceof PDFRawStream)) throw new Error();
+    }
+    const names = pdf.catalog.lookupMaybe(PDFName.of("Names"), PDFDict)
+      ?.lookupMaybe(PDFName.of("Dests"), PDFDict)?.lookupMaybe(PDFName.of("Names"), PDFArray);
+    if (names?.size()) {
+      const dest = names.lookup(1, PDFArray);
+      const page = pdf.getPage(0);
+      if (names.size() !== 2 || names.lookup(0, PDFString).decodeText() !== layout.anchor ||
+          dest.get(0) !== page.ref || dest.get(1) !== PDFName.of("XYZ") ||
+          Math.abs(dest.lookup(3, PDFNumber).asNumber() - layout.lineTop) > 0.1) throw new Error();
+      return { pdf, page, y: layout.lineTop, inkHeight: layout.inkHeight, legacy: false };
+    }
+    const position = await locateLegacySignature(pdf, original);
+    if (!position) throw new Error();
+    return { pdf, ...position, legacy: true };
+  } catch (cause) {
+    throw new Error("PDF_SIGNATURE_POSITION", { cause });
+  }
+}
+
+/** Stamp a separate copy of the archive. Its number and issue date are already on the page. */
 export async function signDeliveryPdf(
   original: Buffer,
-  number: string,
+  _number: string,
   signedAt: Date,
   signature: Awaited<ReturnType<typeof validateDeliverySignature>>,
 ) {
-  const pdf = await PDFDocument.load(original, { updateMetadata: false });
+  const { pdf, page, y, inkHeight, legacy } = await openUnsignedDelivery(original);
   pdf.registerFontkit(fontkit);
   const fontBytes = await readFile(path.join(process.cwd(), "src/pdf/fonts/IBMPlexSans-Regular.ttf"));
   const font = await pdf.embedFont(fontBytes, { subset: true });
-  const page = pdf.addPage(PageSizes.A4);
+  const x = page.getWidth() - layout.margin - layout.width;
   const color = rgb(0.1, 0.16, 0.22);
-  function line(text: string, y: number, size = 12) {
-    page.drawText(text, { x: 48, y, size: Math.min(size, 498 / font.widthOfTextAtSize(text, 1)), font, color });
+  if (legacy) {
+    const label = "Potpis kupca";
+    page.drawText(label, {
+      font, size: 7, color, x: x + (layout.width - font.widthOfTextAtSize(label, 7)) / 2, y: y - 11,
+    });
   }
-  line("Potvrda preuzimanja", 750, 24);
-  line(`Otpremnica ${number}`, 710, 16);
-  line(DELIVERY_ACCEPTANCE_TEXT, 650, 14);
-  line(`Vrijeme potvrde: ${formatDateTimeHr(signedAt)} (Europe/Zagreb)`, 620);
-  line(`Preuzeo kupac${signature.signerName ? `: ${signature.signerName}` : ""}`, 565, 14);
+  const name = signature.signerName;
+  const maxWidth = x - layout.margin - 16;
+  const rows = name ? [name] : [];
+  if (name && font.widthOfTextAtSize(name, 7) > maxWidth) {
+    const chars = Array.from(name);
+    const middle = Math.ceil(chars.length / 2);
+    rows.splice(0, 1, chars.slice(0, middle).join(""), chars.slice(middle).join(""));
+  }
+  const size = Math.min(8.5, ...rows.map((row) => maxWidth / font.widthOfTextAtSize(row, 1)));
+  const lines = [`Datum potpisa: ${formatDateTimeHr(signedAt)}`, ...rows];
+  for (const [index, text] of lines.entries()) {
+    page.drawText(text, { font, color, x: layout.margin, y: y + 2 + 10 * (lines.length - index - 1), size });
+  }
   const image = await pdf.embedPng(signature.png);
-  const scaled = image.scaleToFit(370, 140);
-  page.drawImage(image, { x: 48, y: 400, ...scaled });
-  page.drawLine({ start: { x: 48, y: 397 }, end: { x: 430, y: 397 }, color, thickness: 0.7 });
-  line("Potpis kupca", 378, 10);
-  line(`SHA-256 izvorne otpremnice: ${pdfDigest(original)}`, 52, 9);
+  const scaled = image.scaleToFit(layout.width - 8, inkHeight);
+  page.drawImage(image, {
+    x: x + (layout.width - scaled.width) / 2, y, ...scaled, blendMode: BlendMode.Multiply,
+  });
   return Buffer.from(await pdf.save());
 }
