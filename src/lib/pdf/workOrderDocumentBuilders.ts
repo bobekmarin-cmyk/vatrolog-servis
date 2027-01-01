@@ -1,4 +1,5 @@
 import React, { type ComponentProps } from "react";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formatExtinguisherTypeParts } from "@/lib/formatExtinguisherType";
 import { renderPdfToBuffer } from "@/lib/renderPdfToBuffer";
@@ -212,6 +213,12 @@ export async function buildPrimkaPdf(workOrderId: string): Promise<BuiltPdf | nu
 }
 
 export type RegisterIssueSnapshot = {
+  order: {
+    number: string;
+    receivedAt: string;
+    note: string | null;
+    serviceContext: string;
+  };
   company: {
     name: string;
     oib: string;
@@ -264,7 +271,8 @@ export type RegisterIssueSnapshot = {
 /** Samo struktura RegisterPdfData + snimka za izdavanje zamrznutog upisnika. */
 export async function buildRegisterPdfData(
   workOrderId: string,
-  opts?: { registerDate?: Date; version?: number },
+  opts?: { registerDate?: Date; version?: number; snapshotOnly?: boolean },
+  db: Prisma.TransactionClient = prisma,
 ): Promise<{
   data: RegisterPdfData;
   companyId: string;
@@ -272,7 +280,7 @@ export async function buildRegisterPdfData(
   fileBase: string;
   snapshot: RegisterIssueSnapshot;
 } | null> {
-  const order = await prisma.workOrder.findUnique({
+  const order = await db.workOrder.findUnique({
     where: { id: workOrderId },
     include: {
       company: true,
@@ -359,7 +367,7 @@ export async function buildRegisterPdfData(
   const qrPayload = `VATROLOG:UPISNIK:${order.orderNumber}:${order.company.oib}`;
   let qrDataUrl: string | null = null;
   try {
-    qrDataUrl = await QRCode.toDataURL(qrPayload, { margin: 1, width: 180, errorCorrectionLevel: "M" });
+    if (!opts?.snapshotOnly) qrDataUrl = await QRCode.toDataURL(qrPayload, { margin: 1, width: 180, errorCorrectionLevel: "M" });
   } catch {
     qrDataUrl = null;
   }
@@ -418,6 +426,12 @@ export async function buildRegisterPdfData(
   };
 
   const snapshot: RegisterIssueSnapshot = {
+    order: {
+      number: order.orderNumber,
+      receivedAt: data.dates.receiptDate,
+      note: data.orderNote ?? null,
+      serviceContext: data.serviceFooterLine ?? "",
+    },
     company,
     customer: {
       id: cust.id,

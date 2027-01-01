@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { getOwnerSession } from "@/lib/ownerAuth";
 import { getActiveOwnerOrgId } from "@/lib/ownerOrg";
 import { ownerCanAccessDeliveryNote } from "@/lib/ownerPortalData";
-import { readPdf } from "@/lib/pdfStorage";
-import { prisma } from "@/lib/prisma";
+import { readDeliveryNotePdf } from "@/lib/deliveryNoteFiles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,16 +20,14 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const access = await ownerCanAccessDeliveryNote(orgId, id);
   if (!access) return new NextResponse("Not found", { status: 404 });
 
-  const note = await prisma.deliveryNote.findUnique({ where: { id }, select: { number: true } });
-
   let buffer: Buffer;
   try {
-    buffer = await readPdf(access.pdfStoragePath);
+    buffer = await readDeliveryNotePdf(access);
   } catch {
     return new NextResponse("PDF nije dostupan.", { status: 500 });
   }
 
-  const filename = `otpremnica-${(note?.number ?? id).replaceAll("/", "-")}.pdf`;
+  const filename = `otpremnica-${access.number.replace(/[^a-zA-Z0-9-]+/g, "_")}.pdf`;
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",

@@ -24,6 +24,11 @@ export default async function DeliveryNotePage({ params }: { params: Promise<{ i
     where: { id, companyId: session.companyId },
     include: {
       customer: true,
+      deliveryNotes: {
+        where: { companyId: session.companyId, supersededAt: null, pdfStoragePath: { not: null } },
+        select: { id: true },
+        take: 1,
+      },
       items: {
         orderBy: WORK_ORDER_ITEM_ORDER_BY,
         include: {
@@ -36,6 +41,7 @@ export default async function DeliveryNotePage({ params }: { params: Promise<{ i
   });
 
   if (!order) notFound();
+  if (order.deliveryNotes.length) redirect(`/work-orders/${id}/delivery-note/pdf`);
 
   // Grupiramo samo popunjene stavke po tipu (code+agent ili name+agent)
   const realItems = order.items.filter((i) => !i.isPlaceholder && i.extinguisher);

@@ -1,5 +1,13 @@
 import { prisma } from "@/lib/prisma";
 
+const deliveryIdentity = { companyId: true, customerId: true, departmentId: true } as const;
+type Recipient = { companyId: string; customerId: string | null; departmentId: string | null };
+
+function visibleToCustomer(note: Recipient | undefined, order: Recipient & { status: string }) {
+  return order.status === "LOCKED" && !!note?.customerId && note.companyId === order.companyId &&
+    note.customerId === order.customerId && note.departmentId === order.departmentId;
+}
+
 /**
  * Read-only agregacija podataka za Korisnički portal. Vlasnik vidi sve kupce
  * (po tvrtkama) s kojima aktivni OwnerOrg ima ACTIVE i nesakrivenu vezu —
@@ -159,7 +167,7 @@ export async function getOwnerWorkOrders(links: OwnerLinkInfo[], take = 50): Pro
     orderBy: { receivedAt: "desc" },
     select: {
       id: true,
-      companyId: true,
+      ...deliveryIdentity,
       orderNumber: true,
       receivedAt: true,
       finishedAt: true,
@@ -168,7 +176,7 @@ export async function getOwnerWorkOrders(links: OwnerLinkInfo[], take = 50): Pro
       items: { select: { id: true, servicedAt: true } },
       deliveryNotes: {
         where: { supersededAt: null, pdfStoragePath: { not: null } },
-        select: { id: true, number: true },
+        select: { id: true, number: true, ...deliveryIdentity },
         orderBy: { issuedAt: "desc" },
         take: 1,
       },
@@ -188,7 +196,8 @@ export async function getOwnerWorkOrders(links: OwnerLinkInfo[], take = 50): Pro
     locked: o.status === "LOCKED",
     itemsTotal: o.items.length,
     itemsServiced: o.items.filter((i) => i.servicedAt).length,
-    deliveryNote: o.deliveryNotes[0] ?? null,
+    deliveryNote: visibleToCustomer(o.deliveryNotes[0], o)
+      ? { id: o.deliveryNotes[0].id, number: o.deliveryNotes[0].number } : null,
     invoice:
       o.eracuniInvoice?.status === "ISSUED" && o.eracuniInvoice.pdfStoragePath
         ? { id: o.eracuniInvoice.id, number: o.eracuniInvoice.number }
@@ -220,7 +229,8 @@ export async function getOwnerDeliveryNotes(links: OwnerLinkInfo[], take = 100):
       pdfStoragePath: { not: null },
       OR: [...byCompany.entries()].map(([companyId, customerIds]) => ({
         companyId,
-        workOrder: { customerId: { in: customerIds } },
+        customerId: { in: customerIds },
+        workOrder: { companyId, customerId: { in: customerIds }, status: "LOCKED" },
       })),
     },
     orderBy: { issuedAt: "desc" },
@@ -228,13 +238,13 @@ export async function getOwnerDeliveryNotes(links: OwnerLinkInfo[], take = 100):
       id: true,
       number: true,
       issuedAt: true,
-      companyId: true,
-      workOrder: { select: { orderNumber: true } },
+      ...deliveryIdentity,
+      workOrder: { select: { orderNumber: true, status: true, ...deliveryIdentity } },
     },
     take,
   });
 
-  return notes.map((n) => ({
+  return notes.filter((n) => visibleToCustomer(n, n.workOrder)).map((n) => ({
     id: n.id,
     number: n.number,
     issuedAt: n.issuedAt,
@@ -266,13 +276,18 @@ export async function ownerCanAccessWorkOrder(ownerOrgId: string | null, workOrd
 }
 
 /** Provjeri da org ima ACTIVE (nesakrivenu) vezu s kupcem ove otpremnice. */
-export async function ownerCanAccessDeliveryNote(ownerOrgId: string | null, deliveryNoteId: string): Promise<{ companyId: string; pdfStoragePath: string } | null> {
+export async function ownerCanAccessDeliveryNote(ownerOrgId: string | null, deliveryNoteId: string) {
   if (!ownerOrgId) return null;
   const note = await prisma.deliveryNote.findUnique({
-    where: { id: deliveryNoteId },
-    select: { companyId: true, pdfStoragePath: true, workOrder: { select: { customerId: true } } },
+    where: { id: deliveryNoteId, supersededAt: null },
+    select: {
+      ...deliveryIdentity,
+      number: true, pdfStoragePath: true, originalPdfHash: true,
+      signedAt: true, signedPdfStoragePath: true, signedPdfHash: true,
+      workOrder: { select: { status: true, ...deliveryIdentity } },
+    },
   });
-  if (!note?.pdfStoragePath) return null;
+  if (!note?.pdfStoragePath || !visibleToCustomer(note, note.workOrder)) return null;
 
   const link = await prisma.ownerCustomerLink.findFirst({
     where: {
@@ -286,5 +301,5 @@ export async function ownerCanAccessDeliveryNote(ownerOrgId: string | null, deli
     select: { id: true },
   });
   if (!link) return null;
-  return { companyId: note.companyId, pdfStoragePath: note.pdfStoragePath };
+  return note;
 }

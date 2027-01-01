@@ -2,13 +2,14 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import AdminUsersClient from "./AdminUsersClient";
+import MobileDeliveryAccount from "./MobileDeliveryAccount";
 
 export default async function AdminUsersPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "ADMIN") redirect("/?forbidden=1");
 
-  const [accounts, recentTokens] = await Promise.all([
+  const [accounts, recentTokens, mobileAccount] = await Promise.all([
     prisma.accountUser.findMany({
       where: { companyId: session.companyId },
       orderBy: { username: "asc" },
@@ -36,6 +37,10 @@ export default async function AdminUsersPage() {
         usedAt: true,
       },
       orderBy: { createdAt: "desc" },
+    }),
+    prisma.mobileDeliveryAccount.findUnique({
+      where: { companyId: session.companyId },
+      select: { username: true, active: true },
     }),
   ]);
 
@@ -116,6 +121,7 @@ export default async function AdminUsersPage() {
       </div>
 
       <AdminUsersClient currentAccountId={session.accountUserId} accounts={data} />
+      <MobileDeliveryAccount initial={mobileAccount} />
     </main>
   );
 }

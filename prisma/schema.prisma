@@ -369,6 +369,7 @@ model Company {
 
   deliveryNotes            DeliveryNote[]
   deliveryNoteYearCounters DeliveryNoteYearCounter[]
+  mobileDeliveryAccount    MobileDeliveryAccount?
 
   ownerLinks         OwnerCustomerLink[]
   regularInspections RegularInspection[]
@@ -1024,6 +1025,7 @@ model WorkOrder {
 
   /// Izdani (zamrznuti) upisnici — nastaju automatski pri zaključavanju.
   registerIssues WorkOrderRegisterIssue[]
+  documentMailJobs DocumentMailJob[]
 
   /// Veza na račun u e-računima (najviše jedan po nalogu).
   eracuniInvoice WorkOrderInvoice?
@@ -1152,6 +1154,21 @@ model DeliveryNote {
   /// Službeni broj otpremnice koju ova zamjenjuje. Null za prvo izdavanje.
   replacesNumber  String?
 
+  /// Zamrznuti identiteti, ne mijenjaju se pri izmjeni naloga ili brisanju odjela.
+  customerId           String?
+  departmentId         String?
+  registerIssueId      String?
+  originalPdfHash      String?
+  signedAt             DateTime?
+  signedPdfStoragePath String?
+  signedPdfHash        String?
+  signedByName         String?
+  signatureChannel     String?
+  signatureActorId     String?
+  acceptanceText       String?
+  signedRegisterIssueId String?
+  signatureRequestHash String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1160,6 +1177,55 @@ model DeliveryNote {
   @@index([workOrderId])
   @@index([companyId, workOrderId, supersededAt])
   @@index([issuedByAccountUserId])
+}
+
+model MobileDeliveryAccount {
+  id           String @id @default(cuid())
+  companyId    String @unique
+  company      Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  username     String @unique
+  passwordHash String
+  active       Boolean @default(true)
+  version      Int @default(1)
+  sessions     MobileDeliverySession[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model MobileDeliverySession {
+  tokenHash     String @id
+  accountId     String
+  account       MobileDeliveryAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  version       Int
+  expiresAt     DateTime
+  lockedNoteId  String?
+  lockedVersion String?
+  createdAt     DateTime @default(now())
+
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+model DocumentMailJob {
+  id             String @id @default(cuid())
+  companyId      String
+  workOrderId    String
+  workOrder      WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  customerId     String
+  departmentId   String?
+  deliveryNoteId String
+  documentKind   String
+  documentId     String?
+  status         String @default("PENDING")
+  attempts       Int @default(0)
+  recipients     String @default("")
+  error          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([deliveryNoteId, documentKind])
+  @@index([status, updatedAt])
+  @@index([companyId, workOrderId])
 }
 
 /**
@@ -1420,6 +1486,11 @@ model InternalCodeCounter {
 model EmailLog {
   id String @id @default(cuid())
 
+  workOrderId       String?
+  documentKind      String?
+  documentId        String?
+  documentMailJobId String?
+
   /// Null za sistemske mailove vezane uz vendor (npr. test-send bez tvrtke).
   companyId String?
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -1454,6 +1525,7 @@ model EmailLog {
   status String
   error  String?
 
+  @@index([companyId, workOrderId, sentAt])
   @@index([companyId, month])
   @@index([customerId])
   @@index([accountUserId])

@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Mail } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useDialog } from "@/components/ui/useDialog";
-
-type DocKind = "primka" | "register" | "delivery-note";
+import { formatDateDdMmYyyy } from "@/lib/dateFormat";
+import DeliverySignaturePanel from "./DeliverySignaturePanel";
+import ExistingDeliverySignatureButton from "./ExistingDeliverySignatureButton";
+import { deliveryPdfUrl, issueWorkshopDelivery, WorkshopIssueError } from "./issueWorkshopDelivery";
+import { DocumentMailButton, DocumentMailDialog, useDocumentMail, type MailDocument } from "./WorkOrderDocumentMail";
 
 type PrimkaIssue = {
   id: string;
@@ -27,6 +30,7 @@ type DeliveryNoteRow = {
   number: string;
   issuedAtLabel: string;
   superseded: boolean;
+  signedAt: string | null;
   hasPdf: boolean;
 };
 
@@ -38,22 +42,11 @@ type Props = {
   mailConnected: boolean;
   mailDisabledTitle?: string;
   isLocked: boolean;
-  isAdmin: boolean;
-  deliveryNoteIssued: boolean;
-};
-
-const DOC_LABELS: Record<DocKind, string> = {
-  primka: "Primka",
-  register: "Upisnik",
-  "delivery-note": "Otpremnica",
+  role: "ADMIN" | "WORKSHOP";
 };
 
 function PdfIcon() {
   return <FileText size={15} strokeWidth={1.75} aria-hidden />;
-}
-
-function MailIcon() {
-  return <Mail size={15} strokeWidth={1.75} aria-hidden />;
 }
 
 function IconBtn({
@@ -72,7 +65,7 @@ function IconBtn({
   return (
     <button
       type="button"
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dadadd] text-[#55565c] hover:bg-[#f6f6f5] disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#dadadd] text-[#55565c] hover:bg-[#f6f6f5] disabled:cursor-not-allowed disabled:opacity-40"
       onClick={onClick}
       disabled={disabled}
       title={title}
@@ -91,21 +84,16 @@ export default function WorkOrderDocumentsMenu({
   mailConnected,
   mailDisabledTitle,
   isLocked,
-  isAdmin,
-  deliveryNoteIssued,
+  role,
 }: Props) {
   const router = useRouter();
   const dialog = useDialog();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [docsRevision, setDocsRevision] = useState(0);
 
-  const [mailKind, setMailKind] = useState<DocKind | null>(null);
-  const [mailPrimkaIssueId, setMailPrimkaIssueId] = useState<string | null>(null);
-  const [mailRegisterIssueId, setMailRegisterIssueId] = useState<string | null>(null);
-  const [mailDeliveryNoteId, setMailDeliveryNoteId] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [emailInput, setEmailInput] = useState(customerEmail ?? "");
+  const [mailDoc, setMailDoc] = useState<MailDocument | null>(null);
+  const mail = useDocumentMail(workOrderId, menuOpen || !!mailDoc);
 
   const [primkaIssues, setPrimkaIssues] = useState<PrimkaIssue[]>([]);
   const [canIssueNewPrimka, setCanIssueNewPrimka] = useState(false);
@@ -114,42 +102,63 @@ export default function WorkOrderDocumentsMenu({
 
   const [registerIssues, setRegisterIssues] = useState<RegisterIssue[]>([]);
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNoteRow[]>([]);
+  const [signableId, setSignableId] = useState<string | null>(null);
   const [docsLoading, setDocsLoading] = useState(false);
   const [registerIssueFailed, setRegisterIssueFailed] = useState(false);
-  const [canReissueDeliveryNote, setCanReissueDeliveryNote] = useState(false);
-  const [hasActiveDeliveryNote, setHasActiveDeliveryNote] = useState(deliveryNoteIssued);
+  const [issueKind, setIssueKind] = useState<"first" | "reissue" | null>(null);
+  const [signing, setSigning] = useState<"first" | "reissue" | null>(null);
+  const [docsError, setDocsError] = useState(false);
   const [issuingDeliveryNote, setIssuingDeliveryNote] = useState(false);
 
-  const loadPrimkaStatus = useCallback(async () => {
+  const loadPrimkaStatus = useCallback(async (signal?: AbortSignal) => {
     setPrimkaLoading(true);
     try {
-      const res = await fetch(`/api/work-orders/${workOrderId}/primka/issues`);
+      const res = await fetch(`/api/work-orders/${workOrderId}/primka/issues`, { signal });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) {
+      if (res.ok && !signal?.aborted) {
         setPrimkaIssues(data.issues ?? []);
         setCanIssueNewPrimka(!!data.canIssueNew);
       }
+    } catch {
+      if (!signal?.aborted) setCanIssueNewPrimka(false);
     } finally {
-      setPrimkaLoading(false);
+      if (!signal?.aborted) setPrimkaLoading(false);
     }
   }, [workOrderId]);
 
-  const loadIssuedDocs = useCallback(async () => {
+  const loadIssuedDocs = useCallback(async (signal: AbortSignal) => {
     setDocsLoading(true);
+    setDocsError(false);
+    setIssueKind(null);
+    setSignableId(null);
     try {
-      const res = await fetch(`/api/work-orders/${workOrderId}/register/issues`);
-      const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        setRegisterIssues(data.registerIssues ?? []);
-        setDeliveryNotes(data.deliveryNotes ?? []);
-        setRegisterIssueFailed(!!data.registerIssueFailed);
-        setCanReissueDeliveryNote(!!data.canReissueDeliveryNote);
-        setHasActiveDeliveryNote(!!data.hasActiveDeliveryNote);
+      const base = `/api/work-orders/${workOrderId}`;
+      const res = await fetch(`${base}/register/issues`, { signal, cache: "no-store" });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (signal.aborted) return;
+      setRegisterIssues(data.registerIssues ?? []);
+      setDeliveryNotes(data.deliveryNotes ?? []);
+      setRegisterIssueFailed(!!data.registerIssueFailed);
+      if (!isLocked || !data.locked) return;
+      const status = await fetch(`${base}/delivery-notes/status`, { signal, cache: "no-store" });
+      if (!status.ok) throw new Error();
+      const { active, canIssue, canReissue, canSign } = await status.json();
+      if (signal.aborted) return;
+      if (!active && !data.hasActiveDeliveryNote && canIssue) setIssueKind("first");
+      if (active && data.hasActiveDeliveryNote && active.signedAt === null && canSign === true &&
+          (role === "ADMIN" || role === "WORKSHOP")) {
+        setSignableId(active.id);
       }
+      if (active && data.hasActiveDeliveryNote && role === "ADMIN" && canReissue && data.canReissueDeliveryNote) {
+        setIssueKind("reissue");
+      }
+    } catch {
+      if (!signal.aborted) setDocsError(true);
     } finally {
-      setDocsLoading(false);
+      if (!signal.aborted) setDocsLoading(false);
     }
-  }, [workOrderId]);
+  }, [workOrderId, isLocked, role]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -158,11 +167,22 @@ export default function WorkOrderDocumentsMenu({
         setMenuOpen(false);
       }
     }
+    const controller = new AbortController();
     document.addEventListener("mousedown", onDoc);
-    void loadPrimkaStatus();
-    void loadIssuedDocs();
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [menuOpen, loadPrimkaStatus, loadIssuedDocs]);
+    void loadPrimkaStatus(controller.signal);
+    void loadIssuedDocs(controller.signal);
+    return () => {
+      controller.abort();
+      document.removeEventListener("mousedown", onDoc);
+    };
+  }, [menuOpen, docsRevision, loadPrimkaStatus, loadIssuedDocs]);
+
+  function showDocuments() {
+    setDocsLoading(true);
+    setDocsRevision((value) => value + 1);
+    mail.refresh();
+    setMenuOpen(true);
+  }
 
   const lockedTitle = "Dokument je dostupan nakon zaključavanja naloga.";
 
@@ -174,10 +194,6 @@ export default function WorkOrderDocumentsMenu({
 
   function registerUrl(issueId: string) {
     return `/work-orders/${workOrderId}/register/pdf?issue=${encodeURIComponent(issueId)}`;
-  }
-
-  function deliveryNoteUrl(noteId: string) {
-    return `/work-orders/${workOrderId}/delivery-note/pdf?note=${encodeURIComponent(noteId)}`;
   }
 
   function openUrl(url: string) {
@@ -213,100 +229,43 @@ export default function WorkOrderDocumentsMenu({
     if (id) openUrl(primkaUrl(id));
   }
 
-  async function issueDeliveryNote(kind: "first" | "reissue") {
-    if (issuingDeliveryNote) return;
-    if (kind === "reissue") {
-      const ok = await dialog.confirm({
-        title: "Izdaj otpremnicu",
-        message: "Dodijelit će se novi službeni broj. Stara otpremnica ostaje u arhivi. Nastaviti?",
-        confirmLabel: "Izdaj otpremnicu",
-        danger: true,
-      });
-      if (!ok) return;
-    }
+  async function issueDeliveryNote(withSignature: boolean) {
+    if (issuingDeliveryNote || !issueKind || !isLocked || docsLoading) return;
+    setMenuOpen(false);
     setIssuingDeliveryNote(true);
     try {
-      const path =
-        kind === "reissue"
-          ? `/api/work-orders/${workOrderId}/delivery-notes/reissue`
-          : `/api/work-orders/${workOrderId}/delivery-notes/issue`;
-      const res = await fetch(path, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        await dialog.alert({
-          title: "Izdaj otpremnicu",
-          message: data.error || "Izdavanje nije uspjelo.",
-          variant: res.status === 409 ? "warning" : "error",
+      if (issueKind === "reissue") {
+        const ok = await dialog.confirm({
+          title: "Zamijeni otpremnicu",
+          message: "Dodijelit će se novi službeni broj. Stara otpremnica ostaje u arhivi. Nastaviti?",
+          confirmLabel: withSignature ? "Nastavi na potpis" : "Izdaj otpremnicu bez potpisa",
+          danger: true,
         });
-        await loadIssuedDocs();
+        if (!ok) return;
+      }
+      if (withSignature) {
+        setSigning(issueKind);
         return;
       }
-      await loadIssuedDocs();
+      await issueWorkshopDelivery(workOrderId, issueKind);
+      showDocuments();
       router.refresh();
-      if (data.deliveryNoteId) {
-        openUrl(deliveryNoteUrl(data.deliveryNoteId));
-      }
+    } catch (error) {
+      await dialog.alert({
+        title: "Izdaj otpremnicu",
+        message: error instanceof Error ? error.message : "Izdavanje nije uspjelo.",
+        variant: error instanceof WorkshopIssueError && error.status === 409 ? "warning" : "error",
+      });
+      router.refresh();
     } finally {
       setIssuingDeliveryNote(false);
     }
   }
 
-  function openMailModal(
-    kind: DocKind,
-    ids?: { primkaIssueId?: string; registerIssueId?: string; deliveryNoteId?: string },
-  ) {
-    setEmailInput(customerEmail ?? "");
-    setError(null);
-    setMailPrimkaIssueId(ids?.primkaIssueId ?? null);
-    setMailRegisterIssueId(ids?.registerIssueId ?? null);
-    setMailDeliveryNoteId(ids?.deliveryNoteId ?? null);
-    setMailKind(kind);
+  function openMailModal(doc: MailDocument) {
+    setMailDoc(doc);
     setMenuOpen(false);
-  }
-
-  async function handleSend() {
-    if (!mailKind) return;
-    const trimmed = emailInput.trim();
-    if (!trimmed) {
-      setError("Unesite barem jednu email adresu");
-      return;
-    }
-    setSending(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/gmail/send-work-order-pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          workOrderId,
-          kind: mailKind,
-          toEmail: trimmed,
-          ...(mailKind === "primka" && mailPrimkaIssueId ? { primkaIssueId: mailPrimkaIssueId } : {}),
-          ...(mailKind === "register" && mailRegisterIssueId
-            ? { registerIssueId: mailRegisterIssueId }
-            : {}),
-          ...(mailKind === "delivery-note" && mailDeliveryNoteId
-            ? { deliveryNoteId: mailDeliveryNoteId }
-            : {}),
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || `Greška ${res.status}`);
-      }
-      setMailKind(null);
-      setMailPrimkaIssueId(null);
-      setMailRegisterIssueId(null);
-      setMailDeliveryNoteId(null);
-      router.refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Nepoznata greška");
-    } finally {
-      setSending(false);
-    }
+    mail.refresh();
   }
 
   const primkaNewDisabled = !canIssueNewPrimka || issuingPrimka || primkaLoading;
@@ -317,8 +276,6 @@ export default function WorkOrderDocumentsMenu({
       : "Nema podataka za izdavanje primke";
 
   const issuedNotes = deliveryNotes.filter((n) => n.hasPdf);
-  const showFirstIssue = isLocked && !hasActiveDeliveryNote;
-  const showReissue = isLocked && hasActiveDeliveryNote && isAdmin && canReissueDeliveryNote;
 
   return (
     <>
@@ -326,7 +283,8 @@ export default function WorkOrderDocumentsMenu({
         <button
           type="button"
           className="btn btn-outline px-4"
-          onClick={() => setMenuOpen((v) => !v)}
+          disabled={issuingDeliveryNote}
+          onClick={() => menuOpen ? setMenuOpen(false) : showDocuments()}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
         >
@@ -339,7 +297,7 @@ export default function WorkOrderDocumentsMenu({
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-0 top-full z-30 mt-1 w-80 rounded-lg border border-[#dadadd] bg-white py-1.5"
+            className="absolute right-0 top-full z-30 mt-1 max-h-[70dvh] w-80 overflow-y-auto rounded-lg border border-[#dadadd] bg-white py-1.5 max-sm:fixed max-sm:inset-x-3 max-sm:top-16 max-sm:w-auto"
           >
             <div className="pb-1">
               <div className="px-3 py-1.5 text-sm font-medium text-[#1d1d1f]">Primke</div>
@@ -367,18 +325,8 @@ export default function WorkOrderDocumentsMenu({
                         >
                           <PdfIcon />
                         </IconBtn>
-                        <IconBtn
-                          disabled={!mailConnected}
-                          title={
-                            mailConnected
-                              ? "Pošalji ovu primku na mail"
-                              : (mailDisabledTitle ?? "Mail nije konfiguriran")
-                          }
-                          ariaLabel={`Pošalji primku ${issue.version}`}
-                          onClick={() => openMailModal("primka", { primkaIssueId: issue.id })}
-                        >
-                          <MailIcon />
-                        </IconBtn>
+                        <DocumentMailButton mail={mail} onOpen={openMailModal}
+                          doc={{ kind: "primka", documentId: issue.id, label: `Primka #${issue.version}` }} />
                       </span>
                     </div>
                   ))}
@@ -431,20 +379,8 @@ export default function WorkOrderDocumentsMenu({
                           >
                             <PdfIcon />
                           </IconBtn>
-                          <IconBtn
-                            disabled={disabled || !mailConnected}
-                            title={
-                              disabled
-                                ? lockedTitle
-                                : !mailConnected
-                                  ? (mailDisabledTitle ?? "Mail nije konfiguriran")
-                                  : "Pošalji ovaj upisnik na mail"
-                            }
-                            ariaLabel={`Pošalji upisnik ${issue.version}`}
-                            onClick={() => openMailModal("register", { registerIssueId: issue.id })}
-                          >
-                            <MailIcon />
-                          </IconBtn>
+                          <DocumentMailButton mail={mail} onOpen={openMailModal} disabled={disabled ? lockedTitle : undefined}
+                            doc={{ kind: "register", documentId: issue.id, label: `Upisnik #${issue.version}` }} />
                         </span>
                       </div>
                     );
@@ -475,36 +411,35 @@ export default function WorkOrderDocumentsMenu({
                         key={note.id}
                         className="flex items-center justify-between gap-2 px-3 py-1"
                       >
-                        <span className={`min-w-0 text-sm ${disabled ? "text-[#55565c]" : "text-[#1d1d1f]"}`}>
+                        <div className={`min-w-0 text-sm ${disabled ? "text-[#55565c]" : "text-[#1d1d1f]"}`}>
                           Otpremnica {note.number}
-                          <span className="ml-1.5 text-[11px] tabular-nums text-[#55565c]">
-                            {note.issuedAtLabel}
+                          <span className="block text-xs tabular-nums text-[#55565c]">
+                            <span>Izdana {note.issuedAtLabel}</span>
                             {note.superseded ? " · zamijenjena" : ""}
+                            {note.signedAt ? (
+                              <time className="block text-emerald-700" dateTime={note.signedAt}>
+                                Potpisana {formatDateDdMmYyyy(new Date(note.signedAt))}
+                              </time>
+                            ) : " · bez potpisa"}
                           </span>
-                        </span>
+                          {!disabled && !note.superseded && note.signedAt === null && note.id === signableId && (
+                            <div className="mt-1">
+                              <ExistingDeliverySignatureButton workOrderId={workOrderId} deliveryNoteId={note.id}
+                                onRefresh={showDocuments} />
+                            </div>
+                          )}
+                        </div>
                         <span className="flex shrink-0 gap-1">
                           <IconBtn
                             disabled={disabled}
                             title={disabled ? lockedTitle : "Otvori PDF otpremnice"}
                             ariaLabel={`Otvori PDF otpremnice ${note.number}`}
-                            onClick={() => openUrl(deliveryNoteUrl(note.id))}
+                            onClick={() => openUrl(deliveryPdfUrl(workOrderId, note.id))}
                           >
                             <PdfIcon />
                           </IconBtn>
-                          <IconBtn
-                            disabled={disabled || !mailConnected}
-                            title={
-                              disabled
-                                ? lockedTitle
-                                : !mailConnected
-                                  ? (mailDisabledTitle ?? "Mail nije konfiguriran")
-                                  : "Pošalji ovu otpremnicu na mail"
-                            }
-                            ariaLabel={`Pošalji otpremnicu ${note.number}`}
-                            onClick={() => openMailModal("delivery-note", { deliveryNoteId: note.id })}
-                          >
-                            <MailIcon />
-                          </IconBtn>
+                          <DocumentMailButton mail={mail} onOpen={openMailModal} disabled={disabled ? lockedTitle : undefined}
+                            doc={{ kind: "delivery-note", documentId: note.id, label: `Otpremnica ${note.number}` }} />
                         </span>
                       </div>
                     );
@@ -518,29 +453,27 @@ export default function WorkOrderDocumentsMenu({
                 </div>
               )}
 
-              {showFirstIssue ? (
-                <div className="px-3 pt-1 pb-1.5">
+              {docsError ? (
+                <p role="alert" className="px-3 text-xs text-red-800">Nije moguće provjeriti dokumente. Ponovno otvorite izbornik.</p>
+              ) : null}
+              {isLocked && !docsLoading && issueKind ? (
+                <div className="space-y-1.5 px-3 pt-1 pb-1.5">
+                  {issueKind === "reissue" && <p className="text-xs text-amber-800">Novo izdanje zamijenit će postojeću otpremnicu.</p>}
                   <button
                     type="button"
                     className="btn btn-primary w-full text-sm"
                     disabled={issuingDeliveryNote}
-                    onClick={() => void issueDeliveryNote("first")}
+                    onClick={() => void issueDeliveryNote(true)}
                   >
-                    {issuingDeliveryNote ? "Izdajem…" : "Izdaj otpremnicu"}
+                    Izdaj otpremnicu s potpisom
                   </button>
-                </div>
-              ) : null}
-
-              {showReissue ? (
-                <div className="px-3 pt-1 pb-1.5">
                   <button
                     type="button"
-                    className="btn btn-outline w-full text-sm text-amber-800 border-amber-300"
+                    className="btn btn-outline w-full text-sm"
                     disabled={issuingDeliveryNote}
-                    title="Izdaj otpremnicu s novim službenim brojem"
-                    onClick={() => void issueDeliveryNote("reissue")}
+                    onClick={() => void issueDeliveryNote(false)}
                   >
-                    {issuingDeliveryNote ? "Izdajem…" : "Izdaj otpremnicu"}
+                    Izdaj otpremnicu bez potpisa
                   </button>
                 </div>
               ) : null}
@@ -549,63 +482,18 @@ export default function WorkOrderDocumentsMenu({
         )}
       </div>
 
-      {mailKind ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-md bg-white p-5">
-            <h3 className="text-lg font-bold">Slanje — {DOC_LABELS[mailKind]}</h3>
-            <div className="mt-3 space-y-2 text-sm">
-              <div>
-                <span className="text-[#55565c]">Nalog:</span>{" "}
-                <span className="font-medium">{orderNumber}</span>
-              </div>
-              <div>
-                <span className="text-[#55565c]">Kupac:</span>{" "}
-                <span className="font-medium">{customerName}</span>
-              </div>
-              <div>
-                <label className="text-[#55565c]">Email:</label>
-                <input
-                  type="text"
-                  className="mt-1 w-full rounded-md border border-[#dadadd] px-3 py-1.5 text-sm focus:border-[#b41238] focus:outline-none focus:ring-2 focus:ring-[#fff2f4]"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="email@primjer.hr, drugi@primjer.hr"
-                />
-                <p className="mt-1 text-[11px] text-[#55565c]">Više adresa odvojite zarezom</p>
-              </div>
-            </div>
-
-            <p className="mt-3 text-sm text-[#55565c]">
-              {DOC_LABELS[mailKind]} će biti poslan kao PDF prilog na navedene adrese.
-            </p>
-
-            {error && (
-              <div className="mt-3 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">
-                {error}
-              </div>
-            )}
-
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn btn-outline px-4"
-                onClick={() => {
-                  setMailKind(null);
-                  setMailPrimkaIssueId(null);
-                  setMailRegisterIssueId(null);
-                  setMailDeliveryNoteId(null);
-                }}
-                disabled={sending}
-              >
-                Odustani
-              </button>
-              <button type="button" className="btn btn-primary px-4" onClick={handleSend} disabled={sending}>
-                {sending ? "Šaljem…" : "Pošalji"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {mailDoc && (
+        <DocumentMailDialog mail={mail} doc={mailDoc} onClose={() => setMailDoc(null)}
+          workOrderId={workOrderId} orderNumber={orderNumber} customerName={customerName} customerEmail={customerEmail}
+          disabled={mailConnected ? undefined : mailDisabledTitle ?? "E-pošta nije konfigurirana."} />
+      )}
+      {signing && (
+        <DeliverySignaturePanel workOrderId={workOrderId} kind={signing}
+          onCancel={() => setSigning(null)} onIssued={() => {
+            setSigning(null);
+            showDocuments();
+          }} />
+      )}
     </>
   );
 }
