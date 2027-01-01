@@ -14,8 +14,12 @@ const pdf = Buffer.from(await doc.save());
 const version = "a".repeat(64);
 const pad = (page) => page.locator("dialog canvas[aria-labelledby=signature-label]");
 const save = (page) => page.getByRole("button", { name: "Spremi potpis" });
-const confirm = (page) => page.getByRole("checkbox", { name: "Potvrđujem preuzimanje navedenih stavki." });
+const unsignedIssue = (page) => page.getByRole("button", { name: "Izdaj bez potpisa", exact: true });
 const btn = (page, name) => page.getByRole("button", { name, exact: true });
+async function assertNoAcceptanceCheckbox(page) {
+  assert.equal(await page.getByRole("checkbox", { name: "Potvrđujem preuzimanje navedenih stavki." }).count(), 0);
+  assert.equal(await page.getByText("Potvrđujem preuzimanje navedenih stavki.").count(), 0);
+}
 
 async function draw(page, input) {
   await pad(page).scrollIntoViewIfNeeded();
@@ -87,7 +91,8 @@ async function mobile() {
   await page.getByText("Druga stranica", { exact: true }).waitFor({ state: "attached" });
   await btn(page, "Povećaj prikaz").click();
   assert.equal(await page.locator("dialog").evaluate((d) => d.scrollWidth <= d.clientWidth), true);
-  await confirm(page).check();
+  await assertNoAcceptanceCheckbox(page);
+  assert.equal(await unsignedIssue(page).count(), 0, "mobile signing is not an issue flow");
   assert(await save(page).isDisabled());
   await pad(page).tap();
   assert(await save(page).isDisabled(), "dot");
@@ -101,7 +106,7 @@ async function mobile() {
   await btn(page, "Odustani").click();
   assert.equal(requests.length, 0);
   await btn(page, "Pregledaj i potpiši").click();
-  await confirm(page).check();
+  await assertNoAcceptanceCheckbox(page);
   assert(await save(page).isDisabled(), "cancel discards signature");
   await pad(page).scrollIntoViewIfNeeded();
   const { x, y } = await pad(page).boundingBox();
@@ -138,8 +143,8 @@ async function workshop(id) {
   const submitted = [];
   const base = `/api/work-orders/${id}`;
   const menu = btn(page, "Dokumenti");
-  const signed = btn(page, "Izdaj otpremnicu s potpisom");
-  const unsigned = btn(page, "Izdaj otpremnicu bez potpisa");
+  const issue = btn(page, "Izdaj otpremnicu");
+  const unsigned = unsignedIssue(page);
   const signExisting = btn(page, "Potpiši");
   let mocked = false;
   let changed = false;
@@ -206,8 +211,11 @@ async function workshop(id) {
   });
   await page.goto(`/work-orders/${id}`);
   await menu.click();
-  await signed.click();
-  await confirm(page).check();
+  assert.equal(await btn(page, "Izdaj otpremnicu s potpisom").count(), 0);
+  assert.equal(await btn(page, "Izdaj otpremnicu bez potpisa").count(), 0);
+  await issue.click();
+  await assertNoAcceptanceCheckbox(page);
+  await unsigned.waitFor();
   await page.getByLabel(/Ime i prezime primatelja/).fill("  Test Primatelj  ");
   await draw(page, "mouse");
   assert(await save(page).isEnabled());
@@ -230,18 +238,17 @@ async function workshop(id) {
   mocked = true;
   await menu.click();
   await page.getByRole("button", { name: /E-pošta: Otpremnica 01-270002 — Poslužitelj je prihvatio/ }).waitFor();
-  assert(!await signed.count() && !await unsigned.count(), "new register alone is not a replacement");
+  assert(!await issue.count(), "new register alone is not a replacement");
   await page.getByRole("button", { name: /E-pošta: Otpremnica 01-270001 — Slanje nije uspjelo/ }).click();
   await page.getByText("Provjerite adresu.").waitFor();
   assert.match(await page.locator("dialog").innerText(), /test@example.invalid/);
   await btn(page, "Zatvori").click();
   changed = true;
-  for (const option of [signed, unsigned]) {
-    await menu.click();
-    await option.click();
-    await page.getByText("Zamijeni otpremnicu").waitFor();
-    await btn(page, "Odustani").click();
-  }
+  await menu.click();
+  await page.getByText("Novo izdanje zamijenit će postojeću otpremnicu.").waitFor();
+  await issue.click();
+  await page.getByText("Zamijeni otpremnicu").waitFor();
+  await btn(page, "Odustani").click();
   assert.equal(submitted.length, 1, "no issue or email on cancel");
   mocked = false;
   issueSuccess = true;
@@ -250,6 +257,7 @@ async function workshop(id) {
   const pdfRequest = () => page.context().waitForEvent("request", (req) => req.url() === baseURL + pdfPath);
   const inPopup = pdfRequest();
   const popup = page.waitForEvent("popup");
+  await issue.click();
   await unsigned.click();
   const tab = await popup;
   assert((await inPopup).frame().page() === tab);
@@ -261,7 +269,8 @@ async function workshop(id) {
   await page.getByRole("button", { name: /E-pošta: Otpremnica 01-270002 — Nije poslano/ }).waitFor();
   await signExisting.click();
   await page.getByText("Otpremnica za pregled", { exact: true }).waitFor({ state: "attached" });
-  await confirm(page).check();
+  await assertNoAcceptanceCheckbox(page);
+  assert.equal(await unsigned.count(), 0, "existing signature cannot issue unsigned");
   await draw(page, "mouse");
   await save(page).click();
   await page.getByText(/Pregled više nije aktualan/).waitFor();
@@ -284,7 +293,7 @@ async function workshop(id) {
   signVersion = "b".repeat(64);
   await menu.click();
   await signExisting.click();
-  await confirm(page).check();
+  await assertNoAcceptanceCheckbox(page);
   assert(await save(page).isDisabled(), "new preview must not retain ink");
   await draw(page, "mouse");
   await save(page).click();
@@ -308,8 +317,8 @@ async function workshop(id) {
   await menu.click();
   mocked = false;
   await menu.click();
-  await signed.click();
-  await confirm(page).check();
+  await issue.click();
+  await assertNoAcceptanceCheckbox(page);
   await draw(page, "mouse");
   await page.evaluate(() => { window.open = () => null; });
   const inPlace = pdfRequest();

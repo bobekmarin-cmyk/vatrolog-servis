@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { DELIVERY_ACCEPTANCE_TEXT, type DeliverySignatureInput } from "@/lib/deliverySignatureContract";
+import { type DeliverySignatureInput } from "@/lib/deliverySignatureContract";
 import DeliverySignatureCanvas from "./DeliverySignatureCanvas";
 import { deliverySignUrl, issueWorkshopDelivery, signWorkshopDelivery, WorkshopIssueError } from "./issueWorkshopDelivery";
 import styles from "./DeliverySignaturePanel.module.css";
@@ -51,12 +51,13 @@ function SigningSession({ props, url, retry }: { props: Props; url: string; retr
   const submitting = useRef(false);
   const [version, setVersion] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [accepted, setAccepted] = useState(false);
   const [valid, setValid] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [issuingUnsigned, setIssuingUnsigned] = useState(false);
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
-  const locked = !version || saving || stale;
+  const locked = !version || saving || issuingUnsigned || stale;
+  const canIssueUnsigned = props.source !== "mobile" && props.source !== "existing";
 
   useEffect(() => {
     const dialog = dialogRef.current!;
@@ -70,7 +71,7 @@ function SigningSession({ props, url, retry }: { props: Props; url: string; retr
   }, []);
 
   async function save() {
-    if (submitting.current || locked || !accepted || !version || !valid || !canvasRef.current) return;
+    if (submitting.current || locked || !version || !valid || !canvasRef.current) return;
     submitting.current = true;
     setSaving(true);
     setError("");
@@ -104,6 +105,26 @@ function SigningSession({ props, url, retry }: { props: Props; url: string; retr
     }
   }
 
+  async function issueUnsigned() {
+    if (!("kind" in props) || submitting.current || saving || issuingUnsigned || stale) return;
+    submitting.current = true;
+    setIssuingUnsigned(true);
+    setError("");
+    try {
+      const noteId = await issueWorkshopDelivery(props.workOrderId, props.kind);
+      router.refresh();
+      props.onIssued(noteId);
+    } catch (err) {
+      if (err instanceof WorkshopIssueError && [401, 403, 404, 409].includes(err.status)) {
+        setStale(true);
+        router.refresh();
+      }
+      setError(err instanceof Error ? err.message : "Izdavanje nije uspjelo.");
+      submitting.current = false;
+      setIssuingUnsigned(false);
+    }
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -116,7 +137,7 @@ function SigningSession({ props, url, retry }: { props: Props; url: string; retr
     >
       <div className={styles.header}>
         <h2 id="sign-title" tabIndex={-1} autoFocus>Potpis otpremnice</h2>
-        <button type="button" className="btn btn-outline" onClick={props.onCancel} disabled={saving}>
+        <button type="button" className="btn btn-outline" onClick={props.onCancel} disabled={saving || issuingUnsigned}>
           Odustani
         </button>
       </div>
@@ -128,21 +149,22 @@ function SigningSession({ props, url, retry }: { props: Props; url: string; retr
             <input className="input" type="text" maxLength={100} autoComplete="off"
               value={name} disabled={locked} onChange={(event) => setName(event.target.value)} />
           </label>
-          <label className={styles.confirmation}>
-            <input type="checkbox" checked={accepted} disabled={locked}
-              onChange={(event) => setAccepted(event.target.checked)} />
-            {DELIVERY_ACCEPTANCE_TEXT}
-          </label>
           <DeliverySignatureCanvas canvasRef={canvasRef} disabled={locked} onValidChange={setValid} />
           {error ? (
             <p className="rounded-md bg-red-50 p-3 text-red-800" role="alert">
               {error} {stale ? "Zatvorite pregled i provjerite stanje naloga." : null}
             </p>
           ) : null}
-          <button type="button" className="btn btn-primary w-full" disabled={locked || !accepted || !valid}
+          <button type="button" className="btn btn-primary w-full" disabled={locked || !valid}
             onClick={() => void save()}>
             {saving ? "Spremam potpis…" : "Spremi potpis"}
           </button>
+          {canIssueUnsigned ? (
+            <button type="button" className="btn btn-outline w-full" disabled={saving || issuingUnsigned || stale}
+              onClick={() => void issueUnsigned()}>
+              {issuingUnsigned ? "Izdajem…" : "Izdaj bez potpisa"}
+            </button>
+          ) : null}
         </div>
       </div>
     </dialog>

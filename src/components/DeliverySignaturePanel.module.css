@@ -90,8 +90,6 @@
 .form input[type="text"] { font-size: 1rem; min-height: 44px; }
 .form label { font-weight: 500; }
 .form:has(input:disabled) .pad { background: var(--background); }
-.confirmation { display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer; }
-.confirmation input { flex: none; width: 22px; height: 22px; accent-color: var(--brand); }
 
 .pad {
   position: relative;
