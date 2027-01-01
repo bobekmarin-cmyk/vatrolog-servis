@@ -380,6 +380,8 @@ export type TenantSendResult = {
   provider: MailProvider;
   messageId?: string;
   fromAddress: string;
+  /** SMTP može prihvatiti samo dio primatelja iste poruke. */
+  accepted?: string[];
 };
 
 export class TenantMailNotConfiguredError extends Error {
@@ -479,7 +481,7 @@ async function sendViaGmail(input: TenantSendInput): Promise<TenantSendResult> {
     return { ok: true, provider: "GMAIL", fromAddress };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    if (!(msg.includes("401") || msg.includes("403"))) {
+    if (!/^Gmail send failed: (401|403)\b/.test(msg)) {
       throw new TenantMailSendError("GMAIL", msg, err);
     }
 
@@ -553,12 +555,15 @@ async function sendViaSmtp(input: TenantSendInput): Promise<TenantSendResult> {
       provider: "SMTP",
       messageId: info.messageId ?? undefined,
       fromAddress: cached.fromAddress,
+      accepted: info.accepted?.map((value: string | { address: string }) =>
+        typeof value === "string" ? value : value.address,
+      ),
     };
   } catch (err) {
     // Pri grešci uvijek invalidiraj cache — možda je promijenjena lozinka ili host nije dostupan.
     invalidateTransporter(input.companyId);
     const msg = err instanceof Error ? err.message : String(err);
-    logWarn("tenant_mail_smtp_failed", { companyId: input.companyId, to: input.to, error: msg });
+    logWarn("tenant_mail_smtp_failed", { companyId: input.companyId });
     throw new TenantMailSendError("SMTP", msg, err);
   }
 }
