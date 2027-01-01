@@ -80,7 +80,7 @@ export function WorkOrderMock() {
           </div>
         </div>
         <div className="rounded-lg bg-white/70 px-3 py-1 text-[10px] text-slate-500 ring-1 ring-slate-200">
-          Lokacija: Radionica · Način servisa: Dostavlja kupac · Kreirao: Moj Servis d.o.o.
+          Lokacija: Radionica · Način isporuke: Dostavlja kupac · Kreirao: Moj Servis d.o.o.
         </div>
       </div>
 
@@ -375,7 +375,7 @@ export function DeliveryNoteMock() {
 
         <div className="absolute inset-x-5 bottom-4 flex items-end justify-between border-t border-slate-200 pt-1.5 text-[6px] text-slate-400">
           <div className="max-w-[70%] leading-relaxed">
-            Lokacija: Radionica · Način servisa: Dostavlja kupac · Otpremnica prati
+            Način isporuke: Dostavlja kupac · Otpremnica prati
             servisirane vatrogasne aparate prilikom isporuke kupcu.
           </div>
           <div className="font-extrabold text-slate-950">

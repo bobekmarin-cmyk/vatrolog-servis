@@ -990,6 +990,13 @@ model WorkOrder {
   createdByAccountUserId String?
   createdByAccountUser   AccountUser? @relation("WorkOrderCreatedByAccountUser", fields: [createdByAccountUserId], references: [id], onDelete: SetNull)
 
+  /// Neobavezni broj ugovora s kupcem.
+  contractNumber String?
+  /// Kalendarski dan ugovora (Europe/Zagreb, pohranjen kao lokalni podne).
+  contractDate   DateTime?
+  /// Neobavezni broj narudžbenice.
+  purchaseOrderNumber String?
+
   dueAt      DateTime?
   startedAt  DateTime?
   finishedAt DateTime?

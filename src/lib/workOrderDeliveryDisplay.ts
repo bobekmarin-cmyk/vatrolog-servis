@@ -1,7 +1,7 @@
 import type { ReceiptDeliveryMode, ServiceLocationKind } from "@prisma/client";
 
 /**
- * Tekst za način servisa na radnom nalogu (UI + PDF).
+ * Tekst za način isporuke na radnom nalogu (UI + PDF).
  * Vozilo = uvijek na lokaciji kupca; stacionarni = kupac vs serviser; legacy ako nema podataka.
  */
 export function describeWorkOrderServiceContext(args: {

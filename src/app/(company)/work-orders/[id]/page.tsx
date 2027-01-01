@@ -11,6 +11,7 @@ import { customerDisplayName } from "@/lib/customerDisplay";
 import { displayManufacturer } from "@/lib/manufacturerDisplay";
 import WorkOrderDateForm from "@/components/WorkOrderDateForm";
 import EditWorkOrderCustomerButton from "@/components/EditWorkOrderCustomerButton";
+import EditWorkOrderHeaderButton from "@/components/EditWorkOrderHeaderButton";
 import ApparatusQtyPanel from "@/components/ApparatusQtyPanel";
 import AddPlaceholderButton from "@/components/AddPlaceholderButton";
 import LockWorkOrderButton from "@/components/LockWorkOrderButton";
@@ -164,7 +165,7 @@ export default async function ServiceViewPage({
     include: {
       customer: true,
       department: { select: { id: true, name: true } },
-      serviceLocation: { select: { kind: true, label: true } },
+      serviceLocation: { select: { id: true, kind: true, label: true } },
       createdByAccountUser: { select: { username: true } },
       items: {
         orderBy: WORK_ORDER_ITEM_ORDER_BY,
@@ -209,7 +210,7 @@ export default async function ServiceViewPage({
 
   // Sporedni upiti ne ovise jedan o drugom — paralelno da refresh nakon
   // spremanja u draweru bude što kraći.
-  const [plan, eracuniSettings, mailStatus, extinguisherCatalog] = await Promise.all([
+  const [plan, eracuniSettings, mailStatus, extinguisherCatalog, headerLocations] = await Promise.all([
     getCompanyPlan(session.companyId),
     prisma.companyERacuniSettings.findUnique({
       where: { companyId: session.companyId },
@@ -218,7 +219,31 @@ export default async function ServiceViewPage({
     getTenantMailStatus(session.companyId),
     // Katalog unaprijed — drawer se otvara odmah bez API čekanja.
     isLocked ? Promise.resolve(null) : loadExtinguisherFormCatalog(session.companyId),
+    isLocked
+      ? Promise.resolve([])
+      : prisma.companyServiceLocation.findMany({
+          where: {
+            companyId: session.companyId,
+            active: true,
+            accounts: { some: { role: "WORKSHOP", active: true } },
+          },
+          orderBy: [{ kind: "asc" }, { ordinal: "asc" }],
+          select: { id: true, kind: true, label: true },
+        }),
   ]);
+
+  const headerLocationOptions = [...headerLocations];
+  if (
+    !isLocked &&
+    order.serviceLocation &&
+    !headerLocationOptions.some((l) => l.id === order.serviceLocation!.id)
+  ) {
+    headerLocationOptions.unshift({
+      id: order.serviceLocation.id,
+      kind: order.serviceLocation.kind,
+      label: order.serviceLocation.label,
+    });
+  }
 
   const eracuniEnabled = !!eracuniSettings?.enabled && planAllows(plan, "INVOICING_INTEGRATIONS");
   const invoice = order.eracuniInvoice;
@@ -432,37 +457,77 @@ export default async function ServiceViewPage({
         </div>
       </div>
 
-      <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-xs text-[#1d1d1f] flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span>
-          <span className="font-medium text-[#55565c]">Lokacija:</span>{" "}
-          {order.serviceLocation ? (
-            <span className="inline-flex items-center gap-1">
-              <span
-                className={`badge badge-tight ${order.serviceLocation.kind === "STATIONARY" ? "badge-info" : "badge-success"}`}
-              >
-                {order.serviceLocation.kind === "STATIONARY" ? "S" : "V"}
+      <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] px-3 py-2 text-xs text-[#1d1d1f] flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span className="font-medium text-[#55565c]">Lokacija</span>
+            {order.serviceLocation ? (
+              <span className="inline-flex items-center gap-1">
+                <span
+                  className={`badge badge-tight ${order.serviceLocation.kind === "STATIONARY" ? "badge-info" : "badge-success"}`}
+                >
+                  {order.serviceLocation.kind === "STATIONARY" ? "S" : "V"}
+                </span>
+                <span className="truncate">{order.serviceLocation.label}</span>
               </span>
-              {order.serviceLocation.label}
+            ) : (
+              <span className="text-[#55565c]">—</span>
+            )}
+          </span>
+          <span className="inline-flex min-w-0 items-baseline gap-1.5">
+            <span className="font-medium text-[#55565c]">Način isporuke</span>
+            <span>
+              {describeWorkOrderServiceContext({
+                deliveryMode: order.deliveryMode,
+                serviceLocationKind: order.serviceLocation?.kind,
+              })}
             </span>
-          ) : (
-            <span className="text-[#55565c]">—</span>
-          )}
-        </span>
-        <span>
-          <span className="font-medium text-[#55565c]">Način servisa:</span>{" "}
-          {describeWorkOrderServiceContext({
-            deliveryMode: order.deliveryMode,
-            serviceLocationKind: order.serviceLocation?.kind,
-          })}
-        </span>
-        <span>
-          <span className="font-medium text-[#55565c]">Kreirao:</span>{" "}
-          {order.createdByAccountUser?.username ? (
-            <span className="font-mono">{order.createdByAccountUser.username}</span>
-          ) : (
-            <span className="text-[#55565c]">—</span>
-          )}
-        </span>
+          </span>
+          <span className="inline-flex min-w-0 items-baseline gap-1.5">
+            <span className="font-medium text-[#55565c]">Kreirao</span>
+            {order.createdByAccountUser?.username ? (
+              <span className="font-mono">{order.createdByAccountUser.username}</span>
+            ) : (
+              <span className="text-[#55565c]">—</span>
+            )}
+          </span>
+          {order.contractNumber ? (
+            <span className="inline-flex min-w-0 items-baseline gap-1.5">
+              <span className="font-medium text-[#55565c]">Ugovor</span>
+              <span className="truncate">{order.contractNumber}</span>
+            </span>
+          ) : null}
+          {order.contractDate ? (
+            <span className="inline-flex min-w-0 items-baseline gap-1.5">
+              <span className="font-medium text-[#55565c]">Datum ugovora</span>
+              <span>{fmtDotDate(order.contractDate)}</span>
+            </span>
+          ) : null}
+          {order.purchaseOrderNumber ? (
+            <span className="inline-flex min-w-0 items-baseline gap-1.5">
+              <span className="font-medium text-[#55565c]">Narudžbenica</span>
+              <span className="truncate">{order.purchaseOrderNumber}</span>
+            </span>
+          ) : null}
+        </div>
+        {!isLocked ? (
+          <EditWorkOrderHeaderButton
+            orderId={order.id}
+            isAdmin={session.role === "ADMIN"}
+            sessionLocationId={session.serviceLocationId ?? null}
+            locations={headerLocationOptions.map((l) => ({
+              id: l.id,
+              kind: l.kind as "STATIONARY" | "VEHICLE",
+              label: l.label,
+            }))}
+            serviceLocationId={order.serviceLocation?.id ?? headerLocationOptions[0]?.id ?? ""}
+            deliveryMode={order.deliveryMode}
+            createdByUsername={order.createdByAccountUser?.username ?? null}
+            contractNumber={order.contractNumber ?? ""}
+            contractDate={order.contractDate ? fmtDotDate(order.contractDate) : ""}
+            purchaseOrderNumber={order.purchaseOrderNumber ?? ""}
+          />
+        ) : null}
       </div>
 
       {/* INFO BLOKOVI */}

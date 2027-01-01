@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import WorkOrderLocationDeliveryPicker from "@/components/WorkOrderLocationDeliveryPicker";
+import WorkOrderOptionalHeaderFields from "@/components/WorkOrderOptionalHeaderFields";
 import ReceiptDatesFields from "@/components/ReceiptDatesFields";
 import ReceiptQuantityField from "@/components/ReceiptQuantityField";
 import {
@@ -162,6 +163,7 @@ export default async function NewWorkOrderPage({
               </summary>
               <textarea name="note" aria-label="Napomena" placeholder="Napomena" className="textarea block" rows={3} />
             </details>
+            <WorkOrderOptionalHeaderFields collapsible />
           </section>
         </div>
       </WorkOrderCreateForm>

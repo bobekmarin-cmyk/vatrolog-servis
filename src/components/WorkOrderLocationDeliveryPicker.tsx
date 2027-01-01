@@ -21,6 +21,7 @@ export default function WorkOrderLocationDeliveryPicker({
   sessionLocationId,
   isAdmin,
   initialLocationId,
+  initialDeliveryMode = "CUSTOMER",
 }: {
   locations: WoLocationOption[];
   /** Workshop: lokacija vezana uz račun; admin: uvijek null u smislu zaključavanja gumba */
@@ -28,6 +29,7 @@ export default function WorkOrderLocationDeliveryPicker({
   isAdmin: boolean;
   /** Već izračunat na serveru (izbjegava hydration mismatch). */
   initialLocationId: string;
+  initialDeliveryMode?: DeliveryChoice;
 }) {
   const byId = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
 
@@ -35,7 +37,9 @@ export default function WorkOrderLocationDeliveryPicker({
   const selected = byId.get(locationId);
   const isStationary = selected?.kind === "STATIONARY";
 
-  const [deliveryMode, setDeliveryMode] = useState<DeliveryChoice>("CUSTOMER");
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryChoice>(
+    initialDeliveryMode === "SERVISER" ? "SERVISER" : "CUSTOMER",
+  );
   const showLocationSelector = locations.length > 1;
 
   function lockedForAccount(locId: string): boolean {
@@ -114,7 +118,7 @@ export default function WorkOrderLocationDeliveryPicker({
 
       {isStationary ? (
         <fieldset className="min-w-0">
-          <legend className="label mb-1">Način preuzimanja</legend>
+          <legend className="label mb-1">Način isporuke</legend>
           <div className="grid grid-cols-2">
             {deliveryOptions.map(({ value, label, Icon }) => (
               <button
