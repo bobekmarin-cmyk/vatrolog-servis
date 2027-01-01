@@ -24,13 +24,31 @@ let redisClient: Redis | null = null;
 let loginLimiter: Ratelimit | null = null;
 const genericLimiters: Map<string, Ratelimit> = new Map();
 
+/** Kratki REST timeout: prijava ne smije čekati defaultnih ~4.5 s retryja. */
+const REDIS_TIMEOUT_MS = 400;
+
 function getRedis(): Redis | null {
   if (redisClient) return redisClient;
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
   if (!url || !token) return null;
-  redisClient = new Redis({ url, token });
+  // @upstash/redis 1.37.0: retry + signal (AbortSignal | (() => AbortSignal)).
+  redisClient = new Redis({
+    url,
+    token,
+    retry: { retries: 1, backoff: () => 50 },
+    signal: () => AbortSignal.timeout(REDIS_TIMEOUT_MS),
+  });
   return redisClient;
+}
+
+function logRedisUnavailable(scope: string, err: unknown, startedAt: number): void {
+  logWarn("rate_limit_redis_unavailable", {
+    scope,
+    err: err instanceof Error ? err.message : String(err),
+    name: err instanceof Error ? err.name : undefined,
+    elapsedMs: Date.now() - startedAt,
+  });
 }
 
 function getLoginLimiter(): Ratelimit | null {
@@ -64,6 +82,7 @@ export type RateLimitResult = { blocked: false } | { blocked: true; retryAfterSe
 export async function checkLoginRateLimit(key: string): Promise<RateLimitResult> {
   const limiter = getLoginLimiter();
   if (limiter) {
+    const startedAt = Date.now();
     try {
       const res = await limiter.limit(key);
       if (!res.success) {
@@ -72,11 +91,8 @@ export async function checkLoginRateLimit(key: string): Promise<RateLimitResult>
       }
       return { blocked: false };
     } catch (err) {
-      // Upstash koristi HTTP `fetch`; mrežni/DNS pad baca TypeError: fetch failed.
-      logWarn("rate_limit_redis_unavailable", {
-        scope: "login",
-        err: err instanceof Error ? err.message : String(err),
-      });
+      // Upstash koristi HTTP `fetch`; timeout, mrežni/DNS pad. Fallback ostaje memorija.
+      logRedisUnavailable("login", err, startedAt);
     }
   }
   // fallback — memorija (nema Redisa ili Redis nedostupan)
@@ -124,6 +140,7 @@ export async function checkRateLimit(
       });
       genericLimiters.set(scope, limiter);
     }
+    const startedAt = Date.now();
     try {
       const res = await limiter.limit(`${scope}:${key}`);
       if (!res.success) {
@@ -131,10 +148,7 @@ export async function checkRateLimit(
       }
       return { blocked: false };
     } catch (err) {
-      logWarn("rate_limit_redis_unavailable", {
-        scope,
-        err: err instanceof Error ? err.message : String(err),
-      });
+      logRedisUnavailable(scope, err, startedAt);
       // nastavi na memorijski fallback ispod
     }
   }

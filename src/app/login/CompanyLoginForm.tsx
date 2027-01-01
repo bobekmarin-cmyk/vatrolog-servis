@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import LoginPendingOverlay from "@/components/LoginPendingOverlay";
+import { loginFetchSignal, loginRequestErrorMessage } from "@/lib/loginRequest";
 
 export default function CompanyLoginForm() {
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +23,7 @@ export default function CompanyLoginForm() {
         body: formData,
         redirect: "follow",
         headers: { Accept: "application/json" },
+        signal: loginFetchSignal(),
       });
 
       if (res.status === 401) {
@@ -75,6 +78,8 @@ export default function CompanyLoginForm() {
       }
 
       setError("Došlo je do greške. Pokušajte ponovno.");
+    } catch (err) {
+      setError(loginRequestErrorMessage(err));
     } finally {
       if (!willRedirect) setIsPending(false);
     }
@@ -82,72 +87,77 @@ export default function CompanyLoginForm() {
 
   const busy = isPending || isRedirecting;
   const buttonLabel = isRedirecting ? "Preusmjeravanje…" : isPending ? "Prijava…" : "Prijavi se";
+  const overlayPhase = isRedirecting ? "success" : isPending ? "pending" : null;
 
   return (
-    <>
-      {error && (
-        <div
-          role="alert"
-          className="vl-auth-error"
-        >
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => setError(null)}
-            aria-label="Zatvori"
+    <div className="vl-login-pending-host">
+      <div inert={busy || undefined}>
+        {error && (
+          <div
+            role="alert"
+            className="vl-auth-error"
           >
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
-              <path d="M18 6L6 18" />
-              <path d="M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-      )}
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              aria-label="Zatvori"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
+                <path d="M18 6L6 18" />
+                <path d="M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
 
-      <form
-        className="vl-auth-form"
-        onSubmit={handleSubmit}
-        method="post"
-        action="/api/auth/login"
-      >
-        <div>
-          <label className="label" htmlFor="username">
-            Korisničko ime
-          </label>
-          <input
-            id="username"
-            name="username"
-            autoComplete="username"
-            className="input"
-            required
-            disabled={busy}
-          />
-        </div>
-
-        <div>
-          <label className="label" htmlFor="password">
-            Lozinka
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            className="input"
-            required
-            disabled={busy}
-          />
-        </div>
-
-        <button
-          className="btn btn-primary h-10 w-full"
-          type="submit"
-          disabled={busy}
+        <form
+          className="vl-auth-form"
+          onSubmit={handleSubmit}
+          method="post"
+          action="/api/auth/login"
           aria-busy={busy}
         >
-          {buttonLabel}
-        </button>
-      </form>
-    </>
+          <div>
+            <label className="label" htmlFor="username">
+              Korisničko ime
+            </label>
+            <input
+              id="username"
+              name="username"
+              autoComplete="username"
+              className="input"
+              required
+              disabled={busy}
+            />
+          </div>
+
+          <div>
+            <label className="label" htmlFor="password">
+              Lozinka
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              className="input"
+              required
+              disabled={busy}
+            />
+          </div>
+
+          <button
+            className="btn btn-primary h-10 w-full"
+            type="submit"
+            disabled={busy}
+            aria-busy={busy}
+          >
+            {buttonLabel}
+          </button>
+        </form>
+      </div>
+      <LoginPendingOverlay phase={overlayPhase} />
+    </div>
   );
 }
