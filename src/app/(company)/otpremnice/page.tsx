@@ -19,7 +19,6 @@ export const metadata = { title: "Otpremnice" };
 export default async function DeliveryNotesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.role !== "ADMIN") redirect("/dashboard");
   const features = await getCompanyFeatures(session.companyId);
   if (!isFeatureEnabledForRole(session.role, features, FEATURE_KEYS.WORK_ORDERS)) redirect("/?forbidden=1");
   const query = registryFilters(await searchParams);

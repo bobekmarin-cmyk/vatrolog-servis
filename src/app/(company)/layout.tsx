@@ -84,7 +84,6 @@ export default async function CompanyLayout({ children }: { children: React.Reac
           label: "Otpremnice",
           icon: "delivery-notes",
           featureKey: "WORK_ORDERS",
-          adminOnly: true,
         },
         {
           href: "/warehouse/parts",
