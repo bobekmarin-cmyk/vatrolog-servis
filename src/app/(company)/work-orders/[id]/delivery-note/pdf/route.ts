@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/auth";
+import { workshopDeliverySession } from "@/lib/workshopDeliverySession";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
@@ -10,8 +10,11 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
+  const session = await workshopDeliverySession();
+  if (session instanceof Response) {
+    if (session.status === 401) redirect("/login");
+    return session;
+  }
 
   const { id } = await params;
 

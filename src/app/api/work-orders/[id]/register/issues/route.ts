@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSession, hasRole } from "@/lib/auth";
+import { hasRole } from "@/lib/auth";
+import { workshopDeliverySession } from "@/lib/workshopDeliverySession";
 import { prisma } from "@/lib/prisma";
 import { ensureRegisterIssuedOnLock, listRegisterIssues } from "@/lib/registerIssue";
 import {
@@ -15,8 +16,8 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Niste prijavljeni." }, { status: 401 });
+  const session = await workshopDeliverySession();
+  if (session instanceof Response) return session;
 
   const { id } = await params;
   const order = await prisma.workOrder.findFirst({
@@ -35,7 +36,7 @@ export async function GET(
   }
 
   const issues = await listRegisterIssues(id);
-  const notes = await listIssuedDeliveryNotes(id);
+  const notes = await listIssuedDeliveryNotes(session.companyId, id);
   const locked = issuedDocumentsAccessible(order.status);
 
   let canReissueDeliveryNote = false;

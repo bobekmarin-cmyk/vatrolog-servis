@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { getSession, hasRole } from "@/lib/auth";
+import { hasRole } from "@/lib/auth";
+import { workshopDeliverySession } from "@/lib/workshopDeliverySession";
 import { deliveryNoteError, previewDeliveryNote } from "@/lib/deliveryNoteIssue";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Niste prijavljeni." }, { status: 401 });
+  const session = await workshopDeliverySession();
+  if (session instanceof Response) return session;
   const issueKind = new URL(req.url).searchParams.get("kind");
   if (issueKind !== "first" && issueKind !== "reissue") {
     return NextResponse.json({ error: "Nepoznata vrsta izdanja." }, { status: 400 });

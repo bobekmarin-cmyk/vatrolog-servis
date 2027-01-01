@@ -109,11 +109,15 @@ Postavi `SMTP_HOST/USER/PASS` ako želiš sigurnosnu mrežu kad vendor Gmail nij
 
 Potvrda preuzimanja u radionici ili na mobilnom uređaju sprema potpisanu otpremnicu i dva odvojena posla za slanje: potpisani PDF i pripadajuće izdanje upisnika. Prvi pokušaj slijedi odmah nakon spremanja. Nepotpisana otpremnica ne pokreće slanje.
 
+Otpremnica izdana bez potpisa odmah ima broj, datum i arhivirani PDF. Administrator ili radionica s pristupom radnim nalozima mogu je naknadno potpisati bez vremenskog ograničenja. Nalog mora biti zaključan, otpremnica aktivna i neizmijenjena, a odgovarajući upisnik spreman. Potpis čuva izvorno izdanje i zasebno bilježi vrijeme preuzimanja. Pri otvaranju potpisanog izdanja prikazuje se samo potpisani PDF.
+
 Za mobilnu dostavu prijavi se zasebnim računom na `/mob-otpr`. Ako je u pregledniku aktivna druga VatroLog sesija, koristi drugi preglednik ili zaseban privatni prozor. Predaja uređaja kupcu blokirana je dok su u istom prozoru dostupni podaci drugih računa.
 
 Za oporavak prekinutih poslova postavi `CRON_SECRET` u okruženju poslužitelja. Vercel poziva `GET /api/cron/document-mail` svakih 15 minuta prema `vercel.json`. Na drugom hostingu postavi isti raspored s HTTP zaglavljem `Authorization: Bearer <CRON_SECRET>`. Bez te varijable ruta vraća 503. Neuspjela slanja ponavljaju se ručno iz izbornika Dokumenti; ako ishod slanja nije poznat, prvo provjeri poslane poruke kod pružatelja.
 
 `npm run test:delivery-signatures` provjerava potpise, pohranu i red bez vanjskog slanja. Potrebna je odvojena lokalna baza `vatrolog_signatures` ili `vatrolog_signatures_test` na `127.0.0.1` s migracijama i primjerima iz kataloga, bez S3 postavki. Uz `TEST_DELIVERY_HTTP=1` provjerava i izdavanje preko lokalnog poslužitelja na portu 3003 povezanog s istom bazom.
+
+Za provjeru naknadnog potpisa, istodobnih zahtjeva iz radionice i s mobitela te dohvaćanja točnog izdanja pokreni `TEST_DELIVERY_HTTP=1 npx tsx --test scripts/workshop-delivery-signing.test.ts` uz bazu `vatrolog_signatures` i isti lokalni poslužitelj na portu 3003.
 
 ## Produkcijski launch checklist
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSession, hasRole } from "@/lib/auth";
+import { hasRole } from "@/lib/auth";
+import { workshopDeliverySession } from "@/lib/workshopDeliverySession";
 import { deliveryNoteError, issueDeliveryNoteForWorkOrder } from "@/lib/deliveryNoteIssue";
 import { redirectRelative } from "@/lib/httpRedirect";
 
@@ -8,7 +9,7 @@ const failures: Record<string, string> = {
   SAME_CONTENT: "same_content",
 };
 
-async function readSignature(req: Request) {
+export async function readSignature(req: Request) {
   const json = req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "application/json";
   if (!json && (!req.body || req.headers.get("content-length") === "0")) return undefined;
   if (!json || !req.body) throw new Error("INVALID_SIGNATURE");
@@ -34,8 +35,8 @@ async function readSignature(req: Request) {
 
 export function issueHandler(issueKind: "first" | "reissue") {
   return async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
-    const session = await getSession();
-    if (!session) return NextResponse.json({ error: "Niste prijavljeni." }, { status: 401 });
+    const session = await workshopDeliverySession();
+    if (session instanceof Response) return session;
     if (issueKind === "reissue" && !hasRole(session, "ADMIN")) {
       return NextResponse.json({ error: "Samo administrator može izdati zamjenu." }, { status: 403 });
     }

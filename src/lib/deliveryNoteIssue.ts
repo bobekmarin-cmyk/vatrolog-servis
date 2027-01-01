@@ -16,6 +16,7 @@ import { enqueueDeliveryMail, processDeliveryMail } from "@/lib/documentMail";
 import { customerDisplayName } from "@/lib/customerDisplay";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
 import { hashDocumentContent } from "@/lib/documentContentHash";
+import { FEATURE_KEYS, isFeatureEnabledForRole } from "@/lib/companyFeatures";
 
 export { assertCurrentDeliveryNote, assertCurrentRegister } from "@/lib/deliveryNoteValidity";
 
@@ -37,9 +38,9 @@ export async function getActiveDeliveryNote(
   });
 }
 
-export async function listIssuedDeliveryNotes(workOrderId: string) {
+export async function listIssuedDeliveryNotes(companyId: string, workOrderId: string) {
   return prisma.deliveryNote.findMany({
-    where: { workOrderId, pdfStoragePath: { not: null } },
+    where: { companyId, workOrderId, pdfStoragePath: { not: null } },
     orderBy: { issuedAt: "asc" },
     select: {
       id: true,
@@ -151,13 +152,31 @@ function version(order: WorkOrder, details: Record<string, unknown>) {
   });
 }
 
+async function workshopActor(db: Tx, companyId: string, accountUserId: string | null) {
+  const key = FEATURE_KEYS.WORK_ORDERS;
+  const actor = accountUserId && await db.accountUser.findFirst({
+    where: { id: accountUserId, companyId, active: true },
+    select: {
+      role: true,
+      company: { select: {
+        blocked: true, deletedAt: true, activeUntil: true,
+        features: { where: { key }, select: { enabledForAdmin: true, enabledForWorkshop: true } },
+      } },
+    },
+  });
+  if (!actor || actor.company.blocked || actor.company.deletedAt ||
+      (actor.company.activeUntil && actor.company.activeUntil <= new Date()) ||
+      !isFeatureEnabledForRole(actor.role, { [key]: actor.company.features[0] }, key)) {
+    throw new Error("FORBIDDEN");
+  }
+  return actor;
+}
+
 async function issueContext(db: Tx, options: IssueOptions) {
   const { companyId, workOrderId, accountUserId, issueKind } = options;
   const order = await lockedOrder(db, companyId, workOrderId);
-  const actor = accountUserId && await db.accountUser.findFirst({
-    where: { id: accountUserId, companyId, active: true }, select: { role: true },
-  });
-  if (!actor || (issueKind === "reissue" && actor.role !== "ADMIN")) throw new Error("FORBIDDEN");
+  const actor = await workshopActor(db, companyId, accountUserId);
+  if (issueKind === "reissue" && actor.role !== "ADMIN") throw new Error("FORBIDDEN");
   const active = await getActiveDeliveryNote(db, companyId, workOrderId);
   return { active, order };
 }
@@ -267,6 +286,17 @@ async function signable(db: Tx, companyId: string, noteId: string) {
   return { note, order, register };
 }
 
+/** Same business checks as opening and signing, without downloading PDF bytes for the menu. */
+export async function canSignDeliveryNote(companyId: string, noteId: string) {
+  try {
+    await signable(prisma, companyId, noteId);
+    return true;
+  } catch (error) {
+    if (deliveryNoteError(error).status >= 500) throw error;
+    return false;
+  }
+}
+
 export async function listSignableDeliveryNotes(companyId: string, from: Date, until: Date) {
   const candidates = await prisma.deliveryNote.findMany({
     where: {
@@ -290,49 +320,78 @@ export async function listSignableDeliveryNotes(companyId: string, from: Date, u
   return result;
 }
 
-async function mobileOriginal(db: Tx, companyId: string, noteId: string) {
+type WorkshopNote = { companyId: string; workOrderId: string; noteId: string; accountUserId: string };
+
+async function signableOriginal(db: Tx, companyId: string, noteId: string, workshop?: WorkshopNote) {
   const { note, order, register } = await signable(db, companyId, noteId);
+  if (workshop && note.workOrderId !== workshop.workOrderId) throw new Error("NOTE_NOT_FOUND");
   const buffer = await readDeliveryNotePdf(note);
   const token = version(order, {
-    channel: "MOBILE", noteId, contentHash: note.contentHash, original: pdfDigest(buffer), registerId: register.id,
+    ...(workshop ? {
+      channel: "WORKSHOP", actor: workshop.accountUserId, number: note.number, issuedAt: note.issuedAt.toISOString(),
+    } : { channel: "MOBILE" }),
+    noteId, contentHash: note.contentHash, original: pdfDigest(buffer), registerId: register.id,
   });
   return { note, buffer, token, registerId: register.id };
 }
 
 export async function getSignableDeliveryPdf(companyId: string, noteId: string) {
-  const { note, buffer, token } = await mobileOriginal(prisma, companyId, noteId);
+  const { note, buffer, token } = await signableOriginal(prisma, companyId, noteId);
   return { buffer, version: token, number: note.number, issuedAt: note.issuedAt };
 }
 
-export async function acceptMobileDeliverySignature(options: {
+export async function getWorkshopDeliveryPdf(options: WorkshopNote) {
+  const { companyId, workOrderId, noteId } = options;
+  const active = await getActiveDeliveryNote(prisma, companyId, workOrderId);
+  if (active?.id !== noteId) throw new Error("NOTE_NOT_FOUND");
+  const { buffer, token } = await signableOriginal(prisma, companyId, noteId, options);
+  return { buffer, version: token };
+}
+
+type MobileNote = {
   companyId: string;
   noteId: string;
   accountId: string;
-  signature: DeliverySignatureInput;
   authorize: (tx: Tx, issuedAt: Date) => Promise<void>;
-}) {
-  const { companyId, noteId, accountId, authorize } = options;
+};
+
+export function acceptMobileDeliverySignature(options: MobileNote & { signature: DeliverySignatureInput }) {
+  return acceptExistingDeliverySignature({ ...options, channel: "MOBILE" });
+}
+
+export function acceptWorkshopDeliverySignature(options: WorkshopNote & { signature: DeliverySignatureInput }) {
+  return acceptExistingDeliverySignature({ ...options, channel: "WORKSHOP" });
+}
+
+async function acceptExistingDeliverySignature(options: { signature: DeliverySignatureInput } & (
+  (MobileNote & { channel: "MOBILE" }) | (WorkshopNote & { channel: "WORKSHOP" })
+)) {
+  const { companyId, noteId, channel } = options;
+  const workshop = options.channel === "WORKSHOP" ? options : undefined;
+  const accountId = options.channel === "WORKSHOP" ? options.accountUserId : options.accountId;
   const signature = await validateDeliverySignature(options.signature, accountId);
   const candidate = await prisma.deliveryNote.findFirst({
-    where: { companyId, id: noteId }, select: { workOrderId: true },
+    where: { companyId, id: noteId, workOrderId: workshop?.workOrderId }, select: { workOrderId: true },
   });
   if (!candidate) throw new Error("NOTE_NOT_FOUND");
   const { note, replay } = await mutate(prisma, companyId, candidate.workOrderId, async (tx, store) => {
     const active = await getActiveDeliveryNote(tx, companyId, candidate.workOrderId);
     if (!active || active.id !== noteId) throw new Error("STALE_NOTE");
+    let result = active;
     if (active.signedAt) {
-      if (active.signatureChannel !== "MOBILE" || active.signatureRequestHash !== signature.requestHash) {
+      if (active.signatureChannel !== channel || active.signatureRequestHash !== signature.requestHash) {
         throw new Error("ALREADY_SIGNED");
       }
       await currentDelivery(tx, companyId, noteId);
-      await authorize(tx, active.issuedAt);
-      return { note: active, replay: true };
+    } else {
+      const original = await signableOriginal(tx, companyId, noteId, workshop);
+      if (original.token !== signature.version) throw new Error("STALE_NOTE");
+      result = await accept(tx, store, active, original.buffer, signature, channel, accountId, original.registerId);
     }
-    const original = await mobileOriginal(tx, companyId, noteId);
-    if (original.token !== signature.version) throw new Error("STALE_NOTE");
-    const signed = await accept(tx, store, active, original.buffer, signature, "MOBILE", accountId, original.registerId);
-    await authorize(tx, active.issuedAt);
-    return { note: signed, replay: false };
+    // Recheck access just before commit, including after waiting for a competing request.
+    if (options.channel === "MOBILE") await options.authorize(tx, active.issuedAt);
+    else await workshopActor(tx, companyId, accountId);
+    return { note: result, replay: !!active.signedAt };
   });
   if (!replay) await processDeliveryMail(companyId, note.id);
   return { deliveryNoteId: note.id, number: note.number, signedAt: note.signedAt! };
@@ -342,6 +401,7 @@ export function deliveryNoteError(error: unknown) {
   const code = error instanceof Error ? error.message : "";
   const messages: Record<string, [number, string]> = {
     INVALID_SIGNATURE: [400, "Provjerite potpis, ime i potvrdu preuzimanja."],
+    PDF_SIGNATURE_POSITION: [422, "Na ovoj otpremnici nije pronađeno sigurno mjesto za potpis kupca. Izvorni PDF nije izmijenjen."],
     FORBIDDEN: [403, "Nemate ovlasti za izdavanje otpremnice."],
     ORDER_NOT_FOUND: [404, "Nalog nije pronađen."],
     NOTE_NOT_FOUND: [404, "Otpremnica nije pronađena."],
