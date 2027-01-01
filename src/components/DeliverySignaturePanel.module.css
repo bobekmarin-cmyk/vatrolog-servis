@@ -8,6 +8,7 @@
   color: var(--foreground);
   font: 1rem/1.45 var(--font-app-sans);
   font-variant-numeric: tabular-nums;
+  white-space: normal;
   border: 0;
   border-radius: 0.65rem;
   overflow: hidden;

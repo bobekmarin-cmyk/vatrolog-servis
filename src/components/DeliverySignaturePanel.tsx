@@ -5,13 +5,19 @@ import { useRouter } from "next/navigation";
 import { DELIVERY_ACCEPTANCE_TEXT, type DeliverySignatureInput } from "@/lib/deliverySignatureContract";
 import DeliveryPdfPreview from "./DeliveryPdfPreview";
 import DeliverySignatureCanvas from "./DeliverySignatureCanvas";
-import { issueWorkshopDelivery, WorkshopIssueError } from "./issueWorkshopDelivery";
+import { deliverySignUrl, issueWorkshopDelivery, signWorkshopDelivery, WorkshopIssueError } from "./issueWorkshopDelivery";
 import styles from "./DeliverySignaturePanel.module.css";
 
 type Props = {
   source: "mobile";
   pdfUrl: string;
   onSubmit: (payload: DeliverySignatureInput) => Promise<void>;
+  onCancel: () => void;
+} | {
+  source: "existing";
+  workOrderId: string;
+  deliveryNoteId: string;
+  onSigned: () => void;
   onCancel: () => void;
 } | {
   source?: "workshop";
@@ -25,7 +31,9 @@ export default function DeliverySignaturePanel(props: Props) {
   const [attempt, setAttempt] = useState(0);
   const url = props.source === "mobile"
     ? props.pdfUrl
-    : `/api/work-orders/${props.workOrderId}/delivery-notes/preview?kind=${props.kind}`;
+    : props.source === "existing"
+      ? deliverySignUrl(props.workOrderId, props.deliveryNoteId)
+      : `/api/work-orders/${props.workOrderId}/delivery-notes/preview?kind=${props.kind}`;
   // A different document or a reloaded preview must never inherit a signature.
   return <SigningSession key={`${url}:${attempt}`} props={props} url={url} retry={() => setAttempt(attempt + 1)} />;
 }
@@ -69,6 +77,9 @@ function SigningSession({ props, url, retry }: { props: Props; url: string; retr
       };
       if (props.source === "mobile") {
         await props.onSubmit(signature);
+      } else if (props.source === "existing") {
+        await signWorkshopDelivery(props.workOrderId, props.deliveryNoteId, signature);
+        props.onSigned();
       } else {
         const noteId = await issueWorkshopDelivery(props.workOrderId, props.kind, signature);
         router.refresh();
@@ -77,7 +88,9 @@ function SigningSession({ props, url, retry }: { props: Props; url: string; retr
     } catch (err) {
       if (err instanceof WorkshopIssueError && [401, 403, 404, 409].includes(err.status)) {
         setStale(true);
-        router.refresh();
+        // Keep the conflict visible until the user closes the dialog, even if
+        // refreshing would remove this note from the list of unsigned notes.
+        if (props.source !== "existing") router.refresh();
       }
       setError(err instanceof Error ? err.message : "Spremanje potpisa nije uspjelo.");
       submitting.current = false;

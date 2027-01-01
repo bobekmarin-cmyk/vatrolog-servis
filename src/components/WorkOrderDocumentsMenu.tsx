@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText } from "lucide-react";
 import { useDialog } from "@/components/ui/useDialog";
+import { formatDateDdMmYyyy } from "@/lib/dateFormat";
 import DeliverySignaturePanel from "./DeliverySignaturePanel";
+import ExistingDeliverySignatureButton from "./ExistingDeliverySignatureButton";
 import { deliveryPdfUrl, issueWorkshopDelivery, WorkshopIssueError } from "./issueWorkshopDelivery";
 import { DocumentMailButton, DocumentMailDialog, useDocumentMail, type MailDocument } from "./WorkOrderDocumentMail";
 
@@ -40,7 +42,7 @@ type Props = {
   mailConnected: boolean;
   mailDisabledTitle?: string;
   isLocked: boolean;
-  isAdmin: boolean;
+  role: "ADMIN" | "WORKSHOP";
 };
 
 function PdfIcon() {
@@ -82,12 +84,13 @@ export default function WorkOrderDocumentsMenu({
   mailConnected,
   mailDisabledTitle,
   isLocked,
-  isAdmin,
+  role,
 }: Props) {
   const router = useRouter();
   const dialog = useDialog();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [docsRevision, setDocsRevision] = useState(0);
 
   const [mailDoc, setMailDoc] = useState<MailDocument | null>(null);
   const mail = useDocumentMail(workOrderId, menuOpen || !!mailDoc);
@@ -99,6 +102,7 @@ export default function WorkOrderDocumentsMenu({
 
   const [registerIssues, setRegisterIssues] = useState<RegisterIssue[]>([]);
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNoteRow[]>([]);
+  const [signableId, setSignableId] = useState<string | null>(null);
   const [docsLoading, setDocsLoading] = useState(false);
   const [registerIssueFailed, setRegisterIssueFailed] = useState(false);
   const [issueKind, setIssueKind] = useState<"first" | "reissue" | null>(null);
@@ -126,6 +130,7 @@ export default function WorkOrderDocumentsMenu({
     setDocsLoading(true);
     setDocsError(false);
     setIssueKind(null);
+    setSignableId(null);
     try {
       const base = `/api/work-orders/${workOrderId}`;
       const res = await fetch(`${base}/register/issues`, { signal, cache: "no-store" });
@@ -138,10 +143,14 @@ export default function WorkOrderDocumentsMenu({
       if (!isLocked || !data.locked) return;
       const status = await fetch(`${base}/delivery-notes/status`, { signal, cache: "no-store" });
       if (!status.ok) throw new Error();
-      const { active, canIssue, canReissue } = await status.json();
+      const { active, canIssue, canReissue, canSign } = await status.json();
       if (signal.aborted) return;
       if (!active && !data.hasActiveDeliveryNote && canIssue) setIssueKind("first");
-      if (active && data.hasActiveDeliveryNote && isAdmin && canReissue && data.canReissueDeliveryNote) {
+      if (active && data.hasActiveDeliveryNote && active.signedAt === null && canSign === true &&
+          (role === "ADMIN" || role === "WORKSHOP")) {
+        setSignableId(active.id);
+      }
+      if (active && data.hasActiveDeliveryNote && role === "ADMIN" && canReissue && data.canReissueDeliveryNote) {
         setIssueKind("reissue");
       }
     } catch {
@@ -149,7 +158,7 @@ export default function WorkOrderDocumentsMenu({
     } finally {
       if (!signal.aborted) setDocsLoading(false);
     }
-  }, [workOrderId, isLocked, isAdmin]);
+  }, [workOrderId, isLocked, role]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -166,7 +175,14 @@ export default function WorkOrderDocumentsMenu({
       controller.abort();
       document.removeEventListener("mousedown", onDoc);
     };
-  }, [menuOpen, loadPrimkaStatus, loadIssuedDocs]);
+  }, [menuOpen, docsRevision, loadPrimkaStatus, loadIssuedDocs]);
+
+  function showDocuments() {
+    setDocsLoading(true);
+    setDocsRevision((value) => value + 1);
+    mail.refresh();
+    setMenuOpen(true);
+  }
 
   const lockedTitle = "Dokument je dostupan nakon zaključavanja naloga.";
 
@@ -232,6 +248,7 @@ export default function WorkOrderDocumentsMenu({
         return;
       }
       await issueWorkshopDelivery(workOrderId, issueKind);
+      showDocuments();
       router.refresh();
     } catch (error) {
       await dialog.alert({
@@ -267,12 +284,7 @@ export default function WorkOrderDocumentsMenu({
           type="button"
           className="btn btn-outline px-4"
           disabled={issuingDeliveryNote}
-          onClick={() => {
-            setIssueKind(null);
-            setDocsLoading(true);
-            mail.refresh();
-            setMenuOpen((v) => !v);
-          }}
+          onClick={() => menuOpen ? setMenuOpen(false) : showDocuments()}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
         >
@@ -399,14 +411,24 @@ export default function WorkOrderDocumentsMenu({
                         key={note.id}
                         className="flex items-center justify-between gap-2 px-3 py-1"
                       >
-                        <span className={`min-w-0 text-sm ${disabled ? "text-[#55565c]" : "text-[#1d1d1f]"}`}>
+                        <div className={`min-w-0 text-sm ${disabled ? "text-[#55565c]" : "text-[#1d1d1f]"}`}>
                           Otpremnica {note.number}
                           <span className="block text-xs tabular-nums text-[#55565c]">
-                            {note.issuedAtLabel}
-                            {note.signedAt ? " · potpisana" : " · bez potpisa"}
+                            <span>Izdana {note.issuedAtLabel}</span>
                             {note.superseded ? " · zamijenjena" : ""}
+                            {note.signedAt ? (
+                              <time className="block text-emerald-700" dateTime={note.signedAt}>
+                                Potpisana {formatDateDdMmYyyy(new Date(note.signedAt))}
+                              </time>
+                            ) : " · bez potpisa"}
                           </span>
-                        </span>
+                          {!disabled && !note.superseded && note.signedAt === null && note.id === signableId && (
+                            <div className="mt-1">
+                              <ExistingDeliverySignatureButton workOrderId={workOrderId} deliveryNoteId={note.id}
+                                onRefresh={showDocuments} />
+                            </div>
+                          )}
+                        </div>
                         <span className="flex shrink-0 gap-1">
                           <IconBtn
                             disabled={disabled}
@@ -467,7 +489,10 @@ export default function WorkOrderDocumentsMenu({
       )}
       {signing && (
         <DeliverySignaturePanel workOrderId={workOrderId} kind={signing}
-          onCancel={() => setSigning(null)} onIssued={() => setSigning(null)} />
+          onCancel={() => setSigning(null)} onIssued={() => {
+            setSigning(null);
+            showDocuments();
+          }} />
       )}
     </>
   );

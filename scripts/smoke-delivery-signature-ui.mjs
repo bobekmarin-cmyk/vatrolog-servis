@@ -140,11 +140,18 @@ async function workshop(id) {
   const menu = btn(page, "Dokumenti");
   const signed = btn(page, "Izdaj otpremnicu s potpisom");
   const unsigned = btn(page, "Izdaj otpremnicu bez potpisa");
+  const signExisting = btn(page, "Potpiši");
   let mocked = false;
   let changed = false;
   let issueSuccess = false;
   let previewVersion;
-  const active = { id: "note", number: "01-270002", signedAt: new Date().toISOString(), hasPdf: true };
+  const signedAt = "2027-01-04T23:30:00.000Z";
+  const active = { id: "note", number: "01-270002", issuedAtLabel: "02.01.2027.", signedAt, hasPdf: true, superseded: false };
+  const signPath = `${base}/delivery-notes/${active.id}/sign`;
+  let canSign = false;
+  let statusId = active.id;
+  let signVersion = version;
+  let signAttempts = 0;
   const pdfPath = `/work-orders/${id}/delivery-note/pdf?note=${active.id}`;
   await page.context().route(`**${pdfPath}`, (route) => route.fulfill({ body: pdf, contentType: "application/pdf" }));
   await page.context().route("**/api/**", async (route) => {
@@ -153,24 +160,39 @@ async function workshop(id) {
     if (req.method() !== "GET") {
       submitted.push({ pathname, body: req.postDataJSON() });
       if (issueSuccess && pathname === `${base}/delivery-notes/issue`) {
-        return route.fulfill({ json: { ok: true, deliveryNoteId: active.id, signedAt: req.postData() ? active.signedAt : null } });
+        active.signedAt = req.postData() ? signedAt : null;
+        mocked = true;
+        changed = false;
+        canSign = !active.signedAt;
+        return route.fulfill({ json: { ok: true, deliveryNoteId: active.id, signedAt: active.signedAt } });
+      }
+      if (pathname === signPath) {
+        signAttempts++;
+        if (signAttempts === 1) return route.fulfill({ status: 409, json: { error: "Pregled više nije aktualan." } });
+        if (signAttempts === 2) return route.abort();
+        active.signedAt = signedAt;
+        canSign = false;
+        return route.fulfill({ json: { ok: true, deliveryNoteId: active.id, number: active.number, signedAt } });
       }
       return route.fulfill({ status: 409, json: { error: "Sadržaj se promijenio." } });
+    }
+    if (pathname === signPath) {
+      return route.fulfill({ body: pdf, contentType: "application/pdf", headers: { "X-Delivery-Version": signVersion } });
     }
     if (mocked && pathname === `${base}/register/issues`) {
       return route.fulfill({ json: {
         locked: true, hasActiveDeliveryNote: true, canReissueDeliveryNote: changed,
-        deliveryNotes: [active, { ...active, id: "older", number: "01-270001", signedAt: null, superseded: true }],
+        deliveryNotes: [active, { ...active, id: "older", number: "01-270001", issuedAtLabel: "01.01.2027.", signedAt: null, superseded: true }],
         registerIssues: [{ id: "register", version: 2, hasPdf: true }],
       } });
     }
     if (mocked && pathname === `${base}/delivery-notes/status`) {
-      return route.fulfill({ json: { canIssue: false, canReissue: changed, active } });
+      return route.fulfill({ json: { canIssue: false, canReissue: changed, canSign, active: { ...active, id: statusId } } });
     }
     if (mocked && pathname === `${base}/document-mail`) {
       const common = { kind: "delivery-note", at: new Date().toISOString(), recipients: ["test@example.invalid"] };
       return route.fulfill({ json: { documents: [
-        { ...common, documentId: "note", status: "SENT" },
+        ...(active.signedAt ? [{ ...common, documentId: "note", status: "SENT" }] : []),
         { ...common, documentId: "older", status: "FAILED", error: "Provjerite adresu." },
         { ...common, kind: "register", documentId: "register", status: "PENDING" },
       ] } });
@@ -233,6 +255,58 @@ async function workshop(id) {
   assert((await inPopup).frame().page() === tab);
   assert.equal(submitted.at(-1).body, null, "unsigned request has no signature");
   await tab.close();
+  // No manual menu reopen or page reload after issuing without a signature.
+  await signExisting.waitFor();
+  assert.equal(await signExisting.count(), 1, "only the active note may be signed");
+  await page.getByRole("button", { name: /E-pošta: Otpremnica 01-270002 — Nije poslano/ }).waitFor();
+  await signExisting.click();
+  await page.getByText("Otpremnica za pregled", { exact: true }).waitFor({ state: "attached" });
+  await confirm(page).check();
+  await draw(page, "mouse");
+  await save(page).click();
+  await page.getByText(/Pregled više nije aktualan/).waitFor();
+  assert(await save(page).isDisabled(), "no retries on a stale original");
+  assert.equal(submitted.at(-1).pathname, signPath);
+  assert.equal(submitted.at(-1).body.version, version);
+  canSign = false;
+  await btn(page, "Odustani").click();
+  const originalPdf = btn(page, "Otvori PDF otpremnice 01-270002");
+  await originalPdf.waitFor();
+  assert.equal(await signExisting.count(), 0, "unsigned is not sufficient without canSign");
+  await menu.click();
+  canSign = true;
+  statusId = "other-note";
+  await menu.click();
+  await originalPdf.waitFor();
+  assert.equal(await signExisting.count(), 0, "mixed register/status snapshots fail closed");
+  await menu.click();
+  statusId = active.id;
+  signVersion = "b".repeat(64);
+  await menu.click();
+  await signExisting.click();
+  await confirm(page).check();
+  assert(await save(page).isDisabled(), "new preview must not retain ink");
+  await draw(page, "mouse");
+  await save(page).click();
+  await page.getByText(/Nema potvrde o potpisu/).waitFor();
+  const signedPdf = pdfRequest();
+  const signedPopup = page.waitForEvent("popup");
+  await save(page).evaluate((button) => { button.click(); button.click(); });
+  const signedTab = await signedPopup;
+  assert((await signedPdf).frame().page() === signedTab);
+  await signedTab.close();
+  assert.equal(submitted.length, 5);
+  assert.deepEqual(submitted.slice(2).map((request) => request.pathname), [signPath, signPath, signPath]);
+  assert.deepEqual(submitted[3].body, submitted[4].body);
+  assert.equal(submitted[4].body.version, signVersion);
+  assert.equal(submitted[4].body.accepted, true);
+  assert.match(submitted[4].body.signatureDataUrl, /^data:image\/png;base64,/);
+  await page.getByText("Potpisana 05.01.2027.").waitFor();
+  await page.getByText("Izdana 02.01.2027.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: /E-pošta: Otpremnica 01-270002 — Poslužitelj je prihvatio/ }).waitFor();
+  assert.equal(await signExisting.count(), 0, "signed note cannot be signed again");
+  await menu.click();
+  mocked = false;
   await menu.click();
   await signed.click();
   await confirm(page).check();
@@ -241,9 +315,10 @@ async function workshop(id) {
   const inPlace = pdfRequest();
   await save(page).click();
   assert((await inPlace).frame().page() === page);
-  assert.equal(submitted.length, 3);
+  assert.equal(submitted.length, 6);
+  assert.equal(submitted.at(-1).pathname, `${base}/delivery-notes/issue`);
   assert.equal(submitted.at(-1).body.version, previewVersion);
-  console.log("OK: workshop preview, stale submission, mail status, replacement confirmation, PDF tab/fallback");
+  console.log("OK: workshop issue, existing signature, eligibility, stale/retry, mail refresh, replacement confirmation, PDF tab/fallback");
 }
 
 try {
