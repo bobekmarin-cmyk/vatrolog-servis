@@ -8,20 +8,15 @@ import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { CustomerIdentityError, presentOib } from "@/lib/customerIdentity";
 import { createTenantCustomer, findCustomerByPresentOib, identityFromForm } from "@/lib/customerWrite";
 import { ensureInitialPrimkaIssued } from "@/lib/primkaIssue";
+import {
+  parseWorkOrderCalendarDate,
+  parseWorkOrderOptionalHeaderFields,
+  WorkOrderHeaderFieldError,
+} from "@/lib/workOrderHeaderFields";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 function parseDate(value: string | null) {
-  if (!value) return null;
-  const v = String(value).trim();
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  const dot = /^(\d{2})\.(\d{2})\.(\d{4})\.?$/.exec(v);
-  if (!iso && !dot) return null;
-  const y = Number(iso ? iso[1] : dot![3]);
-  const mo = Number(iso ? iso[2] : dot![2]) - 1;
-  const dNum = Number(iso ? iso[3] : dot![1]);
-  const d = new Date(y, mo, dNum, 12, 0, 0, 0);
-  if (Number.isNaN(d.getTime())) return null;
-  return d;
+  return parseWorkOrderCalendarDate(value);
 }
 
 export async function POST(req: Request) {
@@ -40,6 +35,16 @@ export async function POST(req: Request) {
   const dueAtStr = String(form.get("dueAt") ?? "");
   const countStr = String(form.get("count") ?? form.get("baseReceivedQty") ?? form.get("receivedQty") ?? "");
   const note = String(form.get("note") ?? "").trim();
+
+  let optionalHeader;
+  try {
+    optionalHeader = parseWorkOrderOptionalHeaderFields(form);
+  } catch (e: unknown) {
+    if (e instanceof WorkOrderHeaderFieldError) {
+      return NextResponse.json({ error: e.message }, { status: 400 });
+    }
+    throw e;
+  }
 
   if (!customerIdRaw && !createCustomer) {
     return NextResponse.json({ error: "Kupac je obavezan." }, { status: 400 });
@@ -170,6 +175,9 @@ export async function POST(req: Request) {
           serviceLocationId: location.id,
           receivedQty: Math.floor(count),
           receivedAt,
+          contractNumber: optionalHeader.contractNumber,
+          contractDate: optionalHeader.contractDate,
+          purchaseOrderNumber: optionalHeader.purchaseOrderNumber,
           createdAt: { gte: dedupCutoff },
         },
         orderBy: { createdAt: "desc" },
@@ -221,6 +229,9 @@ export async function POST(req: Request) {
           receivedQty: countInt,
           note: note || null,
           startedAt: receivedAt,
+          contractNumber: optionalHeader.contractNumber,
+          contractDate: optionalHeader.contractDate,
+          purchaseOrderNumber: optionalHeader.purchaseOrderNumber,
         },
         select: { id: true, orderNumber: true },
       });
@@ -297,7 +308,7 @@ export async function POST(req: Request) {
     }
     if (msg === "DELIVERY_MODE_REQUIRED") {
       return NextResponse.json(
-        { error: "Za stacionarni servis odaberi način prijenosa (kupac / serviser)." },
+        { error: "Za stacionarni servis odaberi način isporuke (kupac / serviser)." },
         { status: 400 },
       );
     }
@@ -346,6 +357,9 @@ export async function POST(req: Request) {
         deliveryMode: result.deliveryModePersist,
         serviceLocationId,
         orderNumber: result.orderNumber,
+        contractNumber: optionalHeader.contractNumber,
+        contractDate: optionalHeader.contractDate,
+        purchaseOrderNumber: optionalHeader.purchaseOrderNumber,
       },
       ip: auditMeta.ip,
       userAgent: auditMeta.userAgent,

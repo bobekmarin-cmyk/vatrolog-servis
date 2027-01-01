@@ -46,6 +46,9 @@ export default async function WorkOrderReportPage({ params }: { params: Promise<
       receivedQty: true,
       note: true,
       deliveryMode: true,
+      contractNumber: true,
+      contractDate: true,
+      purchaseOrderNumber: true,
       startedAt: true,
       finishedAt: true,
       lockedAt: true,
@@ -125,7 +128,7 @@ export default async function WorkOrderReportPage({ params }: { params: Promise<
     icon: "📥",
     color: "border-blue-400",
     text: `Primitak: ${order.receivedQty} kom`,
-    detail: `Način servisa: ${describeWorkOrderServiceContext({
+    detail: `Način isporuke: ${describeWorkOrderServiceContext({
       deliveryMode: order.deliveryMode,
       serviceLocationKind: order.serviceLocation?.kind,
     })} · Datum primitka: ${formatDateDdMmYyyy(order.receivedAt)}${order.dueAt ? ` · Željeni završetak: ${formatDateDdMmYyyy(order.dueAt)}` : ""}${order.note ? ` · Napomena: ${order.note}` : ""}`,
@@ -307,12 +310,27 @@ export default async function WorkOrderReportPage({ params }: { params: Promise<
             <b className="font-mono">{order.createdByAccountUser?.username ?? "—"}</b>
           </div>
           <div>
-            <span className="text-slate-500">Način servisa:</span>{" "}
+            <span className="text-slate-500">Način isporuke:</span>{" "}
             {describeWorkOrderServiceContext({
               deliveryMode: order.deliveryMode,
               serviceLocationKind: order.serviceLocation?.kind,
             })}
           </div>
+          {order.contractNumber ? (
+            <div>
+              <span className="text-slate-500">Ugovor:</span> {order.contractNumber}
+            </div>
+          ) : null}
+          {order.contractDate ? (
+            <div>
+              <span className="text-slate-500">Datum ugovora:</span> {formatDateDdMmYyyy(order.contractDate)}
+            </div>
+          ) : null}
+          {order.purchaseOrderNumber ? (
+            <div>
+              <span className="text-slate-500">Narudžbenica:</span> {order.purchaseOrderNumber}
+            </div>
+          ) : null}
           <div><span className="text-slate-500">Ukupno stavki:</span> {order.items.length}</div>
           <div><span className="text-slate-500">Servisirano:</span> {servicedItems.length}</div>
           <div><span className="text-slate-500">Placeholder:</span> {placeholders.length}</div>

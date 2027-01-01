@@ -73,6 +73,10 @@ export type DeliveryNotePdfData = {
   dates: DeliveryNoteDates;
   /** Napomena s otvaranja radnog naloga — ispod broja/datuma (kao na upisniku/primci). */
   orderNote?: string | null;
+  /** Popunjeni neobavezni podaci zaglavlja; prazno polje se ne ispisuje. */
+  contractNumber?: string | null;
+  contractDate?: string | null;
+  purchaseOrderNumber?: string | null;
   serviceFooterLine?: string | null;
   status: DeliveryNoteStatus;
   docId: string;
@@ -414,6 +418,9 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
     customer,
     dates,
     orderNote,
+    contractNumber,
+    contractDate,
+    purchaseOrderNumber,
     serviceFooterLine,
     status,
     docId,
@@ -487,6 +494,24 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
               <Text style={styles.introMetaKey}>Datum primitka na servis</Text>
               <Text style={styles.introMetaValue}>{dates.receiptDate}</Text>
             </View>
+            {contractNumber?.trim() ? (
+              <View style={styles.introMetaRow}>
+                <Text style={styles.introMetaKey}>Ugovor</Text>
+                <Text style={styles.introMetaValue}>{contractNumber.trim()}</Text>
+              </View>
+            ) : null}
+            {contractDate?.trim() ? (
+              <View style={styles.introMetaRow}>
+                <Text style={styles.introMetaKey}>Datum ugovora</Text>
+                <Text style={styles.introMetaValue}>{contractDate.trim()}</Text>
+              </View>
+            ) : null}
+            {purchaseOrderNumber?.trim() ? (
+              <View style={styles.introMetaRow}>
+                <Text style={styles.introMetaKey}>Narudžbenica</Text>
+                <Text style={styles.introMetaValue}>{purchaseOrderNumber.trim()}</Text>
+              </View>
+            ) : null}
             {noteText ? (
               <View style={styles.introOrderNote}>
                 <Text style={styles.introOrderNoteLabel}>Napomena</Text>

@@ -102,6 +102,9 @@ export type DeliveryNoteContentSnapshot = {
   orderNote: string | null;
   location: string;
   serviceMode: string;
+  contractNumber: string | null;
+  contractDate: string | null;
+  purchaseOrderNumber: string | null;
   services: Array<{ code: string | null; kindLabel: string; itemLabel: string; quantity: number }>;
   parts: Array<{
     code: string;
@@ -146,6 +149,9 @@ export function deliveryNoteContentSnapshotFromPdfData(
     orderNote: data.orderNote?.trim() || null,
     location: extras.location,
     serviceMode: extras.serviceMode,
+    contractNumber: data.contractNumber?.trim() || null,
+    contractDate: data.contractDate?.trim() || null,
+    purchaseOrderNumber: data.purchaseOrderNumber?.trim() || null,
     services: data.services.map((s) => ({
       code: s.code,
       kindLabel: s.kindLabel,
@@ -489,7 +495,10 @@ export async function buildDeliveryNotePdfData(
       deliveryNoteDate: formatDateDdMmYyyy(deliveryNoteAt),
     },
     orderNote: order.note?.trim() || null,
-    serviceFooterLine: `Lokacija: ${locationText}  ·  Način servisa: ${serviceModeText}`,
+    contractNumber: order.contractNumber?.trim() || null,
+    contractDate: order.contractDate ? formatDateDdMmYyyy(order.contractDate) : null,
+    purchaseOrderNumber: order.purchaseOrderNumber?.trim() || null,
+    serviceFooterLine: `Način isporuke: ${serviceModeText}`,
     status: order.status,
     docId,
     generatedAtLabel,
