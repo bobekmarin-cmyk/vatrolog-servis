@@ -601,7 +601,7 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
           docId={docId}
           generatedAtLabel={generatedAtLabel}
           appVersion={appVersion}
-          metaLine={serviceFooterLine}
+          metaLine={`${serviceFooterLine ? `${serviceFooterLine}  ·  ` : ""}Veza: upisnik radnog naloga ${orderNumber}`}
           note="Otpremnica prati servisirane vatrogasne aparate prilikom isporuke kupcu. Preuzimanjem potvrđujete količine i ugrađene rezervne dijelove navedene u ovom dokumentu."
           boldNote="Dokument je elektronički generiran i vrijedi bez potpisa servisera."
         />

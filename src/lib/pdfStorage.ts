@@ -1,6 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { logInfo, logWarn } from "@/lib/logger";
 
@@ -66,7 +66,7 @@ export async function savePdf(
   docType: PdfDocType,
   orderNumber: string,
   buffer: Buffer | Uint8Array,
-  options?: { fileBase?: string },
+  options?: { fileBase?: string; immutable?: boolean },
 ): Promise<string> {
   const safe = orderNumber.replaceAll("/", "-");
   const fileBase = options?.fileBase ?? `${docType}_${safe}`;
@@ -83,6 +83,7 @@ export async function savePdf(
           Key,
           Body: body,
           ContentType: "application/pdf",
+          ...(options?.immutable && { IfNoneMatch: "*" }),
         }),
       );
       return `s3://${Bucket}/${Key}`;
@@ -90,7 +91,7 @@ export async function savePdf(
       // U produkciji NE radimo silent fallback na lokalni filesystem — to bi
       // bilo skrivanje degradacije i potencijalno cross-tenant curenje
       // dokumenata na zajedničkom hostu. Greška se eskaliuje pozivatelju.
-      if (process.env.NODE_ENV === "production") {
+      if (options?.immutable || process.env.NODE_ENV === "production") {
         throw new Error(`PDF S3 upload nije uspio (${String(err)}). Pozivatelj treba retry.`);
       }
       logWarn("pdf_s3_upload_failed_fallback_local", { Key, err: String(err) });
@@ -108,8 +109,18 @@ export async function savePdf(
   await fs.mkdir(dir, { recursive: true });
   const filename = `${fileBase}.pdf`;
   const filePath = path.join(dir, filename);
-  await fs.writeFile(filePath, buffer);
+  await fs.writeFile(filePath, buffer, options?.immutable ? { flag: "wx", mode: 0o600 } : {});
   return filePath;
+}
+
+/** Only for a UUID-keyed upload from a transaction that never reached commit. */
+export async function discardUncommittedPdf(storagePath: string) {
+  if (storagePath.startsWith("s3://")) {
+    const url = new URL(storagePath);
+    await getS3().send(new DeleteObjectCommand({ Bucket: url.host, Key: url.pathname.slice(1) }));
+  } else {
+    await fs.unlink(storagePath);
+  }
 }
 
 /**

@@ -36,6 +36,7 @@
     "verify:prod-env": "ts-node -P tsconfig.seed.json scripts/verify-prod-env.ts",
     "smoke:prod": "node scripts/smoke-prod-deploy.mjs",
     "smoke:delivery-note": "ts-node -P tsconfig.seed.json scripts/smoke-delivery-note-number.ts",
+    "test:delivery-signatures": "tsx --test scripts/delivery-signatures.test.ts",
     "version:bump": "node scripts/bump-app-version.mjs",
     "mockups:gen": "node scripts/generate-mockup-pngs.mjs",
     "icons:build": "node scripts/build-favicons.mjs"
@@ -88,6 +89,7 @@
     "sharp": "^0.34.5",
     "tailwindcss": "^4",
     "ts-node": "^10.9.2",
+    "tsx": "^4.23.18",
     "typescript": "^5"
   }
 }

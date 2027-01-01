@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
 import { getActiveDeliveryNote } from "@/lib/deliveryNoteIssue";
-import { readPdf } from "@/lib/pdfStorage";
+import { readDeliveryNotePdf } from "@/lib/deliveryNoteFiles";
 import { buildWorkOrderPdfNames } from "@/lib/workOrderDocumentNames";
 
 export const runtime = "nodejs";
@@ -67,7 +67,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   let body: Buffer;
   try {
-    body = await readPdf(note.pdfStoragePath);
+    body = await readDeliveryNotePdf(note);
   } catch {
     return new Response("Arhivska otpremnica nije dostupna (greška čitanja datoteke).", {
       status: 500,

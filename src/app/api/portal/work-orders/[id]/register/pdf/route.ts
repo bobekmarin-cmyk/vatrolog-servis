@@ -3,6 +3,7 @@ import { getOwnerSession } from "@/lib/ownerAuth";
 import { getActiveOwnerOrgId } from "@/lib/ownerOrg";
 import { ownerCanAccessWorkOrder } from "@/lib/ownerPortalData";
 import { prisma } from "@/lib/prisma";
+import { assertCurrentRegister } from "@/lib/deliveryNoteValidity";
 import {
   ensureRegisterIssuedOnLock,
   getLatestRegisterIssue,
@@ -24,7 +25,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 
   const order = await prisma.workOrder.findUnique({
     where: { id },
-    select: { status: true },
+    select: { companyId: true, status: true },
   });
   if (!order || order.status !== "LOCKED") {
     return new NextResponse("Upisnik je dostupan tek nakon zaključavanja naloga.", { status: 403 });
@@ -39,6 +40,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const latest = await getLatestRegisterIssue(id);
   if (!latest?.pdfStoragePath) {
     return new NextResponse("Upisnik još nije izdan.", { status: 404 });
+  }
+  const current = await assertCurrentRegister(order.companyId, id, latest.id).catch(() => null);
+  if (!current || !(await ownerCanAccessWorkOrder(orgId, id))) {
+    return new NextResponse("Upisnik više nije dostupan.", { status: 404 });
   }
 
   let body: Buffer;

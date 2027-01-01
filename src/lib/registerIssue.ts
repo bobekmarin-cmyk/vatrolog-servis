@@ -6,6 +6,7 @@
  */
 
 import React, { type ComponentProps } from "react";
+import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { renderPdfToBuffer } from "@/lib/renderPdfToBuffer";
 import RegisterPdfDocument from "@/pdf/RegisterPdfDocument";
@@ -65,7 +66,8 @@ async function renderAndStoreRegisterPdf(workOrderId: string, version: number, i
   const bodyBuf = Buffer.from(await renderPdfToBuffer(element));
 
   const storagePath = await savePdf(built.companyId, "register", built.data.orderNumber, bodyBuf, {
-    fileBase: built.fileBase,
+    fileBase: `register_${randomUUID()}`,
+    immutable: true,
   });
 
   return { built, bodyBuf, storagePath };

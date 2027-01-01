@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, hasRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ensureRegisterIssuedOnLock, listRegisterIssues } from "@/lib/registerIssue";
 import {
@@ -39,7 +39,7 @@ export async function GET(
   const locked = issuedDocumentsAccessible(order.status);
 
   let canReissueDeliveryNote = false;
-  if (locked && notes.some((n) => !n.supersededAt)) {
+  if (locked && hasRole(session, "ADMIN") && notes.some((n) => !n.supersededAt)) {
     try {
       canReissueDeliveryNote = await deliveryNoteReissueWouldChangeContent({
         workOrderId: id,
@@ -63,6 +63,7 @@ export async function GET(
     deliveryNotes: notes.map((n) => ({
       id: n.id,
       number: n.number,
+      signedAt: n.signedAt,
       issuedAtLabel: formatDateDdMmYyyy(n.issuedAt),
       superseded: !!n.supersededAt,
       hasPdf: !!n.pdfStoragePath,

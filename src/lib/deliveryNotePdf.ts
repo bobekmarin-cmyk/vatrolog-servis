@@ -1,10 +1,9 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import {
   formatMergedVariantName,
   serviceKindLabel,
   type ServiceKindValue,
 } from "@/lib/formatServiceItem";
-import { syncCompanyServiceCatalog } from "@/lib/companyServiceCatalog";
 import { buildVariantSnapshot, type VariantSnapshot } from "@/lib/serviceVariant";
 import { renderPdfToBuffer } from "@/lib/renderPdfToBuffer";
 import DeliveryNotePdfDocument, {
@@ -18,7 +17,7 @@ import { formatPartUnit } from "@/lib/partsCatalog";
 import { PartUnit } from "@prisma/client";
 import React, { type ComponentProps } from "react";
 import { customerDisplayName } from "@/lib/customerDisplay";
-import { formatDateDdMmYyyy } from "@/lib/dateFormat";
+import { formatDateDdMmYyyy, formatDateTimeHr } from "@/lib/dateFormat";
 import QRCode from "qrcode";
 import { APP_VERSION } from "@/lib/appVersion";
 import { describeWorkOrderServiceContext } from "@/lib/workOrderDeliveryDisplay";
@@ -71,6 +70,7 @@ export type RenderDeliveryNotePdfParams = {
   generatedAt: Date;
   /** Službeni broj otpremnice koju ova zamjenjuje. */
   replacesNumber?: string | null;
+  snapshotOnly?: boolean;
 };
 
 export type DeliveryNoteContentSnapshot = {
@@ -168,7 +168,7 @@ export function deliveryNoteContentSnapshotFromPdfData(
 }
 
 export async function buildDeliveryNotePdfData(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   companyId: string,
   workOrderId: string,
   params: RenderDeliveryNotePdfParams,
@@ -207,12 +207,10 @@ export async function buildDeliveryNotePdfData(
 
   const buckets = new Map<ServiceBucketKey, ServiceBucket>();
   const variantKeysNeedingCodes = new Set<string>();
-  let sawAnyItem = false;
 
   for (const it of realItems) {
     const type = it.extinguisher?.type;
     if (!type) continue;
-    sawAnyItem = true;
 
     const snap = buildVariantSnapshot({
       code: type.code,
@@ -266,10 +264,7 @@ export async function buildDeliveryNotePdfData(
     }
   }
 
-  if (sawAnyItem) {
-    await syncCompanyServiceCatalog(null, { companyId });
-  }
-
+  // Reading/validating a frozen note must not mutate the service catalog.
   const catalogRows =
     variantKeysNeedingCodes.size === 0
       ? []
@@ -439,13 +434,11 @@ export async function buildDeliveryNotePdfData(
     quantity: r.quantity,
   }));
 
-  const hh = String(generatedAt.getHours()).padStart(2, "0");
-  const mm = String(generatedAt.getMinutes()).padStart(2, "0");
-  const generatedAtLabel = `${formatDateDdMmYyyy(generatedAt)} ${hh}:${mm}`;
+  const generatedAtLabel = formatDateTimeHr(generatedAt);
   const qrPayload = `VATROLOG:OTPREMNICA:${order.orderNumber}:${order.company.oib}`;
   let qrDataUrl: string | null = null;
   try {
-    qrDataUrl = await QRCode.toDataURL(qrPayload, {
+    if (!params.snapshotOnly) qrDataUrl = await QRCode.toDataURL(qrPayload, {
       margin: 1,
       width: 180,
       errorCorrectionLevel: "M",
@@ -516,26 +509,21 @@ export async function buildDeliveryNotePdfData(
   return { data, snapshot };
 }
 
-export async function renderDeliveryNotePdfBuffer(
-  prisma: PrismaClient,
-  companyId: string,
-  workOrderId: string,
-  params: RenderDeliveryNotePdfParams,
-): Promise<Buffer> {
-  const { data } = await buildDeliveryNotePdfData(prisma, companyId, workOrderId, params);
+export async function renderDeliveryNotePdfBuffer(data: DeliveryNotePdfData): Promise<Buffer> {
   const props = { data } satisfies ComponentProps<typeof DeliveryNotePdfDocument>;
   const element = React.createElement(DeliveryNotePdfDocument, props);
   return await renderPdfToBuffer(element);
 }
 
 export async function buildCurrentDeliveryNoteSnapshot(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   companyId: string,
   workOrderId: string,
 ): Promise<DeliveryNoteContentSnapshot> {
   const now = new Date();
   const { snapshot } = await buildDeliveryNotePdfData(prisma, companyId, workOrderId, {
     docId: "snapshot",
+    snapshotOnly: true,
     deliveryNoteAt: now,
     generatedAt: now,
   });
