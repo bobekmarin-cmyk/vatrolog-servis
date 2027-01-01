@@ -287,10 +287,7 @@ const styles = StyleSheet.create({
   colLoc: { width: 64 },
   colDate: { width: 52, textAlign: "center" as const },
   tdParts: { lineHeight: 1.25 },
-  scrapNote: {
-    paddingHorizontal: 8,
-    paddingBottom: 4,
-    fontSize: 7.4,
+  scrapReason: {
     color: "#b91c1c",
   },
 
@@ -546,18 +543,23 @@ export default function RegisterPdfDocument({ data }: { data: RegisterPdfData })
                   <Text style={[styles.td, styles.colInt]}>{it.row.internal}</Text>
                   <Text style={[styles.td, styles.colLabel]}>{it.row.label}</Text>
                   <Text style={[styles.td, styles.colParts, styles.tdParts]}>
-                    {it.row.scrapped ? "Rashodovan" : it.row.parts || "-"}
+                    {it.row.scrapped ? (
+                      <>
+                        Rashodovan
+                        <Text style={styles.scrapReason}>
+                          {" "}
+                          {it.row.scrapReason || "—"}
+                        </Text>
+                      </>
+                    ) : (
+                      it.row.parts || "-"
+                    )}
                   </Text>
                   <Text style={[styles.td, styles.colNextP]}>{it.row.nextPeriodic}</Text>
                   <Text style={[styles.td, styles.colNextI]}>{it.row.nextInternal}</Text>
                   <Text style={[styles.td, styles.colLoc]}>{it.row.location}</Text>
                   <Text style={[styles.td, styles.colDate]}>{it.row.servicedAt}</Text>
                 </View>
-                {it.row.scrapped ? (
-                  <Text style={styles.scrapNote}>
-                    Razlog rashoda: {it.row.scrapReason || "—"}
-                  </Text>
-                ) : null}
               </View>
             ))
           )}
