@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FileText, Mail } from "lucide-react";
 import { useDialog } from "@/components/ui/useDialog";
 
 type DocKind = "primka" | "register" | "delivery-note";
@@ -48,31 +49,11 @@ const DOC_LABELS: Record<DocKind, string> = {
 };
 
 function PdfIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-    </svg>
-  );
-}
-
-function PrintIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 9V2h12v7" />
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-      <path d="M6 14h12v8H6z" />
-    </svg>
-  );
+  return <FileText size={15} strokeWidth={1.75} aria-hidden />;
 }
 
 function MailIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
-      <polyline points="22,6 12,13 2,6" />
-    </svg>
-  );
+  return <Mail size={15} strokeWidth={1.75} aria-hidden />;
 }
 
 function IconBtn({
@@ -201,23 +182,6 @@ export default function WorkOrderDocumentsMenu({
 
   function openUrl(url: string) {
     window.open(url, "_blank", "noopener,noreferrer");
-    setMenuOpen(false);
-  }
-
-  function printPdf(issueId?: string) {
-    const url = primkaUrl(issueId);
-    const win = window.open(url, "_blank", "noopener,noreferrer");
-    if (win) {
-      const tryPrint = () => {
-        try {
-          win.print();
-        } catch {
-          /* PDF preglednik može odbiti automatski ispis */
-        }
-      };
-      win.addEventListener("load", tryPrint);
-      window.setTimeout(tryPrint, 700);
-    }
     setMenuOpen(false);
   }
 
@@ -354,7 +318,7 @@ export default function WorkOrderDocumentsMenu({
 
   const issuedNotes = deliveryNotes.filter((n) => n.hasPdf);
   const showFirstIssue = isLocked && !hasActiveDeliveryNote;
-  const showReissue = isLocked && hasActiveDeliveryNote && isAdmin;
+  const showReissue = isLocked && hasActiveDeliveryNote && isAdmin && canReissueDeliveryNote;
 
   return (
     <>
@@ -402,13 +366,6 @@ export default function WorkOrderDocumentsMenu({
                           onClick={() => openUrl(primkaUrl(issue.id))}
                         >
                           <PdfIcon />
-                        </IconBtn>
-                        <IconBtn
-                          title="Ispiši primku"
-                          ariaLabel={`Ispiši primku ${issue.version}`}
-                          onClick={() => printPdf(issue.id)}
-                        >
-                          <PrintIcon />
                         </IconBtn>
                         <IconBtn
                           disabled={!mailConnected}
@@ -579,21 +536,12 @@ export default function WorkOrderDocumentsMenu({
                   <button
                     type="button"
                     className="btn btn-outline w-full text-sm text-amber-800 border-amber-300"
-                    disabled={issuingDeliveryNote || !canReissueDeliveryNote}
-                    title={
-                      canReissueDeliveryNote
-                        ? "Izdaj otpremnicu s novim službenim brojem"
-                        : "Otpremnica za trenutne podatke je već izdana."
-                    }
+                    disabled={issuingDeliveryNote}
+                    title="Izdaj otpremnicu s novim službenim brojem"
                     onClick={() => void issueDeliveryNote("reissue")}
                   >
                     {issuingDeliveryNote ? "Izdajem…" : "Izdaj otpremnicu"}
                   </button>
-                  {!canReissueDeliveryNote ? (
-                    <p className="mt-1 text-[11px] text-[#55565c]">
-                      Otpremnica za trenutne podatke je već izdana.
-                    </p>
-                  ) : null}
                 </div>
               ) : null}
             </div>
