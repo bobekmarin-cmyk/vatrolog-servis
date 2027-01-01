@@ -53,6 +53,13 @@ const cspValue = Object.entries(cspDirectives)
 const cspHeaderName =
   process.env.CSP_ENFORCE === "1" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
 
+// PDF.js resolves these dynamically in Node when checking a legacy signature line.
+const legacyPdfRuntime = [
+  "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+  "./node_modules/@napi-rs/canvas/{*.js,package.json}",
+  "./node_modules/@napi-rs/canvas-*/{*.node,package.json}",
+];
+
 const securityHeaders = [
   // Hard requirement za HTTPS; tek nakon punog HTTPS rollouta razmotri `preload`.
   ...(isProd
@@ -75,8 +82,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  serverExternalPackages: ["pdfjs-dist"],
   outputFileTracingIncludes: {
     "/*": ["./src/pdf/fonts/**/*"],
+    "/api/work-orders/*/delivery-notes/*/sign": legacyPdfRuntime,
+    "/api/mob-otpr/notes/*": legacyPdfRuntime,
   },
   async headers() {
     return [
