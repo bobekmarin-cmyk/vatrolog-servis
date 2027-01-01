@@ -319,6 +319,10 @@
   gap: 12px;
 }
 
+.vl-auth-panel .vl-login-pending-host {
+  min-height: 11.5rem;
+}
+
 .vl-public .vl-auth-error {
   display: flex;
   align-items: flex-start;

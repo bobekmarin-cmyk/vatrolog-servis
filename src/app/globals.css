@@ -217,6 +217,78 @@ body {
   }
 }
 
+/* Pending overlay na javnim prijavama (tvrtka, portal, platforma). */
+.vl-login-pending-host {
+  position: relative;
+}
+
+.vl-login-pending-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgb(255 255 255 / 0.82);
+  outline: none;
+}
+
+.vl-login-pending-overlay:focus-visible {
+  outline: 3px solid #b41238;
+  outline-offset: -3px;
+}
+
+.vl-login-pending-card {
+  width: min(18.5rem, 100%);
+  padding: 16px 18px 15px;
+  border: 1px solid #dadadd;
+  background: #fff;
+  text-align: center;
+}
+
+.vl-login-pending-spinner {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 10px;
+  border: 2px solid #dadadd;
+  border-top-color: #b41238;
+  border-radius: 50%;
+  animation: vl-login-pending-spin 0.7s linear infinite;
+}
+
+.vl-login-pending-title {
+  margin: 0;
+  color: #1d1d1f;
+  font-family: "Manrope Variable", Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+
+.vl-login-pending-body {
+  margin: 6px 0 0;
+  color: #55565c;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+@keyframes vl-login-pending-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vl-login-pending-spinner {
+    animation: none;
+    border-top-color: #b41238;
+    border-right-color: #b41238;
+  }
+}
+
 @media print {
   .surface {
     box-shadow: none;
