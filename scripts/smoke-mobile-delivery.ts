@@ -92,7 +92,9 @@ async function smoke() {
       await page.getByLabel("Lozinka").fill(password);
       await page.getByRole("button", { name: "Prijavi se" }).click();
       await page.getByRole("button", { name: "Predaj kupcu" }).click();
-      await page.locator("dialog input[type=checkbox]:enabled").waitFor();
+      await page.locator("canvas[aria-labelledby=signature-label]").waitFor();
+      assert.equal(await page.getByRole("checkbox", { name: "Potvrđujem preuzimanje navedenih stavki." }).count(), 0);
+      assert.equal(await page.getByRole("button", { name: "Izdaj bez potpisa" }).count(), 0);
       const locked = await (await page.request.get(`${origin}${api}/notes`)).json();
       assert.equal(locked.kind, "locked");
       assert.equal(locked.notes, undefined);
@@ -102,7 +104,7 @@ async function smoke() {
       await page.getByRole("button", { name: "Odustani" }).click();
       await page.reload();
       await page.getByRole("button", { name: "Pregledaj i potpiši" }).click();
-      await page.getByRole("checkbox").check();
+      assert.equal(await page.getByRole("checkbox").count(), 0);
       const canvas = page.locator("canvas[aria-labelledby=signature-label]");
       await canvas.scrollIntoViewIfNeeded();
       const box = (await canvas.boundingBox())!;

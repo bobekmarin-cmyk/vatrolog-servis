@@ -7,7 +7,7 @@ import { useDialog } from "@/components/ui/useDialog";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
 import DeliverySignaturePanel from "./DeliverySignaturePanel";
 import ExistingDeliverySignatureButton from "./ExistingDeliverySignatureButton";
-import { deliveryPdfUrl, issueWorkshopDelivery, WorkshopIssueError } from "./issueWorkshopDelivery";
+import { deliveryPdfUrl } from "./issueWorkshopDelivery";
 import { DocumentMailButton, DocumentMailDialog, useDocumentMail, type MailDocument } from "./WorkOrderDocumentMail";
 
 type PrimkaIssue = {
@@ -229,7 +229,7 @@ export default function WorkOrderDocumentsMenu({
     if (id) openUrl(primkaUrl(id));
   }
 
-  async function issueDeliveryNote(withSignature: boolean) {
+  async function issueDeliveryNote() {
     if (issuingDeliveryNote || !issueKind || !isLocked || docsLoading) return;
     setMenuOpen(false);
     setIssuingDeliveryNote(true);
@@ -238,25 +238,12 @@ export default function WorkOrderDocumentsMenu({
         const ok = await dialog.confirm({
           title: "Zamijeni otpremnicu",
           message: "Dodijelit će se novi službeni broj. Stara otpremnica ostaje u arhivi. Nastaviti?",
-          confirmLabel: withSignature ? "Nastavi na potpis" : "Izdaj otpremnicu bez potpisa",
+          confirmLabel: "Nastavi na potpis",
           danger: true,
         });
         if (!ok) return;
       }
-      if (withSignature) {
-        setSigning(issueKind);
-        return;
-      }
-      await issueWorkshopDelivery(workOrderId, issueKind);
-      showDocuments();
-      router.refresh();
-    } catch (error) {
-      await dialog.alert({
-        title: "Izdaj otpremnicu",
-        message: error instanceof Error ? error.message : "Izdavanje nije uspjelo.",
-        variant: error instanceof WorkshopIssueError && error.status === 409 ? "warning" : "error",
-      });
-      router.refresh();
+      setSigning(issueKind);
     } finally {
       setIssuingDeliveryNote(false);
     }
@@ -463,17 +450,9 @@ export default function WorkOrderDocumentsMenu({
                     type="button"
                     className="btn btn-primary w-full text-sm"
                     disabled={issuingDeliveryNote}
-                    onClick={() => void issueDeliveryNote(true)}
+                    onClick={() => void issueDeliveryNote()}
                   >
-                    Izdaj otpremnicu s potpisom
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-outline w-full text-sm"
-                    disabled={issuingDeliveryNote}
-                    onClick={() => void issueDeliveryNote(false)}
-                  >
-                    Izdaj otpremnicu bez potpisa
+                    Izdaj otpremnicu
                   </button>
                 </div>
               ) : null}
