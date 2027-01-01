@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { allocateNextInternalCodeTx, getWeightCodeForType } from "@/lib/internalCode";
 
 import { redirectRelative } from "@/lib/httpRedirect";
+import { reconcileWorkOrderStock } from "@/lib/workOrderStock";
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string; itemId: string }> }
@@ -62,15 +63,18 @@ export async function POST(
     if (item.workOrderId !== id) return NextResponse.json({ error: "Stavka nije pronađena." }, { status: 404 });
     if (item.companyId !== session.companyId) return NextResponse.json({ error: "Nemate ovlasti." }, { status: 403 });
 
-    await prisma.workOrderItem.update({
-      where: { id: itemId },
-      data: {
-        isPlaceholder: false,
-        extinguisherId: existing.id,
-        serviceLocationText: serviceLocationText || null,
-        // Snapshot originalnog PP roka — kopira se samo ako već nije postavljen.
-        targetPeriodicMonth: item.targetPeriodicMonth ?? existing.nextPeriodicDue,
-      },
+    await prisma.$transaction(async (tx) => {
+      await tx.workOrderItem.update({
+        where: { id: itemId },
+        data: {
+          isPlaceholder: false,
+          extinguisherId: existing.id,
+          serviceLocationText: serviceLocationText || null,
+          // Snapshot originalnog PP roka — kopira se samo ako već nije postavljen.
+          targetPeriodicMonth: item.targetPeriodicMonth ?? existing.nextPeriodicDue,
+        },
+      });
+      await reconcileWorkOrderStock(tx, { companyId: session.companyId, workOrderId: id });
     });
 
     return done();
@@ -178,16 +182,19 @@ export async function POST(
         });
       });
 
-  await prisma.workOrderItem.update({
-    where: { id: itemId },
-    data: {
-      isPlaceholder: false,
-      extinguisherId: extinguisher.id,
-      serviceLocationText: serviceLocationText || null,
-      // Snapshot originalnog PP roka — samo ako nije već postavljen ranije.
-      // Novi aparati nemaju nextPeriodicDue, pa ostaje null.
-      targetPeriodicMonth: item.targetPeriodicMonth ?? existingRoles?.nextPeriodicDue ?? null,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.workOrderItem.update({
+      where: { id: itemId },
+      data: {
+        isPlaceholder: false,
+        extinguisherId: extinguisher.id,
+        serviceLocationText: serviceLocationText || null,
+        // Snapshot originalnog PP roka — samo ako nije već postavljen ranije.
+        // Novi aparati nemaju nextPeriodicDue, pa ostaje null.
+        targetPeriodicMonth: item.targetPeriodicMonth ?? existingRoles?.nextPeriodicDue ?? null,
+      },
+    });
+    await reconcileWorkOrderStock(tx, { companyId: session.companyId, workOrderId: id });
   });
 
   return done();

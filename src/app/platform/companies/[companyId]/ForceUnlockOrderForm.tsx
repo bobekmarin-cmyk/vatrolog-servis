@@ -16,7 +16,7 @@ export default function ForceUnlockOrderForm({ companyId }: { companyId: string 
       e.preventDefault();
       return;
     }
-    if (!window.confirm(`Prisilno otključati nalog "${n}"? Nalog se samo otključava (naljepnice i skladište se ne diraju). Ako je za nalog izdan račun, uskladite ga ručno u e-računima.`)) {
+    if (!window.confirm(`Prisilno otključati nalog "${n}"? Nalog se samo otključava (naljepnice i skladište ostaju umanjeni). Ako je za nalog izdan račun, uskladite ga ručno u e-računima.`)) {
       e.preventDefault();
     }
   }

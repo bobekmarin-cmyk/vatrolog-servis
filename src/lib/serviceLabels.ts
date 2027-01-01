@@ -124,56 +124,117 @@ export async function computeLabelUsage(
   return rows;
 }
 
+async function applyLabelStockDelta(
+  tx: Tx,
+  params: { companyId: string; serviceLabelId: string; delta: number },
+): Promise<void> {
+  if (params.delta === 0) return;
+  await tx.serviceLabelStock.upsert({
+    where: {
+      companyId_serviceLabelId: {
+        companyId: params.companyId,
+        serviceLabelId: params.serviceLabelId,
+      },
+    },
+    create: {
+      companyId: params.companyId,
+      serviceLabelId: params.serviceLabelId,
+      stockQty: -params.delta,
+      minStockQty: 0,
+    },
+    update: {
+      stockQty: { decrement: params.delta },
+    },
+  });
+}
+
 /**
- * Zaključavanjem radnog naloga pohrani potrošnju naljepnica i smanji stanje.
- * Idempotentno / diff-safe: eventualna prethodna potrošnja (npr. vendor je
- * otključao nalog bez storniranja) prvo se vrati na stanje, pa se upiše i
- * skine nova izračunata potrošnja — neto efekt je razlika.
- * Stanje smije ići u minus.
+ * Uskladi stanje naljepnica s trenutno servisiranim aparatima na nalogu.
+ * Snapshot pamti što je već skinuto, pa izmjena servisa, zaključavanje i
+ * ponovno zaključavanje skidaju samo razliku. Stanje smije ići u minus.
  */
-export async function consumeLabelsOnLock(
+export async function reconcileLabelsForWorkOrder(
   tx: Tx,
   params: { companyId: string; workOrderId: string },
 ): Promise<{ consumed: number; rows: LabelUsageRow[] }> {
-  await revertLabelConsumptionOnUnlock(tx, params);
+  const order = await tx.workOrder.findFirst({
+    where: { id: params.workOrderId, companyId: params.companyId },
+    select: { id: true },
+  });
+  if (!order) {
+    throw new Error("Radni nalog nije pronađen za ovu tvrtku.");
+  }
+  await tx.workOrder.update({
+    where: { id: params.workOrderId },
+    data: { updatedAt: new Date() },
+  });
 
   const rows = await computeLabelUsage(tx, params);
+  const desired = new Map(rows.map((row) => [row.serviceLabelId, row]));
+
+  const snapshotRows = await tx.workOrderLabelConsumption.findMany({
+    where: { workOrderId: params.workOrderId },
+  });
+  const snapshot = new Map(snapshotRows.map((row) => [row.serviceLabelId, row.quantity]));
+
+  const labelIds = new Set([...desired.keys(), ...snapshot.keys()]);
   let consumed = 0;
 
-  for (const row of rows) {
-    await tx.workOrderLabelConsumption.create({
-      data: {
-        workOrderId: params.workOrderId,
-        serviceLabelId: row.serviceLabelId,
-        quantity: row.quantity,
-      },
-    });
+  for (const serviceLabelId of labelIds) {
+    const nextQty = desired.get(serviceLabelId)?.quantity ?? 0;
+    const prevQty = snapshot.get(serviceLabelId) ?? 0;
+    const delta = nextQty - prevQty;
+    if (delta === 0) continue;
 
-    await tx.serviceLabelStock.upsert({
-      where: {
-        companyId_serviceLabelId: {
-          companyId: params.companyId,
-          serviceLabelId: row.serviceLabelId,
-        },
-      },
-      create: {
-        companyId: params.companyId,
-        serviceLabelId: row.serviceLabelId,
-        stockQty: -row.quantity,
-        minStockQty: 0,
-      },
-      update: {
-        stockQty: { decrement: row.quantity },
-      },
+    await applyLabelStockDelta(tx, {
+      companyId: params.companyId,
+      serviceLabelId,
+      delta,
     });
-    consumed += row.quantity;
+    consumed += delta;
+
+    if (nextQty === 0) {
+      await tx.workOrderLabelConsumption.deleteMany({
+        where: { workOrderId: params.workOrderId, serviceLabelId },
+      });
+    } else if (prevQty === 0) {
+      await tx.workOrderLabelConsumption.create({
+        data: {
+          workOrderId: params.workOrderId,
+          serviceLabelId,
+          quantity: nextQty,
+        },
+      });
+    } else {
+      await tx.workOrderLabelConsumption.update({
+        where: {
+          workOrderId_serviceLabelId: {
+            workOrderId: params.workOrderId,
+            serviceLabelId,
+          },
+        },
+        data: { quantity: nextQty },
+      });
+    }
   }
 
   return { consumed, rows };
 }
 
 /**
- * Otključavanjem radnog naloga vrati naljepnice na stanje.
+ * Zaključavanje i dalje zove ovu funkciju kao sigurnosnu mrežu. Ako su
+ * naljepnice već skinute pri spremanju servisa, stanje se ne dira.
+ */
+export async function consumeLabelsOnLock(
+  tx: Tx,
+  params: { companyId: string; workOrderId: string },
+): Promise<{ consumed: number; rows: LabelUsageRow[] }> {
+  return reconcileLabelsForWorkOrder(tx, params);
+}
+
+/**
+ * Vrati naljepnice na stanje i pobriši snapshot. Otključavanje ovo više ne
+ * zove: servisirani aparati ostaju, pa stanje mora ostati umanjeno.
  */
 export async function revertLabelConsumptionOnUnlock(
   tx: Tx,
@@ -184,22 +245,10 @@ export async function revertLabelConsumptionOnUnlock(
   });
   let reverted = 0;
   for (const row of rows) {
-    await tx.serviceLabelStock.upsert({
-      where: {
-        companyId_serviceLabelId: {
-          companyId: params.companyId,
-          serviceLabelId: row.serviceLabelId,
-        },
-      },
-      create: {
-        companyId: params.companyId,
-        serviceLabelId: row.serviceLabelId,
-        stockQty: row.quantity,
-        minStockQty: 0,
-      },
-      update: {
-        stockQty: { increment: row.quantity },
-      },
+    await applyLabelStockDelta(tx, {
+      companyId: params.companyId,
+      serviceLabelId: row.serviceLabelId,
+      delta: -row.quantity,
     });
     reverted += row.quantity;
   }
@@ -212,7 +261,8 @@ export async function revertLabelConsumptionOnUnlock(
 /**
  * Prikazna projekcija potrošnje naljepnica s pripadnim šiframa iz ovlaštenja.
  * Koristi se za otpremnicu: ako je nalog zaključan → čita snimku iz
- * WorkOrderLabelConsumption, inače kalkulira „live" iz items-a.
+ * WorkOrderLabelConsumption (usklađenu pri spremanju servisa), inače
+ * kalkulira „live" iz items-a.
  *
  * Grupiranje per kind (PERIODIC / APPARATUS_MASS / CYLINDER_MASS):
  *   - Ako svi proizvođači u toj kind imaju ISTU non-null šifru (i postoji

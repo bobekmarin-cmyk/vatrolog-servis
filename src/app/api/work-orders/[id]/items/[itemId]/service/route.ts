@@ -13,6 +13,7 @@ import {
 import { redirectRelative } from "@/lib/httpRedirect";
 import { lastMorningLogoutAt } from "@/lib/servicerStatus";
 import { clearedScrapFields, isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
+import { reconcileWorkOrderStock } from "@/lib/workOrderStock";
 
 export async function POST(
   req: Request,
@@ -125,6 +126,7 @@ export async function POST(
       });
       await tx.workOrderItemPart.deleteMany({ where: { workOrderItemId: itemId } });
       await tx.workOrderItemCustomService.deleteMany({ where: { workOrderItemId: itemId } });
+      await reconcileWorkOrderStock(tx, { companyId: session.companyId, workOrderId: id });
     });
     return redirectRelative(`/work-orders/${id}`, 307);
   }
@@ -446,6 +448,8 @@ export async function POST(
             }),
       },
     });
+
+    await reconcileWorkOrderStock(tx, { companyId: session.companyId, workOrderId: id });
   });
 
   return redirectRelative(`/work-orders/${id}`, 307);

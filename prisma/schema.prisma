@@ -1298,10 +1298,9 @@ model WorkOrderItemPart {
   @@index([partId])
 }
 
-/// Snapshot potrošnje dijelova u trenutku zaključavanja naloga (analogno
-/// WorkOrderLabelConsumption). Omogućuje točan povrat/diff stanja skladišta
-/// kod otključavanja i ponovnog zaključavanja — i kad vendor otključa nalog
-/// bez storniranja pa korisnik izmijeni stavke.
+/// Snapshot potrošnje dijelova usklađen pri spremanju servisa (analogno
+/// WorkOrderLabelConsumption). Omogućuje točan diff stanja skladišta kod
+/// izmjene servisa, zaključavanja i ponovnog zaključavanja.
 model WorkOrderPartConsumption {
   workOrderId String
   workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
@@ -2233,7 +2232,7 @@ model ServiceLabelAdjustment {
   @@index([createdById])
 }
 
-/// Snimka potrošnje naljepnica pri zaključavanju radnog naloga (ispis na otpremnici).
+/// Snimka potrošnje naljepnica pri spremanju servisa (ispis na otpremnici).
 model WorkOrderLabelConsumption {
   workOrderId String
   workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)

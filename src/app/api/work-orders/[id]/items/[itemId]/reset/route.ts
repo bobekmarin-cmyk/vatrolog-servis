@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { clearedScrapFields, isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
+import { reconcileWorkOrderStock } from "@/lib/workOrderStock";
 
 export async function POST(
   req: Request,
@@ -69,6 +70,8 @@ export async function POST(
         },
       });
     }
+
+    await reconcileWorkOrderStock(tx, { companyId: session.companyId, workOrderId: id });
   });
 
   const audit = extractAuditMeta(req);

@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { decrementStockForWorkOrder } from "@/lib/partStock";
-import { consumeLabelsOnLock } from "@/lib/serviceLabels";
+import { reconcileWorkOrderStock } from "@/lib/workOrderStock";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { workOrderLockBlockMessage } from "@/lib/workOrderLockGuard";
 import { ensureRegisterIssuedOnLock } from "@/lib/registerIssue";
@@ -67,23 +66,13 @@ export async function POST(
         finishedAt: now,
       },
     });
-    const res = await decrementStockForWorkOrder(
-      tx as unknown as Parameters<typeof decrementStockForWorkOrder>[0],
-      {
-        companyId: session.companyId,
-        workOrderId: id,
-      },
-    );
-    const labels = await consumeLabelsOnLock(
-      tx as unknown as Parameters<typeof consumeLabelsOnLock>[0],
-      {
-        companyId: session.companyId,
-        workOrderId: id,
-      },
-    );
+    const reconciled = await reconcileWorkOrderStock(tx, {
+      companyId: session.companyId,
+      workOrderId: id,
+    });
     return {
-      stockResult: res,
-      labelResult: labels,
+      stockResult: reconciled.parts,
+      labelResult: reconciled.labels,
     };
   });
 

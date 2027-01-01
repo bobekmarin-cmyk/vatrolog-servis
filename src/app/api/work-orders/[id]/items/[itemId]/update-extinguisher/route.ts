@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 
 import { redirectRelative } from "@/lib/httpRedirect";
+import { reconcileWorkOrderStock } from "@/lib/workOrderStock";
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string; itemId: string }> }
@@ -54,20 +55,24 @@ export async function POST(
     return NextResponse.json({ error: "Stavka nema povezan aparat. Koristi Popuni za unos." }, { status: 400 });
   }
 
-  await prisma.extinguisher.update({
-    where: { id: item.extinguisherId },
-    data: {
-      manufacturerId,
-      extinguisherTypeId,
-      serialNumber,
-      productionYear,
-      typeDescription: typeDescription || null,
-    },
-  });
+  await prisma.$transaction(async (tx) => {
+    await tx.extinguisher.update({
+      where: { id: item.extinguisherId! },
+      data: {
+        manufacturerId,
+        extinguisherTypeId,
+        serialNumber,
+        productionYear,
+        typeDescription: typeDescription || null,
+      },
+    });
 
-  await prisma.workOrderItem.update({
-    where: { id: itemId },
-    data: { serviceLocationText: serviceLocationText || null },
+    await tx.workOrderItem.update({
+      where: { id: itemId },
+      data: { serviceLocationText: serviceLocationText || null },
+    });
+
+    await reconcileWorkOrderStock(tx, { companyId: session.companyId, workOrderId: id });
   });
 
   if (wantsJson) return NextResponse.json({ ok: true });

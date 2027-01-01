@@ -279,7 +279,7 @@ async function workOrderReport(workOrderId: string) {
       consumption.length === 0
         ? wo.status === "LOCKED"
           ? "Nalog je LOCKED ali WorkOrderLabelConsumption je prazan. Pokreni POST ?workOrderId=...&recompute=1 da popraviš."
-          : "Nalog nije LOCKED — naljepnice se popunjavaju tek pri zaključavanju."
+          : "Nalog nije LOCKED — naljepnice se skidaju pri spremanju servisa aparata."
         : "OK — postoji potrošnja naljepnica.",
   };
 }

@@ -34,7 +34,7 @@ export type DeliveryNotePartAggregated = {
   unit?: string | null;
 };
 
-/** Red tablice "Servisne naljepnice" (potrošnja pri zaključavanju naloga). */
+/** Red tablice "Servisne naljepnice" (potrošnja pri spremanju servisa aparata). */
 export type DeliveryNoteLabelRow = {
   /** Šifra naljepnice iz postavki → Ovlaštenja; ako je prazna, ispisuje se "—". */
   code: string | null;

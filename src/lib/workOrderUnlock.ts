@@ -1,14 +1,19 @@
 import { prisma } from "@/lib/prisma";
-import { restoreStockForWorkOrder } from "@/lib/partStock";
-import { revertLabelConsumptionOnUnlock } from "@/lib/serviceLabels";
 
 /**
- * Tenant otključavanje zaključanog naloga: vraća status u IN_PROGRESS te
- * stornira potrošnju naljepnica i skidanje dijelova sa skladišta (simetrično
- * zaključavanju).
+ * Tenant otključavanje zaključanog naloga: vraća status u IN_PROGRESS.
+ * Dijelovi i naljepnice ostaju skinuti jer su servisi i dalje spremljeni.
+ * Snapshot potrošnje ostaje, pa ponovno zaključavanje ne skida stanje drugi put.
  */
 export async function unlockWorkOrderCore(companyId: string, workOrderId: string) {
   return prisma.$transaction(async (tx) => {
+    const order = await tx.workOrder.findFirst({
+      where: { id: workOrderId, companyId },
+      select: { id: true },
+    });
+    if (!order) {
+      throw new Error("Radni nalog nije pronađen za ovu tvrtku.");
+    }
     await tx.workOrder.update({
       where: { id: workOrderId },
       data: {
@@ -19,23 +24,16 @@ export async function unlockWorkOrderCore(companyId: string, workOrderId: string
         lastUnlockedAt: new Date(),
       },
     });
-    const labelResult = await revertLabelConsumptionOnUnlock(
-      tx as unknown as Parameters<typeof revertLabelConsumptionOnUnlock>[0],
-      { companyId, workOrderId },
-    );
-    const stockResult = await restoreStockForWorkOrder(
-      tx as unknown as Parameters<typeof restoreStockForWorkOrder>[0],
-      { companyId, workOrderId },
-    );
-    return { labelResult, stockResult };
+    return {
+      labelResult: { reverted: 0 },
+      stockResult: { restored: 0 },
+    };
   });
 }
 
 /**
- * Vendor (platforma) otključavanje: SAMO otključa nalog, bez storniranja
- * naljepnica i skladišta — korisnik nešto doradi i ponovo zaključa.
- * Ponovno zaključavanje obračunava samo razliku (lock je diff-safe: prvo
- * vrati prethodnu snapshot potrošnju, pa skine novu).
+ * Vendor (platforma) otključavanje: SAMO otključa nalog. Skladište se ne
+ * dira — servisi ostaju spremljeni, a stanje je već umanjeno pri servisu.
  */
 export async function unlockWorkOrderStatusOnly(workOrderId: string) {
   await prisma.workOrder.update({

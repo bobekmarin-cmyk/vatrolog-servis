@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 
 import { redirectRelative } from "@/lib/httpRedirect";
+import { reconcileWorkOrderStock } from "@/lib/workOrderStock";
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string; itemId: string }> }
@@ -32,7 +33,10 @@ export async function POST(
     return NextResponse.json({ error: "Stavka nije pronađena." }, { status: 404 });
   }
 
-  await prisma.workOrderItem.delete({ where: { id: itemId } });
+  await prisma.$transaction(async (tx) => {
+    await tx.workOrderItem.delete({ where: { id: itemId } });
+    await reconcileWorkOrderStock(tx, { companyId: session.companyId, workOrderId: id });
+  });
 
   const wantsJson = (req.headers.get("accept") ?? "").includes("application/json");
   if (wantsJson) return NextResponse.json({ ok: true });

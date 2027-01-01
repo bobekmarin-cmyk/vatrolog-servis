@@ -134,7 +134,7 @@ export default async function LabelStockCardPage({
       date: c.createdAt,
       type: "CONSUMPTION",
       delta: -c.quantity,
-      label: `Potrošnja — zaključan radni nalog`,
+      label: `Potrošnja — servis na radnom nalogu`,
       reference: null,
       receiptId: null,
       receiptNumber: null,
@@ -226,7 +226,7 @@ export default async function LabelStockCardPage({
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Povijest</h2>
         <p className="text-xs text-[#55565c]">
-          Primke, ručne korekcije i potrošnja pri zaključavanju radnih naloga.
+          Primke, ručne korekcije i potrošnja pri spremanju servisa aparata.
         </p>
         <div className="overflow-x-auto rounded-md border border-[#dadadd] bg-white">
           <table className="w-full text-sm">
