@@ -80,12 +80,11 @@ export default async function CompanyLayout({ children }: { children: React.Reac
       items: [
         { href: "/work-orders", label: "Radni nalozi", icon: "work-orders", featureKey: "WORK_ORDERS" },
         {
-          href: "/work-orders/delivery-notes",
+          href: "/otpremnice",
           label: "Otpremnice",
           icon: "delivery-notes",
           featureKey: "WORK_ORDERS",
           adminOnly: true,
-          activePathPrefixes: ["/work-orders/delivery-notes"],
         },
         {
           href: "/warehouse/parts",
