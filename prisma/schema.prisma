@@ -997,6 +997,9 @@ model WorkOrder {
   lockedById String?
   lockedBy   User?     @relation("LockedBy", fields: [lockedById], references: [id])
 
+  /// Zadnje otključavanje (tvrtka ili platforma). Treba za pravilo novog upisnika nakon ponovnog zaključavanja.
+  lastUnlockedAt DateTime?
+
   /// inicijalni broj aparata unesen pri kreiranju naloga
   receivedQty Int     @default(0)
   note        String?
@@ -1018,6 +1021,9 @@ model WorkOrder {
 
   /// Izdane (zamrznute) primke — nova se izdaje samo kad se sadržaj promijeni.
   primkaIssues WorkOrderPrimkaIssue[]
+
+  /// Izdani (zamrznuti) upisnici — nastaju automatski pri zaključavanju.
+  registerIssues WorkOrderRegisterIssue[]
 
   /// Veza na račun u e-računima (najviše jedan po nalogu).
   eracuniInvoice WorkOrderInvoice?
@@ -1079,6 +1085,29 @@ model WorkOrderPrimkaIssue {
   @@index([companyId])
 }
 
+/// Izdani / zamrznuti upisnik za radni nalog (verzije nakon zaključavanja).
+model WorkOrderRegisterIssue {
+  id          String    @id @default(cuid())
+  companyId   String
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  /// Redni broj izdanja unutar naloga (1, 2, …).
+  version     Int
+  /// SHA-256 kanonske snimke (stavke + tvrtka + kupac + odjel).
+  contentHash String
+  /// Kanonska snimka u trenutku izdavanja.
+  snapshot    Json
+
+  issuedAt       DateTime @default(now())
+  pdfStoragePath String?
+  filename       String?
+
+  @@unique([workOrderId, version])
+  @@index([workOrderId, issuedAt])
+  @@index([companyId])
+}
+
 /// Redni broj otpremnica po tvrtki i kalendarskoj godini (Europe/Zagreb).
 model DeliveryNoteYearCounter {
   companyId String
@@ -1115,6 +1144,13 @@ model DeliveryNote {
 
   /// Povratna vrijednost savePdf (lokalna putanja ili s3://...). Null dok generiranje nije završilo.
   pdfStoragePath String?
+
+  /// SHA-256 kanonske snimke poslovnog sadržaja. Null za stare testne otpremnice.
+  contentHash     String?
+  /// Kanonska snimka poslovnog sadržaja. Null za stare testne otpremnice.
+  contentSnapshot Json?
+  /// Službeni broj otpremnice koju ova zamjenjuje. Null za prvo izdavanje.
+  replacesNumber  String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

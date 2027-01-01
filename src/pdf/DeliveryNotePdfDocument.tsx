@@ -81,6 +81,8 @@ export type DeliveryNotePdfData = {
   services: DeliveryNoteServiceRow[];
   partsAggregated: DeliveryNotePartAggregated[];
   labels: DeliveryNoteLabelRow[];
+  /** Službeni broj otpremnice koju ova zamjenjuje. Null za prvo izdavanje. */
+  replacesNumber?: string | null;
 };
 
 const styles = StyleSheet.create({
@@ -425,6 +427,7 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
     services,
     partsAggregated,
     labels,
+    replacesNumber,
   } = data;
 
   const noteText = orderNote?.trim() || "";
@@ -479,6 +482,11 @@ export default function DeliveryNotePdfDocument({ data }: { data: DeliveryNotePd
               <Text style={styles.introMetaKey}>Datum otpremnice</Text>
               <Text style={styles.introMetaValue}>{dates.deliveryNoteDate}</Text>
             </View>
+            {replacesNumber ? (
+              <View style={styles.introMetaRow}>
+                <Text style={styles.introMetaKey}>Zamjenjuje otpremnicu {replacesNumber}</Text>
+              </View>
+            ) : null}
             <View style={styles.introMetaRowLast}>
               <Text style={styles.introMetaKey}>Datum primitka na servis</Text>
               <Text style={styles.introMetaValue}>{dates.receiptDate}</Text>

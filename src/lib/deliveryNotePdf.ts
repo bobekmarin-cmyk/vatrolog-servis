@@ -69,14 +69,110 @@ export type RenderDeliveryNotePdfParams = {
   deliveryNoteAt: Date;
   /** Trenutak za „generirano“ u podnožju. */
   generatedAt: Date;
+  /** Službeni broj otpremnice koju ova zamjenjuje. */
+  replacesNumber?: string | null;
 };
 
-export async function renderDeliveryNotePdfBuffer(
+export type DeliveryNoteContentSnapshot = {
+  company: {
+    name: string;
+    oib: string;
+    street: string;
+    postalCode: string;
+    city: string;
+    iban: string;
+    contactName: string | null;
+    phone: string | null;
+    email: string | null;
+  };
+  customer: {
+    displayName: string;
+    oib: string | null;
+    address: string | null;
+    street: string | null;
+    postalCode: string | null;
+    city: string | null;
+    department: string | null;
+    contactPerson: string | null;
+    phone: string | null;
+    email: string | null;
+  };
+  orderNumber: string;
+  receiptDate: string;
+  orderNote: string | null;
+  location: string;
+  serviceMode: string;
+  services: Array<{ code: string | null; kindLabel: string; itemLabel: string; quantity: number }>;
+  parts: Array<{
+    code: string;
+    name: string;
+    manufacturerCode: string | null;
+    quantity: number | null;
+    unit: string | null;
+  }>;
+  labels: Array<{ code: string | null; name: string; quantity: number }>;
+};
+
+export function deliveryNoteContentSnapshotFromPdfData(
+  data: DeliveryNotePdfData,
+  extras: { location: string; serviceMode: string },
+): DeliveryNoteContentSnapshot {
+  return {
+    company: {
+      name: data.company.name,
+      oib: data.company.oib,
+      street: data.company.street,
+      postalCode: data.company.postalCode,
+      city: data.company.city,
+      iban: data.company.iban,
+      contactName: data.company.contactName ?? null,
+      phone: data.company.phone ?? null,
+      email: data.company.email ?? null,
+    },
+    customer: {
+      displayName: data.customer.displayName,
+      oib: data.customer.oib,
+      address: data.customer.address,
+      street: data.customer.street,
+      postalCode: data.customer.postalCode,
+      city: data.customer.city,
+      department: data.customer.department,
+      contactPerson: data.customer.contactPerson,
+      phone: data.customer.phone,
+      email: data.customer.email,
+    },
+    orderNumber: data.orderNumber,
+    receiptDate: data.dates.receiptDate,
+    orderNote: data.orderNote?.trim() || null,
+    location: extras.location,
+    serviceMode: extras.serviceMode,
+    services: data.services.map((s) => ({
+      code: s.code,
+      kindLabel: s.kindLabel,
+      itemLabel: s.itemLabel,
+      quantity: s.quantity,
+    })),
+    parts: data.partsAggregated.map((p) => ({
+      code: p.code,
+      name: p.name,
+      manufacturerCode: p.manufacturerCode ?? null,
+      quantity: p.quantity,
+      unit: p.unit ?? null,
+    })),
+    labels: data.labels.map((l) => ({
+      code: l.code,
+      name: l.name,
+      quantity: l.quantity,
+    })),
+  };
+}
+
+export async function buildDeliveryNotePdfData(
   prisma: PrismaClient,
   companyId: string,
   workOrderId: string,
   params: RenderDeliveryNotePdfParams,
-): Promise<Buffer> {
+): Promise<{ data: DeliveryNotePdfData; snapshot: DeliveryNoteContentSnapshot }> {
   const order = await prisma.workOrder.findFirst({
     where: { id: workOrderId, companyId },
     include: {
@@ -103,7 +199,7 @@ export async function renderDeliveryNotePdfBuffer(
     throw new Error("WORK_ORDER_NOT_LOCKED");
   }
 
-  const { docId, deliveryNoteAt, generatedAt } = params;
+  const { docId, deliveryNoteAt, generatedAt, replacesNumber } = params;
 
   const realItems = order.items.filter(
     (i) => !i.isPlaceholder && i.extinguisher && !isScrappedExtinguisher(i.extinguisher),
@@ -409,9 +505,39 @@ export async function renderDeliveryNotePdfBuffer(
     services,
     partsAggregated,
     labels,
+    replacesNumber: replacesNumber ?? null,
   };
 
+  const snapshot = deliveryNoteContentSnapshotFromPdfData(data, {
+    location: locationText,
+    serviceMode: serviceModeText,
+  });
+
+  return { data, snapshot };
+}
+
+export async function renderDeliveryNotePdfBuffer(
+  prisma: PrismaClient,
+  companyId: string,
+  workOrderId: string,
+  params: RenderDeliveryNotePdfParams,
+): Promise<Buffer> {
+  const { data } = await buildDeliveryNotePdfData(prisma, companyId, workOrderId, params);
   const props = { data } satisfies ComponentProps<typeof DeliveryNotePdfDocument>;
   const element = React.createElement(DeliveryNotePdfDocument, props);
   return await renderPdfToBuffer(element);
+}
+
+export async function buildCurrentDeliveryNoteSnapshot(
+  prisma: PrismaClient,
+  companyId: string,
+  workOrderId: string,
+): Promise<DeliveryNoteContentSnapshot> {
+  const now = new Date();
+  const { snapshot } = await buildDeliveryNotePdfData(prisma, companyId, workOrderId, {
+    docId: "snapshot",
+    deliveryNoteAt: now,
+    generatedAt: now,
+  });
+  return snapshot;
 }

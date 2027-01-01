@@ -16,6 +16,7 @@ export async function unlockWorkOrderCore(companyId: string, workOrderId: string
         lockedAt: null,
         lockedById: null,
         finishedAt: null,
+        lastUnlockedAt: new Date(),
       },
     });
     const labelResult = await revertLabelConsumptionOnUnlock(
@@ -43,6 +44,7 @@ export async function unlockWorkOrderStatusOnly(workOrderId: string) {
       status: "IN_PROGRESS",
       lockedAt: null,
       lockedById: null,
+      lastUnlockedAt: new Date(),
     },
   });
 }

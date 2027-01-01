@@ -20,6 +20,12 @@ import { getActiveDeliveryNote } from "@/lib/deliveryNoteIssue";
 import { readPdf } from "@/lib/pdfStorage";
 import { countWorkOrderItemsForEmailDoc } from "@/lib/workOrderEmailCounts";
 import { readIssuedPrimkaPdf } from "@/lib/primkaIssue";
+import {
+  ensureRegisterIssuedOnLock,
+  getLatestRegisterIssue,
+  getRegisterIssueForOrder,
+  readIssuedRegisterPdf,
+} from "@/lib/registerIssue";
 
 export const runtime = "nodejs";
 
@@ -60,11 +66,21 @@ export async function POST(req: NextRequest) {
     kind?: string;
     toEmail?: string;
     primkaIssueId?: string;
+    registerIssueId?: string;
+    deliveryNoteId?: string;
   };
   const { workOrderId, toEmail } = payload;
   const primkaIssueId =
     typeof payload.primkaIssueId === "string" && payload.primkaIssueId.trim()
       ? payload.primkaIssueId.trim()
+      : null;
+  const registerIssueId =
+    typeof payload.registerIssueId === "string" && payload.registerIssueId.trim()
+      ? payload.registerIssueId.trim()
+      : null;
+  const deliveryNoteId =
+    typeof payload.deliveryNoteId === "string" && payload.deliveryNoteId.trim()
+      ? payload.deliveryNoteId.trim()
       : null;
 
   if (!workOrderId || !isKind(payload.kind)) {
@@ -84,9 +100,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Nalog ne postoji" }, { status: 404 });
   }
 
-  if (kind === "delivery-note" && order.status !== "LOCKED") {
+  if ((kind === "delivery-note" || kind === "register") && order.status !== "LOCKED") {
     return NextResponse.json(
-      { error: "Otpremnicu je moguće poslati tek nakon zaključavanja radnog naloga." },
+      {
+        error:
+          kind === "delivery-note"
+            ? "Otpremnicu je moguće poslati tek nakon zaključavanja radnog naloga."
+            : "Upisnik je moguće poslati tek nakon zaključavanja radnog naloga.",
+      },
       { status: 400 },
     );
   }
@@ -122,8 +143,17 @@ export async function POST(req: NextRequest) {
   let pdfFilename = pdfNames.fileName;
 
   if (kind === "delivery-note") {
-    const activeDn = await getActiveDeliveryNote(prisma, session.companyId, workOrderId);
-    if (!activeDn?.pdfStoragePath) {
+    const note = deliveryNoteId
+      ? await prisma.deliveryNote.findFirst({
+          where: {
+            id: deliveryNoteId,
+            workOrderId,
+            companyId: session.companyId,
+            pdfStoragePath: { not: null },
+          },
+        })
+      : await getActiveDeliveryNote(prisma, session.companyId, workOrderId);
+    if (!note?.pdfStoragePath) {
       return NextResponse.json(
         {
           error:
@@ -133,13 +163,35 @@ export async function POST(req: NextRequest) {
       );
     }
     try {
-      pdfBuffer = await readPdf(activeDn.pdfStoragePath);
+      pdfBuffer = await readPdf(note.pdfStoragePath);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Nepoznata greška";
       return NextResponse.json({ error: `Čitanje arhivske otpremnice nije uspjelo: ${msg}` }, { status: 500 });
     }
-    const safeNum = activeDn.number.replace(/[^a-zA-Z0-9-]+/g, "_");
+    const safeNum = note.number.replace(/[^a-zA-Z0-9-]+/g, "_");
     pdfFilename = `otpremnica_${safeNum}.pdf`;
+  } else if (kind === "register") {
+    try {
+      await ensureRegisterIssuedOnLock(workOrderId);
+    } catch {
+      return NextResponse.json(
+        { error: "Upisnik još nije spremljen. Otvorite izbornik Dokumenti da se izdavanje ponovi." },
+        { status: 503 },
+      );
+    }
+    const issue = registerIssueId
+      ? await getRegisterIssueForOrder(workOrderId, registerIssueId)
+      : await getLatestRegisterIssue(workOrderId);
+    if (!issue?.pdfStoragePath) {
+      return NextResponse.json({ error: "Upisnik još nije izdan." }, { status: 400 });
+    }
+    try {
+      pdfBuffer = await readIssuedRegisterPdf(issue.id);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Nepoznata greška";
+      return NextResponse.json({ error: `Čitanje upisnika nije uspjelo: ${msg}` }, { status: 500 });
+    }
+    pdfFilename = issue.filename ?? pdfFilename;
   } else if (kind === "primka" && primkaIssueId) {
     const owned = await prisma.workOrderPrimkaIssue.findFirst({
       where: { id: primkaIssueId, workOrderId, companyId: session.companyId },

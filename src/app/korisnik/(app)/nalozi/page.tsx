@@ -98,7 +98,13 @@ export default async function OwnerNaloziPage({ searchParams }: PageProps) {
 
               <div className="flex flex-wrap gap-1.5 md:justify-end">
                 <DocLink href={`/api/portal/work-orders/${o.id}/primka/pdf`} label="Primka" />
-                <DocLink href={`/api/portal/work-orders/${o.id}/register/pdf`} label="Upisnik" />
+                {o.locked ? (
+                  <DocLink href={`/api/portal/work-orders/${o.id}/register/pdf`} label="Upisnik" />
+                ) : (
+                  <span className="inline-flex items-center rounded-md border border-dashed border-[#dadadd] px-2.5 py-1 text-xs text-[#55565c]">
+                    Upisnik nakon zaključavanja
+                  </span>
+                )}
                 {o.deliveryNote ? (
                   <DocLink
                     href={`/api/portal/delivery-notes/${o.deliveryNote.id}/pdf`}

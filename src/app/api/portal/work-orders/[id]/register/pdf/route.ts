@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { getOwnerSession } from "@/lib/ownerAuth";
 import { getActiveOwnerOrgId } from "@/lib/ownerOrg";
 import { ownerCanAccessWorkOrder } from "@/lib/ownerPortalData";
-import { buildRegisterPdf } from "@/lib/pdf/workOrderDocumentBuilders";
+import { prisma } from "@/lib/prisma";
+import {
+  ensureRegisterIssuedOnLock,
+  getLatestRegisterIssue,
+  readIssuedRegisterPdf,
+} from "@/lib/registerIssue";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,13 +22,36 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const built = await buildRegisterPdf(id);
-  if (!built) return new NextResponse("Not found", { status: 404 });
+  const order = await prisma.workOrder.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  if (!order || order.status !== "LOCKED") {
+    return new NextResponse("Upisnik je dostupan tek nakon zaključavanja naloga.", { status: 403 });
+  }
 
-  return new NextResponse(new Uint8Array(built.body), {
+  try {
+    await ensureRegisterIssuedOnLock(id);
+  } catch {
+    return new NextResponse("Upisnik još nije spremljen.", { status: 503 });
+  }
+
+  const latest = await getLatestRegisterIssue(id);
+  if (!latest?.pdfStoragePath) {
+    return new NextResponse("Upisnik još nije izdan.", { status: 404 });
+  }
+
+  let body: Buffer;
+  try {
+    body = await readIssuedRegisterPdf(latest.id);
+  } catch {
+    return new NextResponse("PDF nije dostupan.", { status: 500 });
+  }
+
+  return new NextResponse(new Uint8Array(body), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${built.filename}"`,
+      "Content-Disposition": `inline; filename="${latest.filename ?? "upisnik.pdf"}"`,
       "Cache-Control": "private, no-store",
     },
   });
