@@ -1,5 +1,4 @@
 import type { PrismaClient } from "@prisma/client";
-import { logWarn } from "@/lib/logger";
 
 type Tx = PrismaClient | (Parameters<PrismaClient["$transaction"]>[0] extends (arg: infer T) => unknown ? T : never);
 
@@ -28,37 +27,22 @@ async function applyPartStockDelta(
 ): Promise<{ stockQty: number; minStockQty: number } | null> {
   if (params.delta === 0) return null;
 
-  const existing = await client.partStock.findUnique({
+  // Native upsert + atomic decrement: dva naloga koja istovremeno skidaju
+  // isti dio ne smiju prepisati jedan drugome količinu. Prvi red se stvara
+  // istim upsertom, pa ni prvo skidanje ne gubi odbitak.
+  const row = await client.partStock.upsert({
     where: { companyId_partId: { companyId: params.companyId, partId: params.partId } },
-  });
-
-  if (existing) {
-    const newQty = existing.stockQty - params.delta;
-    await client.partStock.update({
-      where: { id: existing.id },
-      data: { stockQty: newQty },
-    });
-    return { stockQty: newQty, minStockQty: existing.minStockQty };
-  }
-
-  try {
-    const created = await client.partStock.create({
-      data: {
-        companyId: params.companyId,
-        partId: params.partId,
-        stockQty: -params.delta,
-        minStockQty: 0,
-      },
-    });
-    return { stockQty: created.stockQty, minStockQty: created.minStockQty };
-  } catch (err) {
-    logWarn("part_stock_create_failed", {
-      partId: params.partId,
+    create: {
       companyId: params.companyId,
-      err: String(err),
-    });
-    return null;
-  }
+      partId: params.partId,
+      stockQty: -params.delta,
+      minStockQty: 0,
+    },
+    update: {
+      stockQty: { decrement: params.delta },
+    },
+  });
+  return { stockQty: row.stockQty, minStockQty: row.minStockQty };
 }
 
 /**

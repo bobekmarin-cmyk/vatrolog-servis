@@ -23,18 +23,25 @@ const prisma = new PrismaClient();
 const stamp = `stk${Date.now()}`;
 
 async function createCompany(suffix) {
-  return prisma.company.create({
-    data: {
-      name: `Tvrtka ${stamp} ${suffix}`,
-      oib: `${Math.floor(10000000000 + Math.random() * 89999999999)}`.slice(0, 11),
-      serviceCode: String(Math.floor(10 + Math.random() * 89)),
-      usernameSlug: `s${stamp}${suffix}`.slice(0, 12),
-      street: "Ulica 1",
-      city: "Zagreb",
-      postalCode: "10000",
-      iban: "HR1210010051863000160",
-    },
-  });
+  for (let attempt = 0; attempt < 20; attempt++) {
+    try {
+      return await prisma.company.create({
+        data: {
+          name: `Tvrtka ${stamp} ${suffix}`,
+          oib: `${Math.floor(10000000000 + Math.random() * 89999999999)}`.slice(0, 11),
+          serviceCode: String(Math.floor(10 + Math.random() * 89)),
+          usernameSlug: `s${stamp}${suffix}${attempt}`.slice(0, 12),
+          street: "Ulica 1",
+          city: "Zagreb",
+          postalCode: "10000",
+          iban: "HR1210010051863000160",
+        },
+      });
+    } catch (err) {
+      if (err?.code !== "P2002") throw err;
+    }
+  }
+  throw new Error("Nije uspjelo stvoriti testnu tvrtku s jedinstvenim serviceCode.");
 }
 
 async function createFixture() {
@@ -409,4 +416,145 @@ test("otvoreni nalog sa servisom prije izmjene skida stanje pri prvom uskladjiva
   await prisma.workOrder.delete({ where: { id: order.id } });
   await prisma.extinguisher.delete({ where: { id: extinguisher.id } });
   await prisma.company.delete({ where: { id: company.id } });
+});
+
+async function createConcurrentOrder(company, customer, suffix, quantity) {
+  const extinguisher = await prisma.extinguisher.create({
+    data: {
+      companyId: company.id,
+      internalCode: `IC${suffix}-${stamp}`.slice(0, 40),
+      serialNumber: `SN${suffix}-${stamp}`.slice(0, 40),
+      productionYear: 2020,
+      manufacturerId: fx.manufacturer.id,
+      extinguisherTypeId: fx.type.id,
+    },
+  });
+  const order = await prisma.workOrder.create({
+    data: {
+      companyId: company.id,
+      orderNumber: `26${suffix}-${stamp}`.slice(0, 20),
+      status: "IN_PROGRESS",
+      customerId: customer.id,
+      receivedAt: new Date(),
+      receivedQty: 1,
+      items: {
+        create: [
+          {
+            companyId: company.id,
+            extinguisherId: extinguisher.id,
+            isPlaceholder: false,
+            periodicDone: true,
+            servicedAt: new Date(),
+            labelNumber: `L${suffix}-${stamp}`.slice(0, 40),
+          },
+        ],
+      },
+    },
+    include: { items: true },
+  });
+  await prisma.workOrderItemPart.create({
+    data: {
+      companyId: company.id,
+      workOrderItemId: order.items[0].id,
+      partId: fx.part.id,
+      quantity,
+    },
+  });
+  return { order, extinguisher };
+}
+
+async function cleanupConcurrentCompany(company, orders) {
+  const workOrderIds = orders.map((row) => row.order.id);
+  await prisma.workOrderLabelConsumption.deleteMany({ where: { workOrderId: { in: workOrderIds } } });
+  await prisma.workOrderPartConsumption.deleteMany({ where: { workOrderId: { in: workOrderIds } } });
+  await prisma.workOrderItemPart.deleteMany({
+    where: { workOrderItem: { workOrderId: { in: workOrderIds } } },
+  });
+  await prisma.workOrderItem.deleteMany({ where: { workOrderId: { in: workOrderIds } } });
+  await prisma.workOrder.deleteMany({ where: { id: { in: workOrderIds } } });
+  await prisma.extinguisher.deleteMany({
+    where: { id: { in: orders.map((row) => row.extinguisher.id) } },
+  });
+  await prisma.company.delete({ where: { id: company.id } });
+}
+
+test("dva naloga istovremeno skidaju isti dio i oba odbitka ostaju", async () => {
+  const company = await createCompany("d");
+  const customer = await prisma.customer.create({
+    data: {
+      companyId: company.id,
+      type: "LEGAL",
+      name: "Kupac D",
+      oib: "11111111115",
+      street: "Ilica 4",
+      postalCode: "10000",
+      city: "Zagreb",
+      address: "Ilica 4, Zagreb",
+    },
+  });
+  await prisma.partStock.create({
+    data: { companyId: company.id, partId: fx.part.id, stockQty: 20, minStockQty: 0 },
+  });
+  await prisma.serviceLabelStock.create({
+    data: { companyId: company.id, serviceLabelId: fx.periodic.id, stockQty: 10, minStockQty: 0 },
+  });
+  await prisma.serviceLabelStock.create({
+    data: { companyId: company.id, serviceLabelId: fx.mass.id, stockQty: 10, minStockQty: 0 },
+  });
+
+  const first = await createConcurrentOrder(company, customer, "d1", 3);
+  const second = await createConcurrentOrder(company, customer, "d2", 5);
+
+  await Promise.all([
+    reconcile(company.id, first.order.id),
+    reconcile(company.id, second.order.id),
+  ]);
+
+  assert.equal(await stockOf(company.id, fx.part.id), 12);
+  assert.equal(await stockOf(fx.otherCompany.id, fx.part.id), 50);
+
+  const snapshots = await prisma.workOrderPartConsumption.findMany({
+    where: { workOrderId: { in: [first.order.id, second.order.id] } },
+    orderBy: { quantity: "asc" },
+  });
+  assert.equal(snapshots.length, 2);
+  assert.equal(snapshots[0].quantity, 3);
+  assert.equal(snapshots[1].quantity, 5);
+
+  await cleanupConcurrentCompany(company, [first, second]);
+});
+
+test("dva naloga istovremeno stvaraju prvi red zalihe i oba odbitka ostaju", async () => {
+  const company = await createCompany("e");
+  const customer = await prisma.customer.create({
+    data: {
+      companyId: company.id,
+      type: "LEGAL",
+      name: "Kupac E",
+      oib: "11111111116",
+      street: "Ilica 5",
+      postalCode: "10000",
+      city: "Zagreb",
+      address: "Ilica 5, Zagreb",
+    },
+  });
+  await prisma.serviceLabelStock.create({
+    data: { companyId: company.id, serviceLabelId: fx.periodic.id, stockQty: 10, minStockQty: 0 },
+  });
+  await prisma.serviceLabelStock.create({
+    data: { companyId: company.id, serviceLabelId: fx.mass.id, stockQty: 10, minStockQty: 0 },
+  });
+
+  const first = await createConcurrentOrder(company, customer, "e1", 2);
+  const second = await createConcurrentOrder(company, customer, "e2", 4);
+
+  await Promise.all([
+    reconcile(company.id, first.order.id),
+    reconcile(company.id, second.order.id),
+  ]);
+
+  assert.equal(await stockOf(company.id, fx.part.id), -6);
+  assert.equal(await stockOf(fx.otherCompany.id, fx.part.id), 50);
+
+  await cleanupConcurrentCompany(company, [first, second]);
 });
