@@ -1,9 +1,13 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { zagrebCalendarYear, buildDeliveryNoteFullNumber } from "@/lib/deliveryNoteNumber";
-import { renderDeliveryNotePdfBuffer } from "@/lib/deliveryNotePdf";
+import {
+  buildCurrentDeliveryNoteSnapshot,
+  renderDeliveryNotePdfBuffer,
+} from "@/lib/deliveryNotePdf";
 import { savePdf } from "@/lib/pdfStorage";
 import { buildWorkOrderPdfNames } from "@/lib/workOrderDocumentNames";
+import { hashDocumentContent } from "@/lib/documentContentHash";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -20,6 +24,21 @@ export async function getActiveDeliveryNote(
       pdfStoragePath: { not: null },
     },
     orderBy: { issuedAt: "desc" },
+  });
+}
+
+export async function listIssuedDeliveryNotes(workOrderId: string) {
+  return prisma.deliveryNote.findMany({
+    where: { workOrderId, pdfStoragePath: { not: null } },
+    orderBy: { issuedAt: "asc" },
+    select: {
+      id: true,
+      number: true,
+      issuedAt: true,
+      supersededAt: true,
+      pdfStoragePath: true,
+      contentHash: true,
+    },
   });
 }
 
@@ -49,9 +68,22 @@ export type IssueDeliveryNoteResult = {
   pdfStoragePath: string;
 };
 
+export async function deliveryNoteReissueWouldChangeContent(options: {
+  workOrderId: string;
+  companyId: string;
+}): Promise<boolean> {
+  const active = await getActiveDeliveryNote(prisma, options.companyId, options.workOrderId);
+  if (!active) return false;
+  if (!active.contentHash) return true;
+  const snapshot = await buildCurrentDeliveryNoteSnapshot(prisma, options.companyId, options.workOrderId);
+  return hashDocumentContent(snapshot) !== active.contentHash;
+}
+
 /**
  * Izdaje otpremnicu (prvu ili zamjensku). Zamjena: tek nakon uspješnog PDF-a
  * stara aktivna otpremnica dobije supersededAt.
+ * Zamjena s istim poslovnim sadržajem se odbija, osim jednom za stare
+ * otpremnice bez snimke.
  */
 export async function issueDeliveryNoteForWorkOrder(options: {
   workOrderId: string;
@@ -63,7 +95,14 @@ export async function issueDeliveryNoteForWorkOrder(options: {
   const db = options.db ?? prisma;
   const issuedAt = new Date();
 
-  const { order, draftRow, previousActiveId } = await db.$transaction(async (tx) => {
+  const currentSnapshot = await buildCurrentDeliveryNoteSnapshot(
+    db,
+    options.companyId,
+    options.workOrderId,
+  );
+  const currentHash = hashDocumentContent(currentSnapshot);
+
+  const { order, draftRow, previousActiveId, previousNumber } = await db.$transaction(async (tx) => {
     const orderRow = await tx.workOrder.findFirst({
       where: { id: options.workOrderId, companyId: options.companyId },
       include: { company: true },
@@ -79,6 +118,9 @@ export async function issueDeliveryNoteForWorkOrder(options: {
     if (options.issueKind === "reissue" && !active) {
       throw new Error("NOTHING_TO_SUPERSEDE");
     }
+    if (options.issueKind === "reissue" && active?.contentHash && active.contentHash === currentHash) {
+      throw new Error("SAME_CONTENT");
+    }
 
     const { seq, year } = await nextSequenceInYear(tx, options.companyId, issuedAt);
     const { number } = buildDeliveryNoteFullNumber(orderRow.company, issuedAt, seq);
@@ -93,6 +135,9 @@ export async function issueDeliveryNoteForWorkOrder(options: {
         issuedAt,
         issuedByAccountUserId: options.accountUserId,
         pdfStoragePath: null,
+        contentHash: currentHash,
+        contentSnapshot: currentSnapshot,
+        replacesNumber: options.issueKind === "reissue" && active ? active.number : null,
       },
     });
 
@@ -100,6 +145,7 @@ export async function issueDeliveryNoteForWorkOrder(options: {
       order: orderRow,
       draftRow: draft,
       previousActiveId: options.issueKind === "reissue" && active ? active.id : null,
+      previousNumber: options.issueKind === "reissue" && active ? active.number : null,
     };
   });
 
@@ -109,6 +155,7 @@ export async function issueDeliveryNoteForWorkOrder(options: {
       docId: draftRow.number,
       deliveryNoteAt: issuedAt,
       generatedAt: issuedAt,
+      replacesNumber: previousNumber,
     });
   } catch (e) {
     await db.deliveryNote.delete({ where: { id: draftRow.id } }).catch(() => {});

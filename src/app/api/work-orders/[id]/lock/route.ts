@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { decrementStockForWorkOrder } from "@/lib/partStock";
-import { consumeLabelsOnLock } from "@/lib/serviceLabels";
+import { reconcileWorkOrderStock } from "@/lib/workOrderStock";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { workOrderLockBlockMessage } from "@/lib/workOrderLockGuard";
+import { ensureRegisterIssuedOnLock } from "@/lib/registerIssue";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 export async function POST(
@@ -28,6 +28,11 @@ export async function POST(
   if (order.companyId !== session.companyId) return NextResponse.json({ error: "Nemate ovlasti." }, { status: 403 });
 
   if (order.status === "LOCKED") {
+    try {
+      await ensureRegisterIssuedOnLock(id);
+    } catch {
+      // Nalog je već zaključan; izdavanje upisnika ponovit će izbornik.
+    }
     return wantsJson
       ? NextResponse.json({ ok: true, alreadyLocked: true })
       : redirectRelative(`/work-orders/${id}`, 307);
@@ -61,23 +66,13 @@ export async function POST(
         finishedAt: now,
       },
     });
-    const res = await decrementStockForWorkOrder(
-      tx as unknown as Parameters<typeof decrementStockForWorkOrder>[0],
-      {
-        companyId: session.companyId,
-        workOrderId: id,
-      },
-    );
-    const labels = await consumeLabelsOnLock(
-      tx as unknown as Parameters<typeof consumeLabelsOnLock>[0],
-      {
-        companyId: session.companyId,
-        workOrderId: id,
-      },
-    );
+    const reconciled = await reconcileWorkOrderStock(tx, {
+      companyId: session.companyId,
+      workOrderId: id,
+    });
     return {
-      stockResult: res,
-      labelResult: labels,
+      stockResult: reconciled.parts,
+      labelResult: reconciled.labels,
     };
   });
 
@@ -99,6 +94,14 @@ export async function POST(
     userAgent: audit.userAgent,
   });
 
-  if (wantsJson) return NextResponse.json({ ok: true });
+  let registerIssued = false;
+  try {
+    const issued = await ensureRegisterIssuedOnLock(id);
+    registerIssued = !!issued;
+  } catch {
+    registerIssued = false;
+  }
+
+  if (wantsJson) return NextResponse.json({ ok: true, registerIssued });
   return redirectRelative(`/work-orders/${id}`, 307);
 }

@@ -211,7 +211,67 @@ export async function buildPrimkaPdf(workOrderId: string): Promise<BuiltPdf | nu
   return { body: Buffer.from(body), filename: built.filename, companyId: built.companyId };
 }
 
-export async function buildRegisterPdf(workOrderId: string): Promise<BuiltPdf | null> {
+export type RegisterIssueSnapshot = {
+  company: {
+    name: string;
+    oib: string;
+    street: string;
+    postalCode: string;
+    city: string;
+    iban: string;
+    contactName: string | null;
+    phone: string | null;
+    email: string | null;
+  };
+  customer: {
+    id: string;
+    displayName: string;
+    fullName: string;
+    oib: string | null;
+    address: string | null;
+    street: string | null;
+    postalCode: string | null;
+    city: string | null;
+    contactPerson: string | null;
+    phone: string | null;
+    email: string | null;
+  };
+  department: {
+    id: string;
+    name: string;
+    contactPerson: string | null;
+    phone: string | null;
+    email: string | null;
+  } | null;
+  items: Array<{
+    rbr: number;
+    manufacturer: string;
+    type: string;
+    internalCode: string;
+    serial: string | null;
+    year: number | null;
+    internal: string;
+    label: string;
+    parts: string;
+    scrapReason: string;
+    nextPeriodic: string;
+    nextInternal: string;
+    location: string;
+    servicedAt: string;
+  }>;
+};
+
+/** Samo struktura RegisterPdfData + snimka za izdavanje zamrznutog upisnika. */
+export async function buildRegisterPdfData(
+  workOrderId: string,
+  opts?: { registerDate?: Date; version?: number },
+): Promise<{
+  data: RegisterPdfData;
+  companyId: string;
+  filename: string;
+  fileBase: string;
+  snapshot: RegisterIssueSnapshot;
+} | null> {
   const order = await prisma.workOrder.findUnique({
     where: { id: workOrderId },
     include: {
@@ -238,9 +298,13 @@ export async function buildRegisterPdf(workOrderId: string): Promise<BuiltPdf | 
     { orderNumber: order.orderNumber, customer: order.customer },
     "upisnik",
   );
+  const version = opts?.version && opts.version > 0 ? opts.version : 1;
+  const fileBase = `${pdfNames.fileBase}_v${version}`;
+  const filename = `${fileBase}.pdf`;
   const docId = pdfNames.docId;
 
   const now = new Date();
+  const registerDate = opts?.registerDate ?? now;
 
   // Isti redoslijed i R.br. kao na radnom nalogu (bez sortiranja po lokaciji).
   const rows = order.items
@@ -308,36 +372,39 @@ export async function buildRegisterPdf(workOrderId: string): Promise<BuiltPdf | 
     ? `${order.serviceLocation.kind === "STATIONARY" ? "S" : "V"} ${order.serviceLocation.label}`
     : "—";
 
+  const company = {
+    name: order.company.name,
+    oib: order.company.oib,
+    street: order.company.street,
+    city: order.company.city,
+    postalCode: order.company.postalCode,
+    iban: order.company.iban,
+    contactName: order.company.contactName ?? null,
+    phone: order.company.phone ?? null,
+    email: order.company.email ?? null,
+  };
+  const customer = {
+    displayName: customerDisplayName(cust),
+    fullName: cust.name,
+    oib: cust.oib,
+    address: cust.address,
+    street: cust.street,
+    postalCode: cust.postalCode,
+    city: cust.city,
+    contactPerson: dep?.contactPerson ?? cust.contactPerson ?? null,
+    phone: dep?.phone ?? cust.phone ?? null,
+    email: dep?.email ?? cust.email ?? null,
+    department: dep?.name ?? null,
+  };
+
   const data: RegisterPdfData = {
-    company: {
-      name: order.company.name,
-      oib: order.company.oib,
-      street: order.company.street,
-      city: order.company.city,
-      postalCode: order.company.postalCode,
-      iban: order.company.iban,
-      contactName: order.company.contactName ?? null,
-      phone: order.company.phone ?? null,
-      email: order.company.email ?? null,
-    },
+    company,
     orderNumber: order.orderNumber,
-    customer: {
-      displayName: customerDisplayName(cust),
-      fullName: cust.name,
-      oib: cust.oib,
-      address: cust.address,
-      street: cust.street,
-      postalCode: cust.postalCode,
-      city: cust.city,
-      contactPerson: dep?.contactPerson ?? cust.contactPerson ?? null,
-      phone: dep?.phone ?? cust.phone ?? null,
-      email: dep?.email ?? cust.email ?? null,
-      department: dep?.name ?? null,
-    },
+    customer,
     dates: {
       receiptDate: formatDateDdMmYyyy(order.receivedAt ?? null),
       orderDate: formatDateDdMmYyyy(order.receivedAt ?? order.createdAt),
-      registerDate: formatDateDdMmYyyy(generatedAt),
+      registerDate: formatDateDdMmYyyy(registerDate),
     },
     orderNote: order.note?.trim() || null,
     serviceContextLabel,
@@ -350,17 +417,73 @@ export async function buildRegisterPdf(workOrderId: string): Promise<BuiltPdf | 
     rows,
   };
 
+  const snapshot: RegisterIssueSnapshot = {
+    company,
+    customer: {
+      id: cust.id,
+      displayName: customer.displayName,
+      fullName: customer.fullName,
+      oib: customer.oib,
+      address: customer.address,
+      street: customer.street,
+      postalCode: customer.postalCode,
+      city: customer.city,
+      contactPerson: cust.contactPerson ?? null,
+      phone: cust.phone ?? null,
+      email: cust.email ?? null,
+    },
+    department: dep
+      ? {
+          id: dep.id,
+          name: dep.name,
+          contactPerson: dep.contactPerson ?? null,
+          phone: dep.phone ?? null,
+          email: dep.email ?? null,
+        }
+      : null,
+    items: rows.map((r) => ({
+      rbr: r.rbr,
+      manufacturer: r.manufacturer,
+      type: r.type,
+      internalCode: r.internalCode,
+      serial: r.serial,
+      year: r.year,
+      internal: r.internal,
+      label: r.label,
+      parts: r.parts,
+      scrapReason: r.scrapReason,
+      nextPeriodic: r.nextPeriodic,
+      nextInternal: r.nextInternal,
+      location: r.location,
+      servicedAt: r.servicedAt,
+    })),
+  };
+
+  return {
+    data,
+    companyId: order.companyId,
+    filename,
+    fileBase,
+    snapshot,
+  };
+}
+
+/** Živi PDF — samo interni HTML/legacy. Tvrtka i portal koriste izdane upisnike. */
+export async function buildRegisterPdf(workOrderId: string): Promise<BuiltPdf | null> {
+  const built = await buildRegisterPdfData(workOrderId);
+  if (!built) return null;
+
   await prisma.documentLog.create({
-    data: { companyId: order.companyId, workOrderId: order.id, docType: "REGISTER_PDF" },
+    data: { companyId: built.companyId, workOrderId, docType: "REGISTER_PDF" },
   });
 
-  const props = { data } satisfies ComponentProps<typeof RegisterPdfDocument>;
+  const props = { data: built.data } satisfies ComponentProps<typeof RegisterPdfDocument>;
   const element = React.createElement(RegisterPdfDocument, props);
   const body = await renderPdfToBuffer(element);
 
-  savePdf(order.companyId, "register", order.orderNumber, Buffer.from(body), {
-    fileBase: pdfNames.fileBase,
+  savePdf(built.companyId, "register", built.data.orderNumber, Buffer.from(body), {
+    fileBase: built.fileBase,
   }).catch(() => {});
 
-  return { body: Buffer.from(body), filename: pdfNames.fileName, companyId: order.companyId };
+  return { body: Buffer.from(body), filename: built.filename, companyId: built.companyId };
 }

@@ -9,7 +9,7 @@ import { buildWorkOrderPdfNames } from "@/lib/workOrderDocumentNames";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
 
@@ -29,8 +29,21 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     });
   }
 
-  const active = await getActiveDeliveryNote(prisma, session.companyId, order.id);
-  if (!active?.pdfStoragePath) {
+  const url = new URL(req.url);
+  const noteId = url.searchParams.get("note")?.trim() || null;
+
+  const note = noteId
+    ? await prisma.deliveryNote.findFirst({
+        where: {
+          id: noteId,
+          workOrderId: order.id,
+          companyId: session.companyId,
+          pdfStoragePath: { not: null },
+        },
+      })
+    : await getActiveDeliveryNote(prisma, session.companyId, order.id);
+
+  if (!note?.pdfStoragePath) {
     return new Response(
       "Otpremnica još nije izdana. Na stranici radnog naloga kliknite „Izdaj otpremnicu“, zatim ponovno otvorite PDF ili pošaljite mail.",
       {
@@ -54,7 +67,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 
   let body: Buffer;
   try {
-    body = await readPdf(active.pdfStoragePath);
+    body = await readPdf(note.pdfStoragePath);
   } catch {
     return new Response("Arhivska otpremnica nije dostupna (greška čitanja datoteke).", {
       status: 500,
@@ -62,7 +75,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     });
   }
 
-  const filename = pdfNames.fileName;
+  const filename = note.number
+    ? `otpremnica_${note.number.replace(/[^a-zA-Z0-9-]+/g, "_")}.pdf`
+    : pdfNames.fileName;
 
   return new Response(new Uint8Array(body), {
     headers: {

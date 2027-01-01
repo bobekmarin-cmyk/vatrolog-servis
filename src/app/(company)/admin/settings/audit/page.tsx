@@ -62,7 +62,7 @@ const ACTION_CATALOG: { group: string; actions: ActionDef[] }[] = [
       {
         key: "workOrder.lock",
         label: "Zaključan radni nalog",
-        description: "Radni nalog je finaliziran, skladište umanjeno.",
+        description: "Radni nalog je finaliziran. Skladište je već umanjeno pri spremanju servisa.",
         entity: "WorkOrder",
       },
       {

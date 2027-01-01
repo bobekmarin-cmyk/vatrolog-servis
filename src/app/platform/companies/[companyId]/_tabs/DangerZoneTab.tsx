@@ -7,7 +7,7 @@ import HardPurgeCompanyForm from "../HardPurgeCompanyForm";
 const FORCE_UNLOCK_FLASH: Record<string, { tone: "ok" | "err"; text: string }> = {
   ok: {
     tone: "ok",
-    text: "Nalog je otključan. Naljepnice i skladište NISU dirani — kod ponovnog zaključavanja obračunava se samo razlika.",
+    text: "Nalog je otključan. Naljepnice i skladište ostaju umanjeni jer su servisi i dalje spremljeni.",
   },
   missing: { tone: "err", text: "Upišite broj naloga." },
   not_found: { tone: "err", text: "Nalog s tim brojem nije pronađen za ovu tvrtku." },

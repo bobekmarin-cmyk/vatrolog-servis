@@ -1,119 +1,114 @@
 import type { PrismaClient } from "@prisma/client";
-import { logWarn } from "@/lib/logger";
 
 type Tx = PrismaClient | (Parameters<PrismaClient["$transaction"]>[0] extends (arg: infer T) => unknown ? T : never);
 
-/**
- * Vrati na stanje sve što je po snapshotu (WorkOrderPartConsumption) ranije
- * skinuto za ovaj nalog i pobriši snapshot retke. No-op ako snapshota nema.
- */
-async function restoreFromConsumptionSnapshot(
+async function lockWorkOrderRow(
   client: PrismaClient,
   params: { companyId: string; workOrderId: string },
-): Promise<{ restored: number }> {
-  const rows = await client.workOrderPartConsumption.findMany({
-    where: { workOrderId: params.workOrderId },
-    select: { partId: true, quantity: true },
+): Promise<void> {
+  const order = await client.workOrder.findFirst({
+    where: { id: params.workOrderId, companyId: params.companyId },
+    select: { id: true },
   });
-
-  let restored = 0;
-  for (const row of rows) {
-    const existing = await client.partStock.findUnique({
-      where: { companyId_partId: { companyId: params.companyId, partId: row.partId } },
-    });
-    if (existing) {
-      await client.partStock.update({
-        where: { id: existing.id },
-        data: { stockQty: existing.stockQty + row.quantity },
-      });
-    } else {
-      await client.partStock.create({
-        data: {
-          companyId: params.companyId,
-          partId: row.partId,
-          stockQty: row.quantity,
-          minStockQty: 0,
-        },
-      });
-    }
-    restored++;
+  if (!order) {
+    throw new Error("Radni nalog nije pronađen za ovu tvrtku.");
   }
+  // Row lock: dva istovremena spremanja servisa na istom nalogu ne smiju
+  // dvaput skinuti istu količinu.
+  await client.workOrder.update({
+    where: { id: params.workOrderId },
+    data: { updatedAt: new Date() },
+  });
+}
 
-  if (rows.length > 0) {
-    await client.workOrderPartConsumption.deleteMany({
-      where: { workOrderId: params.workOrderId },
-    });
-  }
+async function applyPartStockDelta(
+  client: PrismaClient,
+  params: { companyId: string; partId: string; delta: number },
+): Promise<{ stockQty: number; minStockQty: number } | null> {
+  if (params.delta === 0) return null;
 
-  return { restored };
+  // Native upsert + atomic decrement: dva naloga koja istovremeno skidaju
+  // isti dio ne smiju prepisati jedan drugome količinu. Prvi red se stvara
+  // istim upsertom, pa ni prvo skidanje ne gubi odbitak.
+  const row = await client.partStock.upsert({
+    where: { companyId_partId: { companyId: params.companyId, partId: params.partId } },
+    create: {
+      companyId: params.companyId,
+      partId: params.partId,
+      stockQty: -params.delta,
+      minStockQty: 0,
+    },
+    update: {
+      stockQty: { decrement: params.delta },
+    },
+  });
+  return { stockQty: row.stockQty, minStockQty: row.minStockQty };
 }
 
 /**
- * Za zadani radni nalog (LOCK), dekrementira PartStock za svaku upotrebu
- * dijela (WorkOrderItemPart) unutar naloga i pohrani snapshot potrošnje
- * (WorkOrderPartConsumption). Ako zapis PartStock ne postoji, stvara ga s
- * negativnim stockom (tako da se vidi u warehouseu da se nepraćeni dio koristi).
- *
- * Idempotentno / diff-safe: ako od prethodnog zaključavanja postoji snapshot
- * potrošnje (npr. vendor je otključao nalog bez storniranja), prvo se stara
- * potrošnja vrati na stanje pa se obračuna nova — neto efekt je razlika.
- *
- * Radi unutar zadane Prisma transakcije.
+ * Uskladi stanje dijelova s trenutno spremljenim servisima naloga.
+ * Snapshot (WorkOrderPartConsumption) pamti što je već skinuto, pa ponovno
+ * spremanje, zaključavanje ili otključavanje ne skida istu količinu dvaput.
+ * Stanje smije ići u minus.
  */
-export async function decrementStockForWorkOrder(
+export async function reconcilePartStockForWorkOrder(
   tx: Tx,
   params: { companyId: string; workOrderId: string },
 ): Promise<{ decremented: number; lowStock: Array<{ partId: string; stockQty: number; minStockQty: number }> }> {
   const client = tx as PrismaClient;
-
-  await restoreFromConsumptionSnapshot(client, params);
+  await lockWorkOrderRow(client, params);
 
   const parts = await client.workOrderItemPart.findMany({
     where: { companyId: params.companyId, workOrderItem: { workOrderId: params.workOrderId } },
     select: { partId: true, quantity: true },
   });
 
-  const totalByPart = new Map<string, number>();
+  const desired = new Map<string, number>();
   for (const p of parts) {
-    totalByPart.set(p.partId, (totalByPart.get(p.partId) ?? 0) + (p.quantity ?? 1));
+    desired.set(p.partId, (desired.get(p.partId) ?? 0) + (p.quantity ?? 1));
   }
 
+  const snapshotRows = await client.workOrderPartConsumption.findMany({
+    where: { workOrderId: params.workOrderId },
+    select: { partId: true, quantity: true },
+  });
+  const snapshot = new Map(snapshotRows.map((row) => [row.partId, row.quantity]));
+
+  const partIds = new Set([...desired.keys(), ...snapshot.keys()]);
   const lowStock: Array<{ partId: string; stockQty: number; minStockQty: number }> = [];
   let decremented = 0;
-  for (const [partId, qty] of totalByPart) {
-    await client.workOrderPartConsumption.create({
-      data: { workOrderId: params.workOrderId, partId, quantity: qty },
-    });
 
-    const existing = await client.partStock.findUnique({
-      where: { companyId_partId: { companyId: params.companyId, partId } },
+  for (const partId of partIds) {
+    const nextQty = desired.get(partId) ?? 0;
+    const prevQty = snapshot.get(partId) ?? 0;
+    const delta = nextQty - prevQty;
+    if (delta === 0) continue;
+
+    const applied = await applyPartStockDelta(client, {
+      companyId: params.companyId,
+      partId,
+      delta,
     });
-    if (existing) {
-      const newQty = existing.stockQty - qty;
-      await client.partStock.update({
-        where: { id: existing.id },
-        data: { stockQty: newQty },
-      });
+    if (applied) {
       decremented++;
-      if (newQty <= existing.minStockQty) {
-        lowStock.push({ partId, stockQty: newQty, minStockQty: existing.minStockQty });
+      if (delta > 0 && applied.stockQty <= applied.minStockQty) {
+        lowStock.push({ partId, stockQty: applied.stockQty, minStockQty: applied.minStockQty });
       }
+    }
+
+    if (nextQty === 0) {
+      await client.workOrderPartConsumption.deleteMany({
+        where: { workOrderId: params.workOrderId, partId },
+      });
+    } else if (prevQty === 0) {
+      await client.workOrderPartConsumption.create({
+        data: { workOrderId: params.workOrderId, partId, quantity: nextQty },
+      });
     } else {
-      // Dio se koristi a nije u warehouseu → stvorimo zapis s negativnim stockom.
-      try {
-        await client.partStock.create({
-          data: {
-            companyId: params.companyId,
-            partId,
-            stockQty: -qty,
-            minStockQty: 0,
-          },
-        });
-        decremented++;
-        lowStock.push({ partId, stockQty: -qty, minStockQty: 0 });
-      } catch (err) {
-        logWarn("part_stock_create_failed", { partId, companyId: params.companyId, err: String(err) });
-      }
+      await client.workOrderPartConsumption.update({
+        where: { workOrderId_partId: { workOrderId: params.workOrderId, partId } },
+        data: { quantity: nextQty },
+      });
     }
   }
 
@@ -121,12 +116,21 @@ export async function decrementStockForWorkOrder(
 }
 
 /**
- * Suprotna operacija od `decrementStockForWorkOrder`.
- * Koristi se kod otključavanja naloga kako bi stanje skladišta ostalo simetrično:
- * lock troši dijelove, unlock vraća iste količine.
- *
- * Vraća po snapshotu potrošnje (točno ono što je bilo skinuto). Fallback na
- * žive stavke postoji samo za povijesne naloge zaključane prije snapshota.
+ * Zaključavanje i dalje zove ovu funkciju kao sigurnosnu mrežu za otvorene
+ * naloge čiji su servisi spremljeni prije skidanja na spremanju. Ako je
+ * snapshot već usklađen, stanje se ne dira.
+ */
+export async function decrementStockForWorkOrder(
+  tx: Tx,
+  params: { companyId: string; workOrderId: string },
+): Promise<{ decremented: number; lowStock: Array<{ partId: string; stockQty: number; minStockQty: number }> }> {
+  return reconcilePartStockForWorkOrder(tx, params);
+}
+
+/**
+ * Vrati na stanje sve što je po snapshotu ranije skinuto i pobriši snapshot.
+ * Otključavanje ovo više ne zove: servisi ostaju spremljeni, pa stanje mora
+ * ostati umanjeno.
  */
 export async function restoreStockForWorkOrder(
   tx: Tx,
@@ -134,8 +138,27 @@ export async function restoreStockForWorkOrder(
 ): Promise<{ restored: number }> {
   const client = tx as PrismaClient;
 
-  const fromSnapshot = await restoreFromConsumptionSnapshot(client, params);
-  if (fromSnapshot.restored > 0) return fromSnapshot;
+  const rows = await client.workOrderPartConsumption.findMany({
+    where: { workOrderId: params.workOrderId },
+    select: { partId: true, quantity: true },
+  });
+
+  let restored = 0;
+  for (const row of rows) {
+    await applyPartStockDelta(client, {
+      companyId: params.companyId,
+      partId: row.partId,
+      delta: -row.quantity,
+    });
+    restored++;
+  }
+
+  if (rows.length > 0) {
+    await client.workOrderPartConsumption.deleteMany({
+      where: { workOrderId: params.workOrderId },
+    });
+    return { restored };
+  }
 
   const parts = await client.workOrderItemPart.findMany({
     where: { companyId: params.companyId, workOrderItem: { workOrderId: params.workOrderId } },
@@ -147,27 +170,12 @@ export async function restoreStockForWorkOrder(
     totalByPart.set(p.partId, (totalByPart.get(p.partId) ?? 0) + (p.quantity ?? 1));
   }
 
-  let restored = 0;
   for (const [partId, qty] of totalByPart) {
-    const existing = await client.partStock.findUnique({
-      where: { companyId_partId: { companyId: params.companyId, partId } },
+    await applyPartStockDelta(client, {
+      companyId: params.companyId,
+      partId,
+      delta: -qty,
     });
-
-    if (existing) {
-      await client.partStock.update({
-        where: { id: existing.id },
-        data: { stockQty: existing.stockQty + qty },
-      });
-    } else {
-      await client.partStock.create({
-        data: {
-          companyId: params.companyId,
-          partId,
-          stockQty: qty,
-          minStockQty: 0,
-        },
-      });
-    }
     restored++;
   }
 

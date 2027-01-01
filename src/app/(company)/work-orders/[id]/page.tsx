@@ -265,6 +265,7 @@ export default async function ServiceViewPage({
     not_locked: { tone: "err", text: "Nalog mora biti zaključen prije izdavanja otpremnice." },
     already: { tone: "err", text: "Otpremnica je već izdana." },
     no_active: { tone: "err", text: "Nema aktivne otpremnice za zamjenu." },
+    same_content: { tone: "err", text: "Otpremnica za trenutne podatke je već izdana." },
     fail: { tone: "err", text: "Izdavanje otpremnice nije uspjelo. Pokušajte ponovno ili kontaktirajte podršku." },
   };
   const flash = dnFlash && dnFlashMessage[dnFlash] ? dnFlashMessage[dnFlash] : null;

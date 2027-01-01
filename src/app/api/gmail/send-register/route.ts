@@ -9,8 +9,12 @@ import {
 } from "@/lib/tenantMail";
 import { customerDisplayName } from "@/lib/customerDisplay";
 import { ensureDefaultTemplates, renderTemplateHtml, renderSubject, type RenderVars } from "@/lib/emailTemplates";
-import { buildRegisterPdf } from "@/lib/pdf/workOrderDocumentBuilders";
 import { WORK_ORDER_ITEM_ORDER_BY } from "@/lib/workOrderItemOrder";
+import {
+  ensureRegisterIssuedOnLock,
+  getLatestRegisterIssue,
+  readIssuedRegisterPdf,
+} from "@/lib/registerIssue";
 
 export const runtime = "nodejs";
 
@@ -84,13 +88,21 @@ export async function POST(req: NextRequest) {
   const subject = renderSubject(registerTpl, vars);
   const html = renderTemplateHtml(registerTpl, vars);
 
-  const built = await buildRegisterPdf(workOrderId);
-  if (!built) {
-    return NextResponse.json({ error: "Nalog ne postoji" }, { status: 404 });
+  try {
+    await ensureRegisterIssuedOnLock(workOrderId);
+  } catch {
+    return NextResponse.json(
+      { error: "Upisnik još nije spremljen. Otvorite izbornik Dokumenti da se izdavanje ponovi." },
+      { status: 503 },
+    );
+  }
+  const latest = await getLatestRegisterIssue(workOrderId);
+  if (!latest?.pdfStoragePath) {
+    return NextResponse.json({ error: "Upisnik još nije izdan" }, { status: 400 });
   }
 
-  const pdfBuffer = built.body;
-  const pdfFilename = built.filename;
+  const pdfBuffer = await readIssuedRegisterPdf(latest.id);
+  const pdfFilename = latest.filename ?? `upisnik_${order.orderNumber}.pdf`;
   const monthTag = `WO-${order.orderNumber}`;
 
   try {
