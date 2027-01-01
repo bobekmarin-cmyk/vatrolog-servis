@@ -355,7 +355,6 @@ export default async function ServiceViewPage({
             mailDisabledTitle={!mailPlanAllowed ? planUpgradeMessage("MAIL_SENDING") : undefined}
             isLocked={isLocked}
             isAdmin={session.role === "ADMIN"}
-            deliveryNoteIssued={hasShippedDeliveryNote}
           />
           {!isLocked ? (
             <ScanExtinguisherModal
