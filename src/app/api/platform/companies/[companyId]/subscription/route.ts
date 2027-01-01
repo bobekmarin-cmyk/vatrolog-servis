@@ -75,6 +75,10 @@ export async function POST(
         where: { companyId },
         data: { sessionsValidAfter: cutoff, currentSessionId: null },
       });
+      await tx.mobileDeliveryAccount.updateMany({
+        where: { companyId },
+        data: { version: { increment: 1 } },
+      });
       await tx.auditLog.create({
         data: {
           companyId,

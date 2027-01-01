@@ -34,10 +34,17 @@ export async function POST(
   }
 
   const cutoff = new Date();
-  const updated = await prisma.accountUser.updateMany({
-    where: { companyId },
-    data: { sessionsValidAfter: cutoff, currentSessionId: null },
-  });
+  const [updated, mobile] = await prisma.$transaction([
+    prisma.accountUser.updateMany({
+      where: { companyId },
+      data: { sessionsValidAfter: cutoff, currentSessionId: null },
+    }),
+    prisma.mobileDeliveryAccount.updateMany({
+      where: { companyId },
+      data: { version: { increment: 1 } },
+    }),
+  ]);
+  const affected = updated.count + mobile.count;
 
   const meta = extractAuditMeta(req);
   await prisma.auditLog.create({
@@ -49,7 +56,7 @@ export async function POST(
       entityId: companyId,
       meta: {
         companyName: company.name,
-        affectedAccounts: updated.count,
+        affectedAccounts: affected,
         cutoff: cutoff.toISOString(),
       },
       ip: meta.ip,
@@ -58,7 +65,7 @@ export async function POST(
   });
 
   if (req.headers.get("accept")?.includes("application/json")) {
-    return NextResponse.json({ ok: true, affected: updated.count, cutoff: cutoff.toISOString() });
+    return NextResponse.json({ ok: true, affected, cutoff: cutoff.toISOString() });
   }
   return redirectRelative(`/platform/companies/${companyId}?tab=danger&forceLogoutAll=ok`, 303);
 }

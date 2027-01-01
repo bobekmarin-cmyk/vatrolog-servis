@@ -255,6 +255,17 @@ export async function middleware(req: NextRequest) {
     );
   }
 
+  // Only this shell and its dedicated handlers use the mobile session. Mutations
+  // still pass the same CSRF check above as all other cookie-authenticated APIs.
+  if (pathname === "/mob-otpr" || pathname.startsWith("/api/mob-otpr/")) {
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("X-Frame-Options", "DENY");
+    return response;
+  }
+
   const isPlatformPath =
     pathname === "/platform" ||
     pathname.startsWith("/platform/") ||
