@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { DELIVERY_ACCEPTANCE_TEXT, type DeliverySignatureInput } from "@/lib/deliverySignatureContract";
-import DeliveryPdfPreview from "./DeliveryPdfPreview";
 import DeliverySignatureCanvas from "./DeliverySignatureCanvas";
 import { deliverySignUrl, issueWorkshopDelivery, signWorkshopDelivery, WorkshopIssueError } from "./issueWorkshopDelivery";
 import styles from "./DeliverySignaturePanel.module.css";
+
+// The browser worker URL belongs to the client bundle, not the Node PDF.js runtime.
+const DeliveryPdfPreview = dynamic(() => import("./DeliveryPdfPreview"), {
+  ssr: false,
+  loading: () => <p className="p-5 text-center" role="status">Učitavam otpremnicu…</p>,
+});
 
 type Props = {
   source: "mobile";
