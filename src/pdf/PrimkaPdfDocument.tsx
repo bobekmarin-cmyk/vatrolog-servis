@@ -67,7 +67,7 @@ export type PrimkaPdfData = {
 const styles = StyleSheet.create({
   page: {
     paddingTop: 26,
-    paddingBottom: 78,
+    paddingBottom: 90,
     paddingHorizontal: 26,
     fontSize: 9,
     fontFamily: "IBM Plex Sans",
@@ -488,11 +488,7 @@ export default function PrimkaPdfDocument({ data }: { data: PrimkaPdfData }) {
           <View style={styles.introDocPanel}>
             <Text style={styles.introTitle}>Primka</Text>
             <View style={styles.introAccent} />
-            <PdfDocumentNumbers
-              orderNumber={orderNumber}
-              documentLabel="Primka"
-              documentNumber={primkaNumber}
-            />
+            <PdfDocumentNumbers orderNumber={orderNumber} />
             <View style={styles.introMetaRow}>
               <Text style={styles.introMetaKey}>Datum primitka</Text>
               <Text style={styles.introMetaValue}>{dates.receiptDate}</Text>
@@ -610,6 +606,7 @@ export default function PrimkaPdfDocument({ data }: { data: PrimkaPdfData }) {
           metaLine={serviceFooterLine}
           note="Inicijalni primitak odgovara količini s kreiranja naloga. Naknadno dodani aparati (još bez internog broja u tablici) navedeni su po datumu dostave (kalendarski dan). Aparati u tablici su identificirani u radionici."
           boldNote="Dokument je elektronički generiran i vrijedi bez potpisa servisera."
+          boldLabel={primkaNumber}
         />
       </Page>
     </Document>
