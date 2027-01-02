@@ -252,6 +252,7 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
           Potvrdi kupca
         </button>
       )}
+      {error && selected && <p role="alert" className="mt-2 text-sm text-rose-700">{error}</p>}
       {selected && inlineCreate && !confirmed && (
         <button
           type="button"
