@@ -149,11 +149,6 @@ export default async function NewWorkOrderPage({
 
             <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
               <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} buildingId={buildingId || null} />
-              <p className="mt-2 text-sm">
-                <Link className="underline" href="/customers/new?from=work-order-new">
-                  Novi kupac
-                </Link>
-              </p>
             </div>
           </div>
 
