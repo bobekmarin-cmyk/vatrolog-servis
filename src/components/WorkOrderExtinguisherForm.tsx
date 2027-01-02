@@ -326,6 +326,43 @@ export default function WorkOrderExtinguisherForm({
           <p className="help">Postojeći tip više nije u ponudi. Možeš ga zadržati.</p>
         )}
       </fieldset>
+      <div className="rounded-md border border-[#c8c8cc] bg-[#f3f3f2] p-3">
+        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(7.5rem,0.8fr)] gap-3 sm:gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#1d1d1f]" htmlFor="ext-serial">
+              Serijski broj
+            </label>
+            <input
+              id="ext-serial"
+              name="serialNumber"
+              className="input border-[#5c5c62] focus:border-[#b41238] disabled:border-[#8a8a90] disabled:bg-[#ececeb]"
+              required={!code}
+              autoComplete="off"
+              value={lookup?.serialNumber ?? serial}
+              disabled={!!lookup}
+              onChange={(e) => setSerial(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#1d1d1f]" htmlFor="ext-year">
+              Godina proizvodnje
+            </label>
+            <input
+              id="ext-year"
+              name="productionYear"
+              type="number"
+              className="input border-[#5c5c62] focus:border-[#b41238] disabled:border-[#8a8a90] disabled:bg-[#ececeb]"
+              min={1900}
+              max={2099}
+              required={!code}
+              autoComplete="off"
+              value={lookup?.productionYear ?? year}
+              disabled={!!lookup}
+              onChange={(e) => setYear(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
       <div>
         <label className="label" htmlFor="ext-description">
           Dodatni opis tipa (opcionalno)
@@ -337,41 +374,6 @@ export default function WorkOrderExtinguisherForm({
           placeholder="npr. P6+, P2A, FX6"
           defaultValue={initial?.typeDescription ?? ""}
         />
-      </div>
-      <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(8rem,0.8fr)] gap-4">
-        <div>
-          <label className="label" htmlFor="ext-serial">
-            Serijski broj
-          </label>
-          <input
-            id="ext-serial"
-            name="serialNumber"
-            className="input"
-            required={!code}
-            autoComplete="off"
-            value={lookup?.serialNumber ?? serial}
-            disabled={!!lookup}
-            onChange={(e) => setSerial(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="ext-year">
-            Godina proizvodnje
-          </label>
-          <input
-            id="ext-year"
-            name="productionYear"
-            type="number"
-            className="input"
-            min={1900}
-            max={2099}
-            required={!code}
-            autoComplete="off"
-            value={lookup?.productionYear ?? year}
-            disabled={!!lookup}
-            onChange={(e) => setYear(e.target.value)}
-          />
-        </div>
       </div>
       <div>
         <label className="label" htmlFor="ext-location">
