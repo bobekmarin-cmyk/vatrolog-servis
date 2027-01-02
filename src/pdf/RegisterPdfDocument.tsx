@@ -41,6 +41,12 @@ export type RegisterCustomerInfo = {
   phone: string | null;
   email: string | null;
   department: string | null;
+  buildingName?: string | null;
+  buildingAddress?: string | null;
+  buildingOib?: string | null;
+  managerName?: string | null;
+  managerOib?: string | null;
+  incompleteWarning?: string | null;
 };
 
 export type RegisterDates = {
@@ -468,11 +474,25 @@ export default function RegisterPdfDocument({ data }: { data: RegisterPdfData })
 
         <View style={styles.introGrid} wrap={false}>
           <View style={styles.introPanel}>
-            <Text style={styles.introLabel}>Kupac</Text>
+            <Text style={styles.introLabel}>{customer.buildingName ? "Upravitelj" : "Kupac"}</Text>
             <View style={styles.introAccent} />
-            <Text style={styles.introCustomerName}>{customer.displayName}</Text>
-            <Text style={styles.introCustomerLine}>OIB: {customer.oib || "—"}</Text>
+            <Text style={styles.introCustomerName}>{customer.managerName || customer.displayName}</Text>
+            <Text style={styles.introCustomerLine}>OIB: {customer.managerOib || customer.oib || "—"}</Text>
             <Text style={styles.introCustomerLine}>{addressLine}</Text>
+            {customer.buildingName ? (
+              <>
+                <Text style={styles.introCustomerMuted}>Zgrada: {customer.buildingName}</Text>
+                {customer.buildingAddress ? (
+                  <Text style={styles.introCustomerMuted}>{customer.buildingAddress}</Text>
+                ) : null}
+                {customer.buildingOib ? (
+                  <Text style={styles.introCustomerMuted}>OIB zgrade: {customer.buildingOib}</Text>
+                ) : null}
+              </>
+            ) : null}
+            {customer.incompleteWarning ? (
+              <Text style={styles.introCustomerMuted}>{customer.incompleteWarning}</Text>
+            ) : null}
             {customer.department ? (
               <Text style={styles.introCustomerMuted}>Odjel: {customer.department}</Text>
             ) : null}

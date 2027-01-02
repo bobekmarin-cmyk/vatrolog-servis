@@ -24,6 +24,13 @@ import {
 } from "@/lib/workOrderReceiptBatches";
 import { WORK_ORDER_ITEM_ORDER_BY, workOrderItemRbr } from "@/lib/workOrderItemOrder";
 import { isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
+import {
+  capturePartySnapshot,
+  overlayPartyDisplay,
+  parsePartySnapshot,
+  type PartySnapshot,
+} from "@/lib/partySnapshot";
+import { assessCustomerCompleteness } from "@/lib/customerCompleteness";
 
 /**
  * Zajedničko generiranje PDF-a primke i upisnika za jedan radni nalog. Koristi
@@ -44,6 +51,8 @@ export async function buildPrimkaPdfData(
       company: true,
       customer: true,
       department: true,
+      building: true,
+      management: { include: { manager: true } },
       serviceLocation: { select: { kind: true, label: true } },
       items: {
         orderBy: WORK_ORDER_ITEM_ORDER_BY,
@@ -148,19 +157,30 @@ export async function buildPrimkaPdfData(
     },
     orderNumber: order.orderNumber,
     primkaVersion: primkaVersion > 0 ? primkaVersion : 1,
-    customer: {
-      displayName: customerDisplayName(cust),
-      fullName: cust.name,
-      oib: cust.oib,
-      address: cust.address,
-      street: cust.street,
-      postalCode: cust.postalCode,
-      city: cust.city,
-      contactPerson: dep?.contactPerson ?? cust.contactPerson ?? null,
-      phone: dep?.phone ?? cust.phone ?? null,
-      email: dep?.email ?? cust.email ?? null,
-      department: dep?.name ?? null,
-    },
+    customer: overlayPartyDisplay(
+      {
+        displayName: customerDisplayName(cust),
+        fullName: cust.name,
+        oib: cust.oib,
+        address: cust.address,
+        street: cust.street,
+        postalCode: cust.postalCode,
+        city: cust.city,
+        contactPerson: dep?.contactPerson ?? cust.contactPerson ?? null,
+        phone: dep?.phone ?? cust.phone ?? null,
+        email: dep?.email ?? cust.email ?? null,
+        department: dep?.name ?? null,
+      },
+      (order.status === "LOCKED" ? parsePartySnapshot(order.partySnapshot) : null)
+        ?? await capturePartySnapshot(prisma, order.id),
+      assessCustomerCompleteness({
+        customer: cust,
+        building: order.building,
+        manager: order.management?.manager ?? (order.buildingId ? cust : null),
+        invoiceTo: order.invoiceTo,
+        forLock: false,
+      }).complete ? null : "Nepotpuni podaci — prikazani su samo poznati podaci.",
+    ),
     dates: {
       receiptDate: formatDateDdMmYyyy(order.receivedAt),
       dueDate: formatDateDdMmYyyy(order.dueAt) || "—",
@@ -187,29 +207,21 @@ export async function buildPrimkaPdfData(
   };
 }
 
-/** Live generiranje (portal / legacy). Tenant UI koristi izdane primke preko `primkaIssue`. */
+/** Posluži izdano izdanje. Ako staro izdanje nedostaje, ne crtaj današnje podatke kao izvorni ispis. */
 export async function buildPrimkaPdf(workOrderId: string): Promise<BuiltPdf | null> {
   const latestIssue = await prisma.workOrderPrimkaIssue.findFirst({
-    where: { workOrderId },
+    where: { workOrderId, pdfStoragePath: { not: null } },
     orderBy: { version: "desc" },
-    select: { version: true },
+    select: { id: true, filename: true, pdfStoragePath: true, companyId: true },
   });
-  const built = await buildPrimkaPdfData(workOrderId, latestIssue?.version ?? 1);
-  if (!built) return null;
-
-  await prisma.documentLog.create({
-    data: { companyId: built.companyId, workOrderId, docType: "PRIMKA_PDF" },
-  });
-
-  const props = { data: built.data } satisfies ComponentProps<typeof PrimkaPdfDocument>;
-  const element = React.createElement(PrimkaPdfDocument, props);
-  const body = await renderPdfToBuffer(element);
-
-  savePdf(built.companyId, "receipt", built.data.orderNumber, Buffer.from(body), {
-    fileBase: built.fileBase,
-  }).catch(() => {});
-
-  return { body: Buffer.from(body), filename: built.filename, companyId: built.companyId };
+  if (!latestIssue?.pdfStoragePath) return null;
+  const { readPdf } = await import("@/lib/pdfStorage");
+  const body = await readPdf(latestIssue.pdfStoragePath);
+  return {
+    body,
+    filename: latestIssue.filename ?? "primka.pdf",
+    companyId: latestIssue.companyId,
+  };
 }
 
 export type RegisterIssueSnapshot = {
@@ -250,6 +262,7 @@ export type RegisterIssueSnapshot = {
     phone: string | null;
     email: string | null;
   } | null;
+  party?: PartySnapshot | null;
   items: Array<{
     rbr: number;
     manufacturer: string;
@@ -286,6 +299,8 @@ export async function buildRegisterPdfData(
       company: true,
       customer: true,
       department: true,
+      building: true,
+      management: { include: { manager: true } },
       serviceLocation: { select: { kind: true, label: true } },
       items: {
         orderBy: WORK_ORDER_ITEM_ORDER_BY,
@@ -391,19 +406,23 @@ export async function buildRegisterPdfData(
     phone: order.company.phone ?? null,
     email: order.company.email ?? null,
   };
-  const customer = {
-    displayName: customerDisplayName(cust),
-    fullName: cust.name,
-    oib: cust.oib,
-    address: cust.address,
-    street: cust.street,
-    postalCode: cust.postalCode,
-    city: cust.city,
-    contactPerson: dep?.contactPerson ?? cust.contactPerson ?? null,
-    phone: dep?.phone ?? cust.phone ?? null,
-    email: dep?.email ?? cust.email ?? null,
-    department: dep?.name ?? null,
-  };
+  const lockSnapshot = order.status === "LOCKED" ? parsePartySnapshot(order.partySnapshot) : null;
+  const customer = overlayPartyDisplay(
+    {
+      displayName: customerDisplayName(cust),
+      fullName: cust.name,
+      oib: cust.oib,
+      address: cust.address,
+      street: cust.street,
+      postalCode: cust.postalCode,
+      city: cust.city,
+      contactPerson: dep?.contactPerson ?? cust.contactPerson ?? null,
+      phone: dep?.phone ?? cust.phone ?? null,
+      email: dep?.email ?? cust.email ?? null,
+      department: dep?.name ?? null,
+    },
+    lockSnapshot,
+  );
 
   const data: RegisterPdfData = {
     company,
@@ -444,7 +463,7 @@ export async function buildRegisterPdfData(
       city: customer.city,
       contactPerson: cust.contactPerson ?? null,
       phone: cust.phone ?? null,
-      email: cust.email ?? null,
+      email: customer.email ?? null,
     },
     department: dep
       ? {
@@ -455,6 +474,7 @@ export async function buildRegisterPdfData(
           email: dep.email ?? null,
         }
       : null,
+    ...(lockSnapshot ? { party: lockSnapshot } : {}),
     items: rows.map((r) => ({
       rbr: r.rbr,
       manufacturer: r.manufacturer,

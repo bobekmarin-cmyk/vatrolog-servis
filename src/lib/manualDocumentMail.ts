@@ -8,12 +8,17 @@ import {
   addresses, checkDeliveryOwner, deliverDocument, deliveryDocument, documentLog, DocumentMailError,
   mailOrder, prepareDocumentMail, registerDocument, UNKNOWN_RESULT, type MailDocument,
 } from "@/lib/workOrderMail";
+import {
+  asDeliveryOrder, HISTORICAL_SEND_CONFIRM, issuedManagerId, loadDeliveryOrder,
+  resolveDocumentRecipients, SUPERSEDED_SEND,
+} from "@/lib/documentDeliveryRule";
 
 const id = z.string().trim().min(1).max(200);
 const payload = z.object({
   workOrderId: id,
   kind: z.enum(["primka", "register", "delivery-note"]),
   toEmail: z.string().max(2000).optional(),
+  confirmHistorical: z.boolean().optional(),
   primkaIssueId: id.nullish(),
   registerIssueId: id.nullish(),
   deliveryNoteId: id.nullish(),
@@ -35,6 +40,7 @@ async function resolveEdition(
       orderBy: { issuedAt: "desc" },
     });
     if (!note) throw new DocumentMailError("Otpremnica nije pronađena.", 404);
+    if (note.supersededAt) throw new DocumentMailError(SUPERSEDED_SEND, 409);
     checkDeliveryOwner(order, note);
     return deliveryDocument(note);
   }
@@ -67,12 +73,25 @@ export async function sendManualDocument(req: Request, options?: { adminRegister
   const raw = await req.json().catch(() => null);
   const parsed = payload.safeParse(options?.adminRegisterOnly ? { ...raw, kind: "register" } : raw);
   if (!parsed.success) return Response.json({ error: "Neispravni parametri." }, { status: 400 });
-  const { workOrderId, kind, toEmail } = parsed.data;
+  const { workOrderId, kind, toEmail, confirmHistorical } = parsed.data;
   let sending = false;
   try {
     const order = await mailOrder(session.companyId, workOrderId);
+    const delivery = await loadDeliveryOrder(prisma, session.companyId, workOrderId);
+    if (!delivery) throw new DocumentMailError("Nalog ili primatelj nije pronađen.", 404);
+    const resolved = resolveDocumentRecipients(asDeliveryOrder(delivery), toEmail);
+    if (!resolved.ok) throw new DocumentMailError(resolved.error, resolved.status);
     const doc = await resolveEdition(order, parsed.data);
-    const to = toEmail === undefined ? addresses(order.customer.email, order.department?.email) : addresses(toEmail);
+    const issuedManager = issuedManagerId(
+      kind === "delivery-note"
+        ? (await prisma.deliveryNote.findFirst({ where: { id: doc.id }, select: { partySnapshot: true } }))?.partySnapshot
+        : order.partySnapshot,
+      order.customerId,
+    );
+    if (issuedManager !== order.customerId && !confirmHistorical) {
+      throw new DocumentMailError(HISTORICAL_SEND_CONFIRM, 409);
+    }
+    const to = resolved.recipients;
     const log = documentLog(order, kind, doc.id, to);
     let result;
     try {
@@ -83,6 +102,18 @@ export async function sendManualDocument(req: Request, options?: { adminRegister
         },
       })) {
         return Response.json({ error: "Automatsko slanje je u tijeku." }, { status: 409 });
+      }
+      if (confirmHistorical) {
+        await prisma.customerDecision.create({
+          data: {
+            companyId: session.companyId,
+            customerId: order.customerId,
+            workOrderId,
+            kind: "HISTORICAL_SEND",
+            actorAccountUserId: session.accountUserId,
+            payload: { documentKind: kind, documentId: doc.id, recipients: to },
+          },
+        });
       }
       const message = await prepareDocumentMail(order, kind, doc, to, log);
       sending = true;

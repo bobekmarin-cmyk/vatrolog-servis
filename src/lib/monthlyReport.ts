@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { customerDisplayName } from "@/lib/customerDisplay";
 import type { Prisma } from "@prisma/client";
+import { listExtinguisherPlacements } from "@/lib/extinguisherOwnership";
 
 export interface MonthCustomerRow {
   id: string;
@@ -78,8 +79,9 @@ export async function buildMonthData(
     include: {
       workOrder: {
         include: {
-          customer: true,
+          customer: { include: { managerProfile: { select: { deliveryEmails: true } } } },
           department: { select: { id: true, name: true, email: true } },
+          building: { select: { id: true, name: true } },
         },
       },
     },
@@ -129,8 +131,9 @@ export async function buildMonthData(
           include: {
             workOrder: {
               include: {
-                customer: true,
+                customer: { include: { managerProfile: { select: { deliveryEmails: true } } } },
                 department: { select: { id: true, name: true, email: true } },
+                building: { select: { id: true, name: true } },
               },
             },
           },
@@ -140,6 +143,29 @@ export async function buildMonthData(
   // U overdue modu skup A se koristi samo kao exclusion lista (preuzeti ne ulaze u zaostatke).
   const totalItems =
     mode === "overdue" ? extIdsInB.length : extIdsInA.length + extIdsInB.length;
+
+  const reminderExtIds = [
+    ...Array.from(byExtA.keys()),
+    ...latestWoisB.map((row) => row.extinguisherId).filter((id): id is string => !!id),
+  ];
+  const placements = await listExtinguisherPlacements(companyId, reminderExtIds);
+  const placementByExt = new Map(placements.map((row) => [row.extinguisherId, row]));
+  const currentCustomerIds = Array.from(new Set(placements.map((row) => row.currentCustomerId)));
+  const currentCustomers = currentCustomerIds.length
+    ? await prisma.customer.findMany({
+        where: { companyId, id: { in: currentCustomerIds }, deletedAt: null },
+        include: { managerProfile: { select: { deliveryEmails: true } } },
+      })
+    : [];
+  const currentCustomerById = new Map(currentCustomers.map((row) => [row.id, row]));
+
+  function currentOwner(extinguisherId: string | null, fallback: (typeof woisInMonth)[number]["workOrder"]["customer"]) {
+    if (!extinguisherId) return { customer: fallback, department: null as { id: string; name: string; email: string | null } | null };
+    const placement = placementByExt.get(extinguisherId);
+    if (!placement) return { customer: fallback, department: null };
+    const customer = currentCustomerById.get(placement.currentCustomerId) ?? fallback;
+    return { customer, department: null, buildingId: placement.buildingId, lastDepartmentId: placement.lastDepartmentId };
+  }
 
   const byKey = new Map<string, MonthCustomerRow>();
 
@@ -184,12 +210,17 @@ export async function buildMonthData(
   // U overdue modu preskačemo skup A — preuzeti aparati nisu zaostaci (u radionici su).
   if (mode === "current") {
     for (const w of byExtA.values()) {
-      const c = w.workOrder.customer;
-      const dept = w.workOrder.department;
-      const displayName = dept
+      const owner = currentOwner(w.extinguisherId, w.workOrder.customer);
+      const c = owner.customer;
+      const dept = owner.buildingId ? null : w.workOrder.department;
+      const displayName = owner.buildingId && w.workOrder.building
+        ? `${customerDisplayName(c)} / ${w.workOrder.building.name}`
+        : dept
         ? `${customerDisplayName(c)} / ${dept.name}`
         : customerDisplayName(c);
-      const email = dept?.email || c.email;
+      const email = owner.buildingId
+        ? (c.managerProfile?.deliveryEmails || c.email)
+        : (dept?.email || c.email);
       const isServiced = !!w.servicedAt;
       const isPickedUp =
         !isServiced &&
@@ -207,12 +238,17 @@ export async function buildMonthData(
   }
 
   for (const w of latestWoisB) {
-    const c = w.workOrder.customer;
-    const dept = w.workOrder.department;
-    const displayName = dept
+    const owner = currentOwner(w.extinguisherId, w.workOrder.customer);
+    const c = owner.customer;
+    const dept = owner.buildingId ? null : w.workOrder.department;
+    const displayName = owner.buildingId && w.workOrder.building
+      ? `${customerDisplayName(c)} / ${w.workOrder.building.name}`
+      : dept
       ? `${customerDisplayName(c)} / ${dept.name}`
       : customerDisplayName(c);
-    const email = dept?.email || c.email;
+    const email = owner.buildingId
+        ? (c.managerProfile?.deliveryEmails || c.email)
+        : (dept?.email || c.email);
     upsert({
       customerId: c.id,
       customerName: displayName,

@@ -1,0 +1,3 @@
+﻿Rb.;Naziv tijela;OIB;Adresa;Br. pošte;Grad;Telefon;Fax;Www;E-mail;Ime i prezime službenika;Tel. službenika;E-mail. službenika;Osnivač;Pravni status;Djelatnost;Zadnja izmjena
+1;Grad Zagreb;30000000008;Trg 1;10000;Zagreb;01;01;https://zagreb.example;info@zagreb.example;Ivo Ivic;01;ivo@example.test;RH;JLP(R)S;uprava;2027-01-01 11:24:51
+2;Javna ustanova Primjer;40000000007;Ulica 5;21000;Split;021;021;https://ju.example;ju@example.test;Ana Anic;021;ana@example.test;Grad;Ustanove;kultura;2026-12-01 08:00:00

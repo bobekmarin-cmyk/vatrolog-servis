@@ -3,7 +3,17 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, UserRound, X } from "lucide-react";
 import CustomerMatches, { ExistingCustomers, useCustomerMatches } from "@/components/CustomerMatches";
+import {
+  customerCategoryLabel,
+  customerTypeFromCategory,
+  suggestCategoryFromLegalForm,
+  type CustomerCategoryValue,
+} from "@/lib/customerCategory";
 import { personDisplayName, splitPersonName, type CustomerKind } from "@/lib/customerIdentity";
+import { assessCustomerCompleteness } from "@/lib/customerCompleteness";
+import { searchPicker } from "@/lib/customerSearch";
+import type { PickerBuilding, PickerBuildingGroup } from "@/lib/customerPickerContract";
+import type { PublicRegisterHit } from "@/lib/publicRegisterContract";
 import {
   lookupCustomer,
   mergeRegistryLookupIntoDraft,
@@ -13,6 +23,7 @@ import {
 
 export type CustomerIdentityFormValue = {
   type: CustomerKind | "";
+  category: CustomerCategoryValue | "";
   oib: string;
   name: string;
   firstName: string;
@@ -24,6 +35,7 @@ export type CustomerIdentityFormValue = {
   contactPerson: string;
   phone: string;
   email: string;
+  categoryReviewRequired?: boolean;
 };
 
 type Props = {
@@ -37,13 +49,18 @@ type Props = {
   existingAction?: string;
   onConfirm?: (value: CustomerIdentityFormValue) => void;
   onQuickCreate?: (value: CustomerIdentityFormValue) => void;
+  onBuilding?: () => void;
+  duplicatesEnabled?: boolean;
   children?: ReactNode;
 };
+
+const MANUAL_CATEGORIES: CustomerCategoryValue[] = ["CRAFT", "COMPANY", "PUBLIC", "ASSOCIATION", "OTHER"];
 
 function emptyValue(initial?: Props["initial"]): CustomerIdentityFormValue {
   const person = initial?.type === "PERSON" ? splitPersonName(initial.name ?? "") : null;
   return {
     type: "",
+    category: "",
     oib: "",
     name: "",
     firstName: person?.firstName ?? "",
@@ -59,6 +76,11 @@ function emptyValue(initial?: Props["initial"]): CustomerIdentityFormValue {
   };
 }
 
+function typeFromCategory(category: CustomerCategoryValue | ""): CustomerKind | "" {
+  if (!category) return "";
+  return customerTypeFromCategory(category);
+}
+
 export default function CustomerIdentityForm({
   namePrefix = "",
   mode = "create",
@@ -70,10 +92,15 @@ export default function CustomerIdentityForm({
   existingAction = "Odaberi",
   onConfirm,
   onQuickCreate,
+  onBuilding,
+  duplicatesEnabled = false,
   children,
 }: Props) {
   const [value, setValue] = useState(() => emptyValue(initial));
   const [lookup, setLookup] = useState<CustomerLookupResult | { kind: "loading" } | null>(null);
+  const [allowIncomplete, setAllowIncomplete] = useState(false);
+  const [allowDuplicateOib, setAllowDuplicateOib] = useState(false);
+  const [requestKey] = useState(() => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
   const businessDraft = useRef<{ value: CustomerIdentityFormValue; lookup: typeof lookup } | null>(null);
   const personDraft = useRef<{ value: CustomerIdentityFormValue; lookup: typeof lookup } | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -83,15 +110,30 @@ export default function CustomerIdentityForm({
   const loading = lookup?.kind === "loading";
   const isPerson = value.type === "PERSON";
   const term = isPerson ? personDisplayName(value.firstName, value.lastName) : value.name;
-  const search = useCustomerMatches(creating && !value.oib ? term : "", isPerson);
-  const hasRequiredFields = isPerson
-    ? value.firstName.trim() && value.lastName.trim()
-    : value.name.trim() && value.street.trim() && value.city.trim() && (value.type !== "CRAFT" || value.postalCode.trim());
-  const eligible = (value.type === "LEGAL" && lookup?.kind === "found")
+  const search = useCustomerMatches(creating && !isPerson ? value.name : creating ? term : "", isPerson, creating ? value.oib : "");
+  const completeness = assessCustomerCompleteness({
+    customer: {
+      category: value.category || null,
+      name: isPerson ? personDisplayName(value.firstName, value.lastName) : value.name,
+      oib: value.oib,
+      street: value.street,
+      postalCode: value.postalCode,
+      city: value.city,
+    },
+  });
+  const identifiable = Boolean(value.category) && (isPerson
+    ? Boolean(value.firstName.trim() && value.lastName.trim())
+    : Boolean(value.name.trim()));
+  const hasRequiredFields = completeness.complete || (allowIncomplete && identifiable && !completeness.invalidOib);
+  const duplicatePending = lookup?.kind === "existing" && !allowDuplicateOib;
+  const eligible = (Boolean(value.category) && lookup?.kind === "found")
     || (isPerson && !value.oib)
-    || (value.type && lookup?.kind === "not_found");
-  const blocked = loading || (creating && (!eligible || !hasRequiredFields || search.blocked));
-  const showDetails = value.type || search.showBusinessDetails;
+    || (Boolean(value.category) && lookup?.kind === "not_found")
+    || (Boolean(value.category) && !value.oib)
+    || (allowDuplicateOib && lookup?.kind === "existing")
+    || (Boolean(value.category) && search.showManual);
+  const blocked = loading || duplicatePending || (creating && (!eligible || !hasRequiredFields || (search.blocked && !allowIncomplete)));
+  const showDetails = Boolean(value.category) || search.showManual || lookup?.kind === "found";
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -110,13 +152,15 @@ export default function CustomerIdentityForm({
     request.current = controller;
     setLookup({ kind: "loading" });
     try {
-      const result = await lookupCustomer(oib, mode, controller.signal);
+      const result = await lookupCustomer(oib, mode, controller.signal, { person });
       if (controller.signal.aborted) return;
       setLookup(result);
       if (result.kind === "found" && !(creating && person)) {
+        const suggested = suggestCategoryFromLegalForm(result.data.name) ?? "";
         setValue((prev) => ({
           ...prev,
-          type: creating ? "LEGAL" : prev.type || "LEGAL",
+          type: creating ? (suggested ? typeFromCategory(suggested) : prev.type) : prev.type,
+          category: creating ? suggested : prev.category,
           ...mergeRegistryLookupIntoDraft(prev, result.data),
         }));
       }
@@ -129,11 +173,9 @@ export default function CustomerIdentityForm({
   function changeOib(input: string) {
     const oib = input.replace(/\s/g, "");
     if (oib === value.oib) return;
-    // Never carry data imported for a different OIB into the next lookup.
-    const draft = creating && (value.type === "LEGAL" || value.type === "CRAFT") ? emptyValue() : value;
     if (!isPerson) personDraft.current = null;
-    reset({ ...draft, oib });
-    if (!oib && !draft.name && !draft.firstName && !draft.lastName) onClear?.();
+    reset({ ...value, oib, type: isPerson ? "PERSON" : value.type });
+    if (!oib && !value.name && !value.firstName && !value.lastName) onClear?.();
     if (/\D/.test(oib) || oib.length > 11) {
       setLookup({ kind: "error", code: "INVALID_OIB", error: "OIB mora imati točno 11 znamenki.", retryable: false });
     } else if (creating && oib.length === 11) {
@@ -147,32 +189,98 @@ export default function CustomerIdentityForm({
       businessDraft.current = value.oib || value.name ? { value, lookup } : null;
       const keepOib = lookup?.kind === "not_found";
       const person = personDraft.current ?? {
-        value: emptyValue({ type: "PERSON", oib: keepOib ? value.oib : "" }),
+        value: emptyValue({ type: "PERSON", category: "PERSON", oib: keepOib ? value.oib : "" }),
         lookup: keepOib ? lookup : null,
       };
       setValue(person.value);
       setLookup(person.lookup);
-      if (person.lookup?.kind === "loading") void runLookup(person.value.oib, true);
+      if (person.value.oib.length === 11) void runLookup(person.value.oib, true);
       return;
     }
     personDraft.current = { value, lookup };
     const saved = businessDraft.current;
-    const next = saved?.value ?? emptyValue({ oib: value.oib });
+    const next = saved?.value ?? emptyValue({ oib: value.oib, name: value.name });
     const result = saved ? saved.lookup : lookup;
     setLookup(result);
     if (!saved && result?.kind === "found") {
-      setValue({ ...next, type: "LEGAL", ...mergeRegistryLookupIntoDraft(next, result.data) });
+      setValue({ ...next, ...mergeRegistryLookupIntoDraft(next, result.data) });
     } else {
       setValue(next);
       if (result?.kind === "loading") void runLookup(next.oib, false);
     }
   }
 
-  function fieldName(key: keyof CustomerIdentityFormValue) {
+  function chooseCategory(category: CustomerCategoryValue) {
+    setValue((prev) => ({ ...prev, category, type: typeFromCategory(category) }));
+  }
+
+  async function applyPublicHit(hit: PublicRegisterHit) {
+    const controller = new AbortController();
+    try {
+      const local = await searchPicker(hit.oib ? { oib: hit.oib } : { q: hit.name }, controller.signal);
+      if (local.items.length || local.buildingGroups.length) {
+        setLookup({
+          kind: "existing",
+          customer: {
+            id: local.items[0]?.id ?? local.buildingGroups[0].managerId,
+            name: local.items[0]?.name ?? local.buildingGroups[0].managerName,
+            oib: local.items[0]?.oib ?? local.buildingGroups[0].managerOib,
+            address: local.items[0]?.address ?? null,
+          },
+          customers: local.items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            shortName: item.shortName,
+            oib: item.oib,
+            address: item.address,
+            city: item.city,
+            category: item.category,
+            kind: item.kind,
+          })),
+          buildingGroups: local.buildingGroups,
+        });
+        return;
+      }
+    } catch {
+      // Lokalna ponovna provjera nije uspjela; nacrt i dalje smije krenuti iz javnog zapisa.
+    }
+    const suggested = suggestCategoryFromLegalForm(hit.legalForm) ?? "";
+    setLookup({ kind: "not_found", error: "Javni zapis je odabran. Provjeri podatke prije spremanja." });
+    setValue((prev) => ({
+      ...prev,
+      name: hit.name || prev.name,
+      shortName: hit.shortName ?? prev.shortName,
+      oib: hit.oib ?? prev.oib,
+      street: hit.address ?? prev.street,
+      postalCode: hit.postalCode ?? prev.postalCode,
+      city: hit.city ?? prev.city,
+      category: suggested,
+      type: typeFromCategory(suggested),
+    }));
+    search.startManual();
+  }
+
+  function selectBuilding(group: PickerBuildingGroup, building: PickerBuilding) {
+    onExisting?.({
+      id: group.managerId,
+      name: group.managerName,
+      oib: group.managerOib,
+      address: null,
+      kind: "manager",
+      category: "MANAGER",
+      buildingId: building.id,
+      buildingName: building.name,
+      buildingAddress: building.address,
+      buildingCity: building.city,
+      buildingOib: building.oib,
+    });
+  }
+
+  function fieldName(key: string) {
     return namePrefix ? `${namePrefix}${key.charAt(0).toUpperCase()}${key.slice(1)}` : key;
   }
 
-  function field(key: Exclude<keyof CustomerIdentityFormValue, "type" | "oib">, label: string, required = false) {
+  function field(key: Exclude<keyof CustomerIdentityFormValue, "type" | "category" | "oib" | "categoryReviewRequired">, label: string, required = false) {
     const name = fieldName(key);
     return (
       <div>
@@ -212,9 +320,22 @@ export default function CustomerIdentityForm({
     </div>
   );
 
+  const existingCustomers = lookup?.kind === "existing"
+    ? (lookup.customers.length ? lookup.customers : [lookup.customer])
+    : [];
+
   return (
     <div ref={fields} className="@container space-y-3">
       <input type="hidden" name={fieldName("type")} value={value.type} />
+      <input type="hidden" name={fieldName("category")} value={value.category} />
+      <input type="hidden" name={fieldName("allowIncomplete")} value={allowIncomplete ? "1" : ""} />
+      <input type="hidden" name={fieldName("allowDuplicateOib")} value={allowDuplicateOib ? "1" : ""} />
+      <input
+        type="hidden"
+        name={fieldName("confirmedMatchIds")}
+        value={lookup?.kind === "existing" ? lookup.customers.map((item) => item.id).join(",") : ""}
+      />
+      <input type="hidden" name={fieldName("requestKey")} value={requestKey} />
       <div className={creating && !isPerson ? "grid gap-3 @min-[28rem]:grid-cols-[2fr_3fr]" : ""}>
         <div>
           <label className="label" htmlFor={fieldName("oib")}>
@@ -251,16 +372,6 @@ export default function CustomerIdentityForm({
                 </button>
               )}
             </div>
-            {!creating && (
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => void runLookup(value.oib)}
-                disabled={loading || value.oib.length !== 11}
-              >
-                Dohvati podatke
-              </button>
-            )}
           </div>
         </div>
         {creating && !isPerson && (
@@ -272,7 +383,7 @@ export default function CustomerIdentityForm({
               className="input"
               id={fieldName("name")}
               name={fieldName("name")}
-              placeholder="Naziv, ime ili kontakt"
+              placeholder="Puni ili skraćeni naziv"
               autoComplete="off"
               required={Boolean(value.type)}
               value={value.name}
@@ -282,8 +393,6 @@ export default function CustomerIdentityForm({
                 if (!name && !value.oib) {
                   reset(emptyValue());
                   onClear?.();
-                } else if (value.oib && !value.type && lookup?.kind !== "not_found") {
-                  reset({ ...value, oib: "", name });
                 } else {
                   setValue({ ...value, name });
                 }
@@ -299,23 +408,25 @@ export default function CustomerIdentityForm({
       </div>
       {creating && (
         <div className="space-y-2">
-          {lookup?.kind === "not_found" && !isPerson && (
-            <p className="text-sm font-medium">OIB nije pronađen u Sudskom registru. Odaberi vrstu kupca.</p>
-          )}
           <div className="flex flex-wrap gap-2">
-            {lookup?.kind === "not_found" && !isPerson && (
+            {(search.showManual || lookup?.kind === "not_found" || lookup?.kind === "found") && !isPerson && (
               <>
-                {(["CRAFT", "LEGAL"] as const).map((type) => (
+                {MANUAL_CATEGORIES.map((category) => (
                   <button
-                    key={type}
+                    key={category}
                     type="button"
-                    aria-pressed={value.type === type}
-                    className={`btn ${value.type === type ? "btn-primary" : "btn-outline"}`}
-                    onClick={() => setValue({ ...value, type })}
+                    aria-pressed={value.category === category}
+                    className={`btn ${value.category === category ? "btn-primary" : "btn-outline"}`}
+                    onClick={() => chooseCategory(category)}
                   >
-                    {type === "CRAFT" ? "Obrt" : "Tvrtka"}
+                    {customerCategoryLabel(category)}
                   </button>
                 ))}
+                {onBuilding ? (
+                  <button type="button" className="btn btn-outline" onClick={onBuilding}>
+                    Stambena zgrada
+                  </button>
+                ) : null}
               </>
             )}
             <button type="button" className="btn btn-outline" onClick={switchMode}>
@@ -327,9 +438,14 @@ export default function CustomerIdentityForm({
       )}
 
       <div aria-live="polite" className="text-sm empty:hidden">
-        {loading && <p className="help">Provjeravam OIB…</p>}
-        {lookup?.kind === "existing" && onExisting && (
-          <ExistingCustomers items={[lookup.customer]} onSelect={onExisting} action={existingAction} />
+        {loading && <p className="help">{isPerson ? "Provjeravam OIB lokalno…" : "Provjeravam OIB…"}</p>}
+        {lookup?.kind === "existing" && onExisting && !search.local && (
+          <ExistingCustomers items={existingCustomers} onSelect={onExisting} action={existingAction} />
+        )}
+        {lookup?.kind === "existing" && duplicatesEnabled && !allowDuplicateOib && (
+          <button type="button" className="btn btn-outline mt-2" onClick={() => setAllowDuplicateOib(true)}>
+            Ipak dodaj drugog kupca
+          </button>
         )}
         {lookup?.kind === "error" && (
           <div className="text-rose-700">
@@ -342,7 +458,7 @@ export default function CustomerIdentityForm({
           </div>
         )}
         {lookup?.kind === "found" && (creating && isPerson ? (
-          <p>Ovaj OIB pripada tvrtki {lookup.data.name}. Vrati se na tvrtku ili ispravi OIB.</p>
+          <p>Ovaj OIB već postoji lokalno. Fizička osoba se ne provjerava u vanjskim registrima.</p>
         ) : (
           <p className="text-xs text-emerald-800">
             Podaci iz Sudskog registra.{!value.postalCode && " Dopuni poštanski broj."}
@@ -350,6 +466,19 @@ export default function CustomerIdentityForm({
         ))}
         {lookup?.kind === "not_found" && !creating && (
           <p>Nije pronađeno u Sudskom registru. Podatke možeš urediti ručno.</p>
+        )}
+        {lookup?.kind === "not_found" && creating && !isPerson && !search.showManual && (
+          <div className="space-y-2">
+            <p className="help">
+              Kupac nije pronađen u Sudskom registru. Ako je riječ o obrtu, odaberite ručni unos. Za udruge, javne ustanove i druge organizacije možete pretražiti ostale registre.
+            </p>
+            <button type="button" className="btn btn-outline w-full" onClick={() => void search.requestPublicRegisters()}>
+              Pretraži ostale registre
+            </button>
+            <button type="button" className="btn btn-primary w-full" onClick={search.startManual}>
+              Ručni unos
+            </button>
+          </div>
         )}
       </div>
 
@@ -359,12 +488,19 @@ export default function CustomerIdentityForm({
           {field("lastName", "Prezime", true)}
         </div>
       )}
-      {creating && onExisting && (
-        <CustomerMatches search={search} onSelect={onExisting} action={existingAction} onRegistry={changeOib} />
+      {creating && onExisting && (!value.oib || Boolean(search.local) || Boolean(search.publicResult) || lookup?.kind === "existing") && (
+        <CustomerMatches
+          search={search}
+          onSelect={onExisting}
+          onSelectBuilding={selectBuilding}
+          action={existingAction}
+          onRegistry={changeOib}
+          onPublic={(hit) => void applyPublicHit(hit)}
+        />
       )}
       {showDetails && (
         <>
-          {!value.type && <p className="help">Za novu tvrtku ili obrt unesi OIB.</p>}
+          {!value.type && !isPerson && <p className="help">Odaberi kategoriju. Obrt je prvi izbor za ručni unos.</p>}
           {!isPerson && (
             <div className={creating ? "" : "grid gap-3 @min-[30rem]:grid-cols-2"}>
               {!creating && field("name", value.type === "CRAFT" ? "Puni naziv obrta" : "Naziv", true)}
@@ -377,6 +513,17 @@ export default function CustomerIdentityForm({
               {extraFields}
             </details>
           ) : extraFields}
+          {creating && identifiable && !completeness.complete && (
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={allowIncomplete}
+                onChange={(e) => setAllowIncomplete(e.target.checked)}
+              />
+              <span>Nastavi s nepotpunim podacima{completeness.missing.length ? `: ${completeness.missing.join(", ")}` : ""}</span>
+            </label>
+          )}
           {onQuickCreate && (
             <button
               type="button"
@@ -397,7 +544,6 @@ export default function CustomerIdentityForm({
           className="btn btn-primary w-full disabled:opacity-50"
           disabled={blocked}
           onClick={() => {
-            // Only validate this section. The rest of the order may still be incomplete.
             const invalid = fields.current?.querySelector<HTMLInputElement>("input:invalid");
             if (invalid) {
               const details = invalid.closest("details");

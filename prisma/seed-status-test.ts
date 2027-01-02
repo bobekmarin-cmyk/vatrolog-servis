@@ -62,11 +62,14 @@ async function main() {
   const allCustomers = [customer];
 
   for (const cn of customerNames) {
-    const c = await prisma.customer.upsert({
-      where: { companyId_oib: { companyId: company.id, oib: cn.oib } },
-      create: {
+    const existing = await prisma.customer.findFirst({
+      where: { companyId: company.id, oib: cn.oib, deletedAt: null },
+    });
+    const c = existing ?? await prisma.customer.create({
+      data: {
         companyId: company.id,
         type: "LEGAL",
+        categoryReviewRequired: true,
         name: cn.name,
         shortName: cn.name,
         oib: cn.oib,
@@ -75,7 +78,6 @@ async function main() {
         city: cn.city,
         address: `Ulica ${cn.city} 1, ${cn.city}`,
       },
-      update: {},
     });
     allCustomers.push(c);
   }

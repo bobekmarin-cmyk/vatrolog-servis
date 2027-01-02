@@ -125,7 +125,19 @@ export default async function CompanyLayout({ children }: { children: React.Reac
       title: "IZVJEŠTAJI",
       collapsible: true,
       items: [
-        { href: "/customers", label: "Kupci", icon: "customers", featureKey: "CUSTOMERS" },
+        {
+          href: "/customers",
+          label: "Kupci",
+          icon: "customers",
+          featureKey: "CUSTOMERS",
+          excludePathPrefixes: ["/customers/managers"],
+        },
+        {
+          href: "/customers/managers",
+          label: "Upravitelji zgrada",
+          icon: "customers",
+          featureKey: "CUSTOMERS",
+        },
         { href: "/reports/monthly", label: "Plan servisa", icon: "service-plan", featureKey: "REPORTS_MONTHLY" },
         { href: "/reports/email-log", label: "Poslana pošta", icon: "email-log", featureKey: "REPORTS_MONTHLY" },
         {
@@ -167,6 +179,7 @@ export default async function CompanyLayout({ children }: { children: React.Reac
             label: i.label,
             icon: i.icon,
             activePathPrefixes: i.activePathPrefixes,
+            excludePathPrefixes: i.excludePathPrefixes,
             badgeCount: i.href === "/notifications" ? unreadNotifications : undefined,
           }),
         ),

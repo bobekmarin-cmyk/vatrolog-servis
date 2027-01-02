@@ -39,9 +39,13 @@ export async function mailOrder(companyId: string, workOrderId: string) {
     where: { id: workOrderId, companyId },
     select: {
       id: true, companyId: true, orderNumber: true, status: true, customerId: true, departmentId: true,
+      buildingId: true, partySnapshot: true,
       company: { select: { name: true, activeUntil: true, deletedAt: true, blocked: true } },
       customer: {
-        select: { companyId: true, name: true, shortName: true, email: true, deletedAt: true },
+        select: {
+          companyId: true, name: true, shortName: true, email: true, deletedAt: true,
+          managerProfile: { select: { deliveryEmails: true } },
+        },
       },
       department: { select: { companyId: true, customerId: true, email: true } },
     },

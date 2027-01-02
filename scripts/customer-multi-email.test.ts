@@ -59,7 +59,7 @@ test("mail recipient expansion sends to every customer and department address", 
 test("integrations and portal invite use one address, never a comma-separated list", () => {
   assert.equal(firstValidEmail("ana@tvrtka.hr, ured@tvrtka.hr"), "ana@tvrtka.hr");
   assert.equal(firstValidEmail("nije-email, ured@tvrtka.hr"), "ured@tvrtka.hr");
-  assert.equal(portalInviteEmail("", "ana@tvrtka.hr, ured@tvrtka.hr"), "ana@tvrtka.hr");
+  assert.throws(() => portalInviteEmail("", "ana@tvrtka.hr, ured@tvrtka.hr"), EmailListError);
   assert.equal(portalInviteEmail("vlasnik@tvrtka.hr", "ana@tvrtka.hr, ured@tvrtka.hr"), "vlasnik@tvrtka.hr");
   assert.throws(() => portalInviteEmail("ana@tvrtka.hr, ured@tvrtka.hr", null), EmailListError);
 });

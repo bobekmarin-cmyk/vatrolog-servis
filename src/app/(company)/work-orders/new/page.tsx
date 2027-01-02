@@ -13,6 +13,8 @@ import {
   WorkOrderCreateForm,
   WorkOrderCreateSaveButton,
 } from "@/components/WorkOrderCreateBlock";
+import WorkOrderDraftKeeper from "@/components/WorkOrderDraftKeeper";
+import { customerOibDuplicatesEnabled } from "@/lib/customerOibUniqueness";
 
 function toInputDate(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -22,14 +24,16 @@ function toInputDate(d: Date) {
 export default async function NewWorkOrderPage({
   searchParams,
 }: {
-  searchParams: Promise<{ customerId?: string; created?: string }>;
+  searchParams: Promise<{ customerId?: string; created?: string; buildingId?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
 
   const sp = await searchParams;
   const preselectId = (sp.customerId ?? "").trim();
+  const buildingId = (sp.buildingId ?? "").trim();
   const justCreated = sp.created === "1";
+  const duplicatesEnabled = await customerOibDuplicatesEnabled();
 
   let defaultCustomer:
     | {
@@ -43,9 +47,18 @@ export default async function NewWorkOrderPage({
       }
     | null = null;
 
-  if (preselectId) {
+  let resolvedCustomerId = preselectId;
+  if (!resolvedCustomerId && buildingId) {
+    const management = await prisma.buildingManagement.findFirst({
+      where: { buildingId, companyId: session.companyId, endedAt: null, building: { deletedAt: null } },
+      select: { managerCustomerId: true },
+    });
+    if (management) resolvedCustomerId = management.managerCustomerId;
+  }
+
+  if (resolvedCustomerId) {
     const c = await prisma.customer.findFirst({
-      where: { id: preselectId, companyId: session.companyId },
+      where: { id: resolvedCustomerId, companyId: session.companyId, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -93,6 +106,11 @@ export default async function NewWorkOrderPage({
 
   return (
     <WorkOrderCreateBlockProvider>
+    <WorkOrderDraftKeeper
+      formId={formId}
+      accountUserId={session.accountUserId}
+      companyId={session.companyId}
+    />
     <main className="max-w-none space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -132,7 +150,7 @@ export default async function NewWorkOrderPage({
             </div>
 
             <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
-              <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} />
+              <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} buildingId={buildingId || null} duplicatesEnabled={duplicatesEnabled} />
             </div>
           </div>
 

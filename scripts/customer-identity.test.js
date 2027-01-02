@@ -38,7 +38,7 @@ test("local matches include people without OIB; a similar name does not exclude 
   const local = [{ name: "Primjer Zagreb d.o.o.", shortName: "Primjer ZG", contactPerson: "Ivan Horvat" }];
   assert.equal(canSearchRegistry("Primjer", local), true);
   assert.equal(canSearchRegistry("PRIMJER zg", local), false);
-  assert.equal(canSearchRegistry("Ivan Horvat", local), false);
+  assert.equal(canSearchRegistry("Ivan Horvat", local), true);
   for (const term of ["AB", "x".repeat(101), "test@example.test", "+385 91 111 2222", "tel. 01 234 5678"]) {
     assert.equal(canSearchRegistry(term, []), false);
   }
@@ -97,9 +97,11 @@ test("Sudreg name candidates never imply a selected OIB or a confirmed missing s
 
 test("an exact active match in this company skips Sudreg and returns the selected customer", async (t) => {
   const customer = { id: "customer", name: "Primjer", oib };
-  const db = { customer: { findFirst: ({ where }) => {
-    assert.deepEqual(where, { companyId: "company", deletedAt: null, oib });
-    return customer;
+  const db = { customer: { findMany: ({ where }) => {
+    assert.equal(where.companyId, "company");
+    assert.equal(where.deletedAt, null);
+    assert.equal(where.oib, oib);
+    return [customer];
   } } };
   const existingCustomer = await findCustomerByPresentOib(db, "company", oib);
   const request = t.mock.method(globalThis, "fetch", async (url) => {
@@ -107,7 +109,20 @@ test("an exact active match in this company skips Sudreg and returns the selecte
     return Response.json({ available: false, existingCustomer });
   });
   const result = await lookupCustomer(oib, "create", new AbortController().signal);
-  assert.deepEqual(result, { kind: "existing", customer });
+  assert.equal(result.kind, "existing");
+  assert.equal(result.customer.id, customer.id);
+  assert.equal(result.customer.name, customer.name);
+  assert.equal(result.customer.oib, customer.oib);
+  assert.equal(request.mock.callCount(), 1);
+});
+
+test("physical person OIB stays local and never calls Sudreg", async (t) => {
+  const request = t.mock.method(globalThis, "fetch", async (url) => {
+    assert.match(String(url), /oib-availability/);
+    return Response.json({ available: true, existingCustomer: null, existingCustomers: [], buildingGroups: [] });
+  });
+  const result = await lookupCustomer(oib, "edit", new AbortController().signal, { person: true });
+  assert.equal(result.kind, "not_found");
   assert.equal(request.mock.callCount(), 1);
 });
 
@@ -153,7 +168,7 @@ test("only the registry can ask for the customer type, after a successful intern
 test("inline creation requires explicit type; a person keeps the OIB and needs only first/last name", () => {
   const form = new FormData();
   form.set("newCustomerOib", oib);
-  assert.throws(() => identityFromForm(form, "newCustomer"), /vrstu kupca/);
+  assert.throws(() => identityFromForm(form, "newCustomer"), /kategoriju kupca/);
   form.set("newCustomerType", "PERSON");
   form.set("newCustomerFirstName", "Ana");
   const read = () => normalizeCustomerIdentity(identityFromForm(form, "newCustomer"));
@@ -171,6 +186,22 @@ test("a craft needs a full business address, name and valid OIB but no contact d
   }
   assert.throws(() => normalizeCustomerIdentity({ ...craft, oib: "00000000002" }));
   assert.equal(normalizeCustomerIdentity(craft).address, "Ulica 1, 10000 Zagreb");
+});
+
+test("incomplete create needs category and name, and rejects an invalid OIB", () => {
+  const incomplete = normalizeCustomerIdentity({
+    category: "COMPANY",
+    name: "Nepotpuna tvrtka",
+    allowIncomplete: true,
+  });
+  assert.equal(incomplete.incomplete, true);
+  assert.equal(incomplete.oib, null);
+  assert.throws(() => normalizeCustomerIdentity({
+    category: "COMPANY",
+    name: "Nepotpuna tvrtka",
+    oib: "00000000002",
+    allowIncomplete: true,
+  }), /OIB/);
 });
 
 test("only 404 + SUBJECT_NOT_FOUND opens a definitive not-found result", () => {

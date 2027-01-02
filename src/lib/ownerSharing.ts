@@ -16,6 +16,10 @@ export async function findExistingPortalOwnerByOib(
 ): Promise<ExistingPortalOwner | null> {
   const present = String(oib ?? "").replace(/\D/g, "");
   if (!present) return null;
+  const localSameOib = await prisma.customer.count({
+    where: { companyId: excludeCompanyId, oib: present, deletedAt: null },
+  });
+  if (localSameOib > 1) return null;
   const link = await prisma.ownerCustomerLink.findFirst({
     where: {
       status: "ACTIVE",

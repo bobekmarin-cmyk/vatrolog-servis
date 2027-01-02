@@ -4,12 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useDialog } from "@/components/ui/useDialog";
 import CustomerIdentityForm from "@/components/CustomerIdentityForm";
+import CustomerRegistryRefresh from "@/components/CustomerRegistryRefresh";
 import { parseCustomerKind } from "@/lib/customerIdentity";
+import { parseCustomerCategory } from "@/lib/customerCategory";
+import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 type Props = {
   customerId: string;
   initial: {
     type?: string | null;
+    category?: string | null;
+    categoryReviewRequired?: boolean | null;
     name: string;
     shortName: string | null;
     oib: string | null;
@@ -24,6 +29,7 @@ type Props = {
     discountServicesPct: string;
     discountLabelsPct: string;
     discountPartsPct: string;
+    dataSource?: string | null;
   };
 };
 
@@ -37,6 +43,9 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
   const [discountPartsPct, setDiscountPartsPct] = useState(initial.discountPartsPct);
   const [submitting, setSubmitting] = useState(false);
   const [identityDirty, setIdentityDirty] = useState(false);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<CustomerDTO[]>([]);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const isDirty = useMemo(
     () =>
@@ -92,17 +101,91 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
 
   return (
     <form
+      ref={formRef}
       className="space-y-4"
       action={`/api/customers/${customerId}/update`}
       method="post"
       onInput={() => setIdentityDirty(true)}
-      onSubmit={() => setSubmitting(true)}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (submitting) return;
+        setSubmitting(true);
+        setDuplicateError(null);
+        try {
+          const res = await fetch(`/api/customers/${customerId}/update`, {
+            method: "POST",
+            headers: { Accept: "application/json" },
+            body: new FormData(e.currentTarget),
+          });
+          const data = (await res.json().catch(() => null)) as null | {
+            error?: string;
+            redirectTo?: string;
+            matches?: CustomerDTO[];
+          };
+          if (res.status === 409 && data?.matches?.length) {
+            setDuplicateMatches(data.matches);
+            setDuplicateError(data.error ?? "Kupac s tim OIB-om već postoji");
+            setSubmitting(false);
+            return;
+          }
+          if (!res.ok) {
+            await dialog.alert({
+              title: "Spremanje nije uspjelo",
+              message: data?.error ?? "Greška kod spremanja kupca.",
+              variant: "error",
+            });
+            setSubmitting(false);
+            return;
+          }
+          window.location.href = data?.redirectTo || `/customers/${customerId}?success=1`;
+        } catch {
+          await dialog.alert({
+            title: "Spremanje nije uspjelo",
+            message: "Greška kod spremanja kupca.",
+            variant: "error",
+          });
+          setSubmitting(false);
+        }
+      }}
     >
+      {duplicateError ? (
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="font-medium">{duplicateError}</p>
+          <ul className="mt-2 space-y-1">
+            {duplicateMatches.map((match) => (
+              <li key={match.id}>
+                <a className="underline" href={`/customers/${match.id}`}>
+                  Odaberi postojećeg: {match.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="btn btn-outline mt-2"
+            onClick={() => {
+              const form = formRef.current;
+              if (!form) return;
+              const allow = form.querySelector<HTMLInputElement>('input[name="allowDuplicateOib"]');
+              const confirmed = form.querySelector<HTMLInputElement>('input[name="confirmedMatchIds"]');
+              if (allow) allow.value = "1";
+              if (confirmed) confirmed.value = duplicateMatches.map((item) => item.id).join(",");
+              setDuplicateError(null);
+              form.requestSubmit();
+            }}
+          >
+            Ipak dodaj drugog kupca
+          </button>
+        </div>
+      ) : null}
+      <CustomerRegistryRefresh customerId={customerId} dataSource={initial.dataSource} />
       <CustomerIdentityForm
         mode="edit"
         lockOib={Boolean(initial.oib)}
         initial={{
           type: parseCustomerKind(initial.type) ?? "",
+          category: parseCustomerCategory(initial.category) ?? "",
+          categoryReviewRequired: Boolean(initial.categoryReviewRequired),
           name: initial.name,
           shortName: initial.shortName ?? "",
           oib: initial.oib ?? "",
@@ -116,7 +199,7 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
       />
       <p className="help">
         {initial.oib
-          ? "OIB je zaključan. Po njemu možeš osvježiti naziv i adresu prema registru. Poštanski broj ostaje ako ga registar ne vrati."
+          ? "OIB je zaključan. Osvježavanje iz registra prikazuje razlike prije spremanja i ne dira kontakte, e-mailove ni ručnu kategoriju."
           : "OIB možeš dodati kasnije. Prazan OIB se ne koristi za povezivanje s drugim kupcima."}
       </p>
 

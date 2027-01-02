@@ -16,6 +16,7 @@ import {
 import { customerDisplayName } from "@/lib/customerDisplay";
 import { formatEmailList, mailRecipientList } from "@/lib/emailAddresses";
 import { z } from "zod";
+import { MANAGER_EMAIL_REQUIRED, managerDeliveryEmails } from "@/lib/documentDeliveryRule";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -61,7 +62,10 @@ export async function POST(req: NextRequest) {
     }),
     prisma.customer.findFirst({
       where: { id: customerId, companyId: session.companyId },
-      select: { id: true, name: true, shortName: true, email: true },
+      select: {
+        id: true, name: true, shortName: true, email: true, category: true,
+        managerProfile: { select: { deliveryEmails: true } },
+      },
     }),
     getTenantMailStatus(session.companyId),
   ]);
@@ -79,10 +83,24 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const recipients = mailRecipientList(toEmailOverride ?? customer.email);
+  const managerOnly = customer.category === "MANAGER" || !!customer.managerProfile;
+  const recipients = managerOnly
+    ? managerDeliveryEmails({
+        id: customer.id, companyId: session.companyId, customerId: customer.id, departmentId: null,
+        buildingId: "manager", customer: { email: customer.email, companyId: session.companyId, deletedAt: null },
+        department: null, managerProfile: customer.managerProfile,
+      })
+    : mailRecipientList(toEmailOverride ?? customer.email);
+  if (managerOnly && toEmailOverride) {
+    const allowed = new Set(recipients.map((email) => email.toLowerCase()));
+    const requested = mailRecipientList(toEmailOverride);
+    if (!requested.length || requested.some((email) => !allowed.has(email.toLowerCase()))) {
+      return NextResponse.json({ error: MANAGER_EMAIL_REQUIRED }, { status: 400 });
+    }
+  }
   const recipientEmail = formatEmailList(recipients);
   if (!recipientEmail) {
-    return NextResponse.json({ error: "Kupac nema email adresu" }, { status: 400 });
+    return NextResponse.json({ error: managerOnly ? MANAGER_EMAIL_REQUIRED : "Kupac nema email adresu" }, { status: 400 });
   }
   if (!recipients.every((address) => z.email().safeParse(address).success)) {
     return NextResponse.json({ error: "Provjerite e-mail adrese primatelja." }, { status: 400 });

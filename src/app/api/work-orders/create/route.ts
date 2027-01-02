@@ -6,8 +6,21 @@ import { ReceiptDeliveryMode } from "@prisma/client";
 import { apiErrorMessage } from "@/lib/apiErrors";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { CustomerIdentityError, presentOib } from "@/lib/customerIdentity";
-import { createTenantCustomer, findCustomerByPresentOib, identityFromForm } from "@/lib/customerWrite";
+import {
+  createTenantCustomer,
+  customerWriteErrorBody,
+  customerWriteErrorStatus,
+  identityFromForm,
+  writeOptionsFromForm,
+} from "@/lib/customerWrite";
 import { ensureInitialPrimkaIssued } from "@/lib/primkaIssue";
+import { isBuildingError } from "@/lib/buildingErrors";
+import {
+  buildingInputFromForm,
+  managerInputFromForm,
+  parseInvoiceTo,
+  resolveBuildingOrderParties,
+} from "@/lib/buildings";
 import {
   parseWorkOrderCalendarDate,
   parseWorkOrderOptionalHeaderFields,
@@ -29,6 +42,11 @@ export async function POST(req: Request) {
   const customerIdRaw = String(form.get("customerId") ?? "").trim();
   const createCustomer = String(form.get("createCustomer") ?? "").trim() === "1";
   const departmentId = String(form.get("departmentId") ?? "").trim();
+  const buildingIdRaw = String(form.get("buildingId") ?? "").trim();
+  const invoiceToRaw = String(form.get("invoiceTo") ?? "").trim();
+  const createManager = String(form.get("createManager") ?? "").trim() === "1";
+  const createBuilding = String(form.get("createBuilding") ?? "").trim() === "1";
+  const buildingFlow = Boolean(buildingIdRaw || createBuilding || createManager);
   const deliveryModeStr = String(form.get("deliveryMode") ?? "").trim();
   const serviceLocationId = String(form.get("serviceLocationId") ?? "").trim();
   const receivedAtStr = String(form.get("receivedAt") ?? "");
@@ -46,12 +64,21 @@ export async function POST(req: Request) {
     throw e;
   }
 
-  if (!customerIdRaw && !createCustomer) {
+  if (!customerIdRaw && !createCustomer && !buildingFlow) {
     return NextResponse.json({ error: "Kupac je obavezan." }, { status: 400 });
+  }
+  if (buildingFlow && departmentId) {
+    return NextResponse.json({ error: "Nalog zgrade ne koristi odjeljenje." }, { status: 400 });
+  }
+  if (createBuilding && !customerIdRaw && !createManager) {
+    return NextResponse.json(
+      { error: "Nalog zgrade zahtijeva upravitelja. Nema izmišljenog upravitelja." },
+      { status: 400 },
+    );
   }
 
   let newCustomerIdentity: ReturnType<typeof identityFromForm> | null = null;
-  if (createCustomer) {
+  if (createCustomer && !buildingFlow) {
     try {
       newCustomerIdentity = identityFromForm(form, "newCustomer");
     } catch (e: unknown) {
@@ -131,38 +158,53 @@ export async function POST(req: Request) {
 
       let customerId = customerIdRaw;
       let createdCustomerId: string | null = null;
+      let buildingId: string | null = null;
+      let managementId: string | null = null;
+      const invoiceTo = parseInvoiceTo(invoiceToRaw);
 
-      if (!customerId && createCustomer && newCustomerIdentity) {
-        const present = presentOib(newCustomerIdentity.oib);
-        const existingByOib = present
-          ? await findCustomerByPresentOib(tx, session.companyId, present)
-          : null;
-        if (existingByOib) {
-          customerId = existingByOib.id;
-        } else {
-          const created = await createTenantCustomer(tx, session.companyId, newCustomerIdentity);
-          customerId = created.id;
-          createdCustomerId = created.id;
-        }
+      if (buildingFlow) {
+        const resolved = await resolveBuildingOrderParties(tx, session.companyId, {
+          customerId: customerIdRaw || null,
+          buildingId: buildingIdRaw || null,
+          invoiceTo: invoiceToRaw,
+          createManager,
+          manager: managerInputFromForm(form),
+          createBuilding,
+          building: createBuilding ? buildingInputFromForm(form) : undefined,
+        });
+        customerId = resolved.customerId;
+        buildingId = resolved.buildingId;
+        managementId = resolved.managementId;
+        createdCustomerId = resolved.createdCustomerId;
+      } else if (!customerId && createCustomer && newCustomerIdentity) {
+        const created = await createTenantCustomer(tx, session.companyId, newCustomerIdentity, {
+          ...writeOptionsFromForm(form, "newCustomer"),
+          actorAccountUserId: session.accountUserId,
+          operation: "work-orders.create",
+        });
+        customerId = created.id;
+        createdCustomerId = created.id;
       }
 
       const customer = await tx.customer.findFirst({
-        where: { id: customerId, companyId: session.companyId },
+        where: { id: customerId, companyId: session.companyId, deletedAt: null },
         select: { id: true },
       });
       if (!customer) throw new Error("CUSTOMER_NOT_FOUND");
 
-      const deptCount = await tx.customerDepartment.count({
-        where: { customerId, companyId: session.companyId },
-      });
-
-      if (deptCount > 0) {
-        if (!departmentId) throw new Error("DEPARTMENT_REQUIRED");
-        const okDept = await tx.customerDepartment.findFirst({
-          where: { id: departmentId, customerId, companyId: session.companyId },
-          select: { id: true },
+      if (!buildingId) {
+        const deptCount = await tx.customerDepartment.count({
+          where: { customerId, companyId: session.companyId },
         });
-        if (!okDept) throw new Error("DEPARTMENT_NOT_FOUND");
+
+        if (deptCount > 0) {
+          if (!departmentId) throw new Error("DEPARTMENT_REQUIRED");
+          const okDept = await tx.customerDepartment.findFirst({
+            where: { id: departmentId, customerId, companyId: session.companyId },
+            select: { id: true },
+          });
+          if (!okDept) throw new Error("DEPARTMENT_NOT_FOUND");
+        }
       }
 
       const dedupCutoff = new Date(Date.now() - 5_000);
@@ -170,7 +212,8 @@ export async function POST(req: Request) {
         where: {
           companyId: session.companyId,
           customerId,
-          departmentId: departmentId || null,
+          departmentId: buildingId ? null : departmentId || null,
+          buildingId,
           deliveryMode: deliveryModePersist,
           serviceLocationId: location.id,
           receivedQty: Math.floor(count),
@@ -183,7 +226,7 @@ export async function POST(req: Request) {
         orderBy: { createdAt: "desc" },
         select: { id: true, orderNumber: true },
       });
-      if (recentDuplicate) {
+      if (recentDuplicate && !createdCustomerId && !createBuilding && !createManager) {
         return {
           workOrderId: recentDuplicate.id,
           orderNumber: recentDuplicate.orderNumber,
@@ -220,7 +263,10 @@ export async function POST(req: Request) {
           orderNumber,
           status: "IN_PROGRESS",
           customerId,
-          departmentId: departmentId || null,
+          departmentId: buildingId ? null : departmentId || null,
+          buildingId,
+          managementId,
+          invoiceTo: buildingId ? invoiceTo : null,
           receivedAt,
           dueAt,
           deliveryMode: deliveryModePersist,
@@ -312,11 +358,16 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+    if (isBuildingError(e)) {
+      return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
+    }
+    const writeBody = customerWriteErrorBody(e);
+    const writeStatus = customerWriteErrorStatus(e);
+    if (writeBody && writeStatus) {
+      return NextResponse.json(writeBody, { status: writeStatus });
+    }
     if (e instanceof CustomerIdentityError) {
       return NextResponse.json({ error: e.message }, { status: e.message.includes("već postoji") ? 409 : 400 });
-    }
-    if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
-      return NextResponse.json({ error: "Kupac s tim OIB-om već postoji u tvrtki." }, { status: 409 });
     }
     return NextResponse.json(
       { error: apiErrorMessage(e, "Greška kod kreiranja radnog naloga.") },

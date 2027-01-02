@@ -54,8 +54,28 @@ export default function ReceiptFormClient({
         error?: string;
         redirectTo?: string;
         deduplicated?: boolean;
+        matches?: Array<{ id: string; name: string }>;
       };
       if (!res.ok) {
+        const form = e.currentTarget;
+        if (res.status === 409 && data?.matches?.length) {
+          const names = data.matches.map((item) => item.name).join(", ");
+          const retry = await dialog.confirm({
+            title: data.error ?? "Kupac s tim OIB-om već postoji",
+            message: `Nacrt je sačuvan. Postojeći: ${names}. Ipak dodaj drugog kupca?`,
+            confirmLabel: "Ipak dodaj drugog kupca",
+          });
+          if (retry) {
+            const allow = form.querySelector<HTMLInputElement>('input[name="newCustomerAllowDuplicateOib"], input[name="allowDuplicateOib"]');
+            const confirmed = form.querySelector<HTMLInputElement>('input[name="newCustomerConfirmedMatchIds"], input[name="confirmedMatchIds"]');
+            if (allow) allow.value = "1";
+            if (confirmed) confirmed.value = data.matches.map((item) => item.id).join(",");
+            inFlight.current = false;
+            setSaving(false);
+            form.requestSubmit();
+            return;
+          }
+        }
         await dialog.alert({
           title: "Spremanje nije uspjelo",
           message: data?.error ?? "Greška kod spremanja.",

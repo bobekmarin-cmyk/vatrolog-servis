@@ -66,6 +66,14 @@ export const POST = apiHandler(
       if (!customerOib) {
         throw new AppValidationError("Korisnički portal zahtijeva OIB kupca.");
       }
+      const sameOibCount = await prisma.customer.count({
+        where: { companyId: session.companyId, oib: customerOib, deletedAt: null },
+      });
+      if (sameOibCount > 1) {
+        throw new AppValidationError(
+          "Više kupaca dijeli ovaj OIB. Pozivnicu pošaljite na konkretnu karticu, bez dijeljenja po OIB-u.",
+        );
+      }
       const existing = await findExistingPortalOwnerByOib(customerOib, session.companyId);
       if (!existing) {
         throw new AppValidationError("Za ovaj OIB ne postoji aktivan Korisnički portal.");

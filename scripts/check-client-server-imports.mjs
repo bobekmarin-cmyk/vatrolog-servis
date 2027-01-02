@@ -17,7 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 
 /** Moduli koji smiju postojati samo na serveru. */
-const SERVER_ONLY = ["lib/prisma.ts"];
+const SERVER_ONLY = ["lib/prisma.ts", "lib/publicRegisters.ts", "lib/publicRegisters/db.ts", "lib/customerPickerSearch.ts", "lib/customerRegistryRefresh.ts"];
 
 const files = [];
 (function walk(dir) {

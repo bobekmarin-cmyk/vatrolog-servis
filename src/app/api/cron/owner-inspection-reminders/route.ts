@@ -50,32 +50,32 @@ export async function GET(req: Request): Promise<Response> {
       continue;
     }
 
-    const exts = await getOwnerExtinguishers(links);
-    if (exts.length === 0) {
-      skippedNoDue++;
-      continue;
+    let ownerSent = false;
+    for (const link of links) {
+      const exts = await getOwnerExtinguishers([link]);
+      if (exts.length === 0) continue;
+      const states = await getOwnerInspectionStates(
+        m.ownerOrgId,
+        exts.map((e) => ({ id: e.id, lastPeriodicAt: e.lastPeriodicAt })),
+      );
+      const dueCount = [...states.values()].filter((s) => s.overdue).length;
+      if (dueCount === 0) continue;
+      const mail = await ownerInspectionReminderEmail({ dueCount, portalUrl });
+      const res = await sendSystemMail({
+        to: email,
+        subject: mail.subject,
+        html: mail.html,
+        text: mail.text,
+        kind: "OWNER_INSPECTION_REMINDER",
+      });
+      if (res.ok) {
+        sent++;
+        ownerSent = true;
+      } else {
+        logWarn("cron_owner_inspection_reminder_send_failed", { ownerId: m.owner.id, error: res.error });
+      }
     }
-
-    const states = await getOwnerInspectionStates(
-      m.ownerOrgId,
-      exts.map((e) => ({ id: e.id, lastPeriodicAt: e.lastPeriodicAt })),
-    );
-    const dueCount = [...states.values()].filter((s) => s.overdue).length;
-    if (dueCount === 0) {
-      skippedNoDue++;
-      continue;
-    }
-
-    const mail = await ownerInspectionReminderEmail({ dueCount, portalUrl });
-    const res = await sendSystemMail({
-      to: email,
-      subject: mail.subject,
-      html: mail.html,
-      text: mail.text,
-      kind: "OWNER_INSPECTION_REMINDER",
-    });
-    if (res.ok) sent++;
-    else logWarn("cron_owner_inspection_reminder_send_failed", { ownerId: m.owner.id, error: res.error });
+    if (!ownerSent) skippedNoDue++;
   }
 
   logInfo("cron_owner_inspection_reminder_done", { sent, skippedNoDue, memberships: memberships.length });

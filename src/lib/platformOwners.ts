@@ -112,7 +112,10 @@ export async function getOwnerOrgDetail(orgId: string): Promise<OwnerOrgDetail |
   if (!org) return null;
 
   const customers = await prisma.customer.findMany({
-    where: { oib: org.oib, deletedAt: null },
+    where: {
+      deletedAt: null,
+      OR: [{ ownerLink: { ownerOrgId: org.id } }, { oib: org.oib, ownerLink: null }],
+    },
     orderBy: { company: { name: "asc" } },
     select: {
       id: true,

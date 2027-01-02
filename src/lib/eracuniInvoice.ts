@@ -12,6 +12,8 @@ import type { ERacuniSettingsResolved, InvoiceLine } from "@/lib/eracuni";
 import { PartUnit } from "@prisma/client";
 import { presentOib } from "@/lib/customerIdentity";
 import { firstValidEmail, splitEmailAddresses } from "@/lib/emailAddresses";
+import { invoiceIssueBlockedReason } from "@/lib/customerCompleteness";
+import { parsePartySnapshot } from "@/lib/partySnapshot";
 
 /**
  * Slaganje stavki računa za e-računi iz zaključanog radnog naloga.
@@ -61,6 +63,7 @@ export async function buildEracuniInvoice(
     where: { id: workOrderId, companyId },
     include: {
       customer: true,
+      building: true,
       items: {
         include: {
           parts: { include: { part: true } },
@@ -85,7 +88,36 @@ export async function buildEracuniInvoice(
     return { ok: false, problems: ["Nalog nema niti jedan servisirani aparat."] };
   }
 
-  const buyerOib = presentOib(order.customer.oib);
+  const snapshot = parsePartySnapshot(order.partySnapshot);
+  const invoiceTo = order.buildingId ? (order.invoiceTo ?? snapshot?.invoiceTo ?? null) : "MANAGER";
+  const buildingOib = snapshot?.building?.oib ?? order.building?.oib ?? null;
+  const managerOib = snapshot?.manager?.oib ?? order.customer.oib;
+  const blocked = order.buildingId
+    ? invoiceIssueBlockedReason({ invoiceTo, buildingOib, managerOib })
+    : (!presentOib(order.customer.oib) ? "Kupac nema OIB — račun se ne može izdati." : null);
+  if (blocked) return { ok: false, problems: [blocked] };
+
+  const buyerFromBuilding = invoiceTo === "BUILDING";
+  const buyerSource = buyerFromBuilding
+    ? {
+        name: snapshot?.building?.name ?? order.building?.name ?? "",
+        oib: presentOib(buildingOib),
+        street: snapshot?.building?.street ?? order.building?.street ?? null,
+        postalCode: snapshot?.building?.postalCode ?? order.building?.postalCode ?? null,
+        city: snapshot?.building?.city ?? order.building?.city ?? null,
+        email: null as string | null,
+        phone: null as string | null,
+      }
+    : {
+        name: snapshot?.manager?.name ?? snapshot?.customer.name ?? order.customer.name,
+        oib: presentOib(managerOib),
+        street: snapshot?.manager?.street ?? snapshot?.customer.street ?? order.customer.street,
+        postalCode: snapshot?.manager?.postalCode ?? snapshot?.customer.postalCode ?? order.customer.postalCode,
+        city: snapshot?.manager?.city ?? snapshot?.customer.city ?? order.customer.city,
+        email: snapshot?.manager?.email ?? snapshot?.customer.email ?? order.customer.email,
+        phone: order.customer.phone,
+      };
+  const buyerOib = buyerSource.oib;
   if (!buyerOib) {
     return { ok: false, problems: ["Kupac nema OIB — račun se ne može izdati."] };
   }
@@ -347,12 +379,16 @@ export async function buildEracuniInvoice(
   const remarkParts = [`Radni nalog: ${order.orderNumber}`];
   if (deliveryNote) remarkParts.push(`Otpremnica: ${deliveryNote.number}`);
 
-  const buyerEmail = firstValidEmail(order.customer.email);
+  const deliveryEmail = firstValidEmail(order.customer.email);
   const storedEmails = splitEmailAddresses(order.customer.email);
-  if (buyerEmail && storedEmails.length > 1) {
+  if (deliveryEmail && storedEmails.length > 1) {
     warnings.push(
-      `Kupac ima više email adresa. Za e-račune koristi se prva valjana adresa: ${buyerEmail}.`,
+      `Upravitelj ima više email adresa. Za dostavu se koristi prva valjana adresa: ${deliveryEmail}.`,
     );
+  }
+  if (order.buildingId && buyerFromBuilding) {
+    remarkParts.push(`Lokacija: ${snapshot?.building?.name ?? order.building?.name ?? "zgrada"}`);
+    remarkParts.push(`Upravitelj: ${snapshot?.manager?.name ?? order.customer.name}`);
   }
 
   return {
@@ -360,13 +396,13 @@ export async function buildEracuniInvoice(
     lines,
     warnings,
     buyer: {
-      name: order.customer.name,
+      name: buyerSource.name,
       oib: buyerOib,
-      street: order.customer.street,
-      postalCode: order.customer.postalCode,
-      city: order.customer.city,
-      email: buyerEmail,
-      phone: order.customer.phone,
+      street: buyerSource.street,
+      postalCode: buyerSource.postalCode,
+      city: buyerSource.city,
+      email: deliveryEmail,
+      phone: buyerSource.phone,
     },
     dateOfSupply: order.lockedAt ?? new Date(),
     remark: remarkParts.join("  ·  "),

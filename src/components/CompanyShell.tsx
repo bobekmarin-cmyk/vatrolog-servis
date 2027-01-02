@@ -19,6 +19,8 @@ export type CompanyNavItem = {
   icon?: NavIconName;
   /** Ako je zadano, stavka je aktivna kad pathname odgovara nekom od prefiksa (npr. skladište dijelova + manufacturer + primke). */
   activePathPrefixes?: string[];
+  /** Isključi specifičnije rute (npr. /customers/managers dok je Kupci /customers). */
+  excludePathPrefixes?: string[];
   /** Crveni broj uz stavku (npr. broj nepročitanih obavijesti). 0 / undefined => bez badgea. */
   badgeCount?: number;
 };
@@ -35,13 +37,18 @@ export type CompanyNavSection = {
 /** Širina privremeno proširenog izbornika koji prelazi preko sadržaja (= w-72). */
 const RAIL_OVERLAY_WIDTH = "18rem";
 
+function pathMatches(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 function isItemActive(pathname: string, item: CompanyNavItem): boolean {
+  if (item.excludePathPrefixes?.some((p) => pathMatches(pathname, p))) return false;
   if (item.activePathPrefixes?.length) {
-    return item.activePathPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+    return item.activePathPrefixes.some((p) => pathMatches(pathname, p));
   }
   const { href } = item;
   if (href === "/dashboard") return pathname === "/dashboard";
-  return pathname === href || pathname.startsWith(`${href}/`);
+  return pathMatches(pathname, href);
 }
 
 function NavBadge({ count }: { count: number }) {

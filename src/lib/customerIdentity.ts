@@ -1,10 +1,18 @@
 import { EmailListError, normalizeEmailList } from "@/lib/emailAddresses";
 import { isValidCroatianOib } from "@/lib/oib";
+import {
+  categoryFromLegacyType,
+  customerTypeFromCategory,
+  parseCustomerCategory,
+  type CustomerCategoryValue,
+} from "@/lib/customerCategory";
+import { assessCustomerCompleteness } from "@/lib/customerCompleteness";
 
 export type CustomerKind = "LEGAL" | "CRAFT" | "PERSON";
 
 export type CustomerIdentityInput = {
-  type: CustomerKind;
+  type?: CustomerKind | string | null;
+  category?: CustomerCategoryValue | string | null;
   name?: string | null;
   firstName?: string | null;
   lastName?: string | null;
@@ -16,10 +24,12 @@ export type CustomerIdentityInput = {
   contactPerson?: string | null;
   phone?: string | null;
   email?: string | null;
+  allowIncomplete?: boolean | string | null;
 };
 
 export type NormalizedCustomerIdentity = {
   type: CustomerKind;
+  category: CustomerCategoryValue | null;
   name: string;
   shortName: string | null;
   oib: string | null;
@@ -30,12 +40,16 @@ export type NormalizedCustomerIdentity = {
   contactPerson: string | null;
   phone: string | null;
   email: string | null;
+  incomplete: boolean;
+  missing: string[];
 };
 
 export class CustomerIdentityError extends Error {
-  constructor(message: string) {
+  missing: string[];
+  constructor(message: string, missing: string[] = []) {
     super(message);
     this.name = "CustomerIdentityError";
+    this.missing = missing;
   }
 }
 
@@ -78,8 +92,37 @@ export function parseCustomerKind(value: string | null | undefined): CustomerKin
   return null;
 }
 
+export function isAllowIncomplete(value: unknown): boolean {
+  if (value === true) return true;
+  const raw = String(value ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "on" || raw === "yes";
+}
+
+/** Nova kartica: kategorija ima prednost. Stari LEGAL bez kategorije ostaje COMPANY samo za novi unos. */
+export function resolveWriteCategory(input: {
+  category?: string | null;
+  type?: string | null;
+}): CustomerCategoryValue | null {
+  if (input.category === null) {
+    const type = parseCustomerKind(input.type);
+    if (type === "PERSON" || type === "CRAFT") return type;
+    return null;
+  }
+  const category = parseCustomerCategory(input.category);
+  if (category) return category;
+  const type = parseCustomerKind(input.type);
+  if (type === "PERSON" || type === "CRAFT") return type;
+  if (type === "LEGAL") return "COMPANY";
+  return categoryFromLegacyType(input.type);
+}
+
 export function normalizeCustomerIdentity(input: CustomerIdentityInput): NormalizedCustomerIdentity {
-  const type = input.type;
+  const category = resolveWriteCategory(input);
+  const legacyType = parseCustomerKind(input.type);
+  if (!category && !legacyType) {
+    throw new CustomerIdentityError("Odaberi kategoriju kupca.");
+  }
+  const type = category ? customerTypeFromCategory(category) : (legacyType as CustomerKind);
   const oib = presentOib(input.oib);
   const street = String(input.street ?? "").trim() || null;
   const postalCode = String(input.postalCode ?? "").trim() || null;
@@ -87,6 +130,7 @@ export function normalizeCustomerIdentity(input: CustomerIdentityInput): Normali
   const shortName = String(input.shortName ?? "").trim() || null;
   const contactPerson = String(input.contactPerson ?? "").trim() || null;
   const phone = String(input.phone ?? "").trim() || null;
+  const allowIncomplete = isAllowIncomplete(input.allowIncomplete);
   let email: string | null;
   try {
     email = normalizeEmailList(input.email);
@@ -96,7 +140,7 @@ export function normalizeCustomerIdentity(input: CustomerIdentityInput): Normali
   }
 
   let name = String(input.name ?? "").trim();
-  if (type === "PERSON") {
+  if ((category ?? type) === "PERSON") {
     const firstName = String(input.firstName ?? "").trim();
     const lastName = String(input.lastName ?? "").trim();
     if (firstName || lastName) {
@@ -111,42 +155,55 @@ export function normalizeCustomerIdentity(input: CustomerIdentityInput): Normali
     throw new CustomerIdentityError("Naziv je obavezan.");
   }
 
-  if (type === "LEGAL" || type === "CRAFT") {
-    if (!oib) {
-      throw new CustomerIdentityError("OIB je obavezan.");
-    }
-    if (!isValidCroatianOib(oib)) {
-      throw new CustomerIdentityError("OIB nije valjan.");
-    }
-    if (!street || !city) {
-      throw new CustomerIdentityError("Ulica i broj te grad su obavezni.");
-    }
-    if (type === "CRAFT" && !postalCode) {
-      throw new CustomerIdentityError("Poštanski broj obrta je obavezan.");
-    }
+  if (oib && !isValidCroatianOib(oib)) {
+    throw new CustomerIdentityError("OIB nije valjan. Ispravite ga ili uklonite.");
   }
 
-  if (type === "PERSON" && oib && !isValidCroatianOib(oib)) {
-    throw new CustomerIdentityError("OIB nije valjan.");
-  }
+  const completeness = assessCustomerCompleteness({
+    customer: {
+      category,
+      categoryReviewRequired: !category,
+      name,
+      oib,
+      street,
+      postalCode,
+      city,
+    },
+  });
 
-  const address = composeAddress(street, postalCode, city);
-  if ((type === "LEGAL" || type === "CRAFT") && !address) {
-    throw new CustomerIdentityError("Adresa je obavezna.");
+  if (!completeness.complete) {
+    if (!allowIncomplete) {
+      throw new CustomerIdentityError(
+        completeness.missing[0] ? `${completeness.missing[0]} je obavezno.` : "Podaci kupca nisu potpuni.",
+        completeness.missing,
+      );
+    }
+    const identifiable = Boolean(name) && Boolean(category || input.category === null);
+    if (completeness.invalidOib || !identifiable) {
+      throw new CustomerIdentityError(
+        completeness.invalidOib
+          ? "OIB nije valjan. Ispravite ga ili uklonite."
+          : "Za nepotpuni unos trebaju kategorija i naziv, odnosno ime i prezime.",
+        completeness.missing,
+      );
+    }
   }
 
   return {
     type,
+    category,
     name,
     shortName,
     oib,
     street,
     postalCode,
     city,
-    address,
+    address: composeAddress(street, postalCode, city),
     contactPerson,
     phone,
     email,
+    incomplete: !completeness.complete,
+    missing: completeness.missing,
   };
 }
 

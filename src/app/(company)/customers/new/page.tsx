@@ -1,5 +1,6 @@
 import Link from "next/link";
 import NewCustomerFromOibForm from "@/components/NewCustomerFromOibForm";
+import { customerOibDuplicatesEnabled } from "@/lib/customerOibUniqueness";
 
 export default async function NewCustomerPage({
   searchParams,
@@ -10,6 +11,7 @@ export default async function NewCustomerPage({
   const from = sp.from ?? null;
   const cancelHref = from === "work-order-new" ? "/work-orders/new" : "/customers";
   const cancelLabel = from === "work-order-new" ? "← Natrag na radni nalog" : "← Kupci";
+  const duplicatesEnabled = await customerOibDuplicatesEnabled();
 
   return (
     <main className="max-w-2xl space-y-6">
@@ -25,7 +27,7 @@ export default async function NewCustomerPage({
         </div>
       </div>
 
-      <NewCustomerFromOibForm from={from} />
+      <NewCustomerFromOibForm from={from} duplicatesEnabled={duplicatesEnabled} />
     </main>
   );
 }
