@@ -276,7 +276,7 @@ export default async function DashboardPage() {
     <main className="space-y-5">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="h1 text-2xl">Dashboard</h1>
+          <h1 className="h1 text-2xl">Pregled</h1>
           <p className="mt-1 text-sm text-[#55565c]">Otvoreni nalozi, rokovi i servisirani aparati.</p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -60,7 +60,7 @@ export default function RootLayout({
                 </div>
 
                 <nav className="px-2 pb-6">
-                  <NavItem href="/dashboard" label="Dashboard" icon="📊" />
+                  <NavItem href="/dashboard" label="Pregled" icon="📊" />
 
                   <div className="my-3 border-t" />
 

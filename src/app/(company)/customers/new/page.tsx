@@ -22,7 +22,7 @@ export default async function NewCustomerPage({
             {cancelLabel}
           </Link>
           <Link className="btn btn-outline px-4" href="/dashboard">
-            Dashboard
+            Pregled
           </Link>
         </div>
       </div>

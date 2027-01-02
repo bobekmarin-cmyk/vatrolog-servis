@@ -58,7 +58,7 @@ export function HeroMock() {
   };
 
   const menuItems = [
-    ["Dashboard"],
+    ["Pregled"],
     ["Radni nalozi", "Skladište dijelova", "Skladište naljepnica"],
     ["Kupci", "Aparati"],
     ["Plan servisa", "Izvještaji"],
