@@ -37,6 +37,9 @@
     "smoke:prod": "node scripts/smoke-prod-deploy.mjs",
     "smoke:delivery-note": "ts-node -P tsconfig.seed.json scripts/smoke-delivery-note-number.ts",
     "test:delivery-signatures": "tsx --test scripts/delivery-signatures.test.ts",
+    "registries:migrate": "tsx scripts/public-registers-migrate.ts",
+    "registries:sync": "tsx scripts/public-registers-sync.ts",
+    "test:public-registers": "tsx --test scripts/public-registers.test.ts",
     "version:bump": "node scripts/bump-app-version.mjs",
     "mockups:gen": "node scripts/generate-mockup-pngs.mjs",
     "icons:build": "node scripts/build-favicons.mjs"
@@ -66,6 +69,7 @@
     "nodemailer": "^8.0.5",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "radix-ui": "^1.10.1",
     "react": "19.2.3",
@@ -78,6 +82,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",

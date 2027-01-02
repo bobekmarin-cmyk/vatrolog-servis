@@ -82,7 +82,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  serverExternalPackages: ["pdfjs-dist"],
+  serverExternalPackages: ["pdfjs-dist", "pg"],
   outputFileTracingIncludes: {
     "/*": ["./src/pdf/fonts/**/*"],
     "/api/work-orders/*/delivery-notes/*/sign": legacyPdfRuntime,

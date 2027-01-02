@@ -17,7 +17,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Za osvježenje trebaju source i key." }, { status: 400 });
     }
     const payload = await searchPublicRegisters({ source: sourceRaw, key });
-    return NextResponse.json(payload);
+    return NextResponse.json(payload, { headers: { "Cache-Control": "private, no-store" } });
   }
 
   if (q.length < 2) {
@@ -25,5 +25,5 @@ export async function GET(req: Request) {
   }
 
   const payload = await searchPublicRegisters({ q });
-  return NextResponse.json(payload);
+  return NextResponse.json(payload, { headers: { "Cache-Control": "private, no-store" } });
 }

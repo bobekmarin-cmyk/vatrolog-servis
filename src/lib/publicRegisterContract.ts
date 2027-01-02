@@ -29,10 +29,16 @@ export type PublicRegisterSearchResponse = {
   sources: PublicRegisterSourceState[];
 };
 
+export type PublicRegisterSearchQuery = {
+  q?: string;
+  source?: PublicRegisterSource;
+  key?: string;
+};
+
 export const PUBLIC_REGISTER_SOURCE_URLS: Record<PublicRegisterSource, string> = {
   CTS: "https://data.gov.hr/ckan/hr/dataset/registar-udruga",
   RNO: "https://mfin.gov.hr/istaknute-teme/neprofitne-organizacije/registar-neprofitnih-organizacija/118",
-  TJV: "https://tjv.pristupinfo.hr/?download=&page=1&sort=1",
+  TJV: "https://tjv.pristupinfo.hr/",
   RKP: "https://data.gov.hr/ckan/hr/dataset/registar-proracunskih-i-izvanproracunskih-korisnika",
 };
 
