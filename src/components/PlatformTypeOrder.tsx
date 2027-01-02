@@ -4,9 +4,10 @@ import { ArrowDown, ArrowUp, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ExtinguisherFormType } from "@/lib/extinguisherFormCatalog";
-import { formatExtinguisherTypeName } from "@/lib/formatExtinguisherType";
+import { formatTypeChoice } from "@/lib/formatExtinguisherType";
 
-const button = "inline-flex size-9 items-center justify-center rounded-md border border-[#dadadd] enabled:hover:bg-[#fff2f4] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#b41238]";
+const button =
+  "inline-flex size-9 items-center justify-center rounded-md border border-[#dadadd] enabled:hover:bg-[#fff2f4] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#b41238]";
 
 export default function PlatformTypeOrder({ types }: { types: ExtinguisherFormType[] }) {
   const router = useRouter();
@@ -40,10 +41,14 @@ export default function PlatformTypeOrder({ types }: { types: ExtinguisherFormTy
   return (
     <section className="space-y-4" aria-busy={busy}>
       <p className="text-sm text-[#55565c]">
-        Zvjezdicom označi favorite koji se prikazuju prvi. Strelicama mijenjaš redoslijed unutar
-        skupine. Promjene se automatski spremaju za sve proizvođače i servise.
+        Zvjezdicom označi favorite koji se prikazuju prvi. Strelicama mijenjaš redoslijed unutar skupine.
+        Promjene se automatski spremaju za sve proizvođače i servise.
       </p>
-      {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-rose-800">
+          {error}
+        </p>
+      )}
       {!types.length && <p className="text-sm">Još nema tipova aparata.</p>}
       {[true, false].map((favorite) => {
         const group = types.filter((t) => t.favorite === favorite);
@@ -55,7 +60,7 @@ export default function PlatformTypeOrder({ types }: { types: ExtinguisherFormTy
             </h3>
             <ol className="divide-y divide-[#dadadd]">
               {group.map((type, index) => {
-                const name = formatExtinguisherTypeName(type);
+                const { label: name } = formatTypeChoice(type);
                 const action = favorite ? "Ukloni iz favorita" : "Dodaj u favorite";
                 return (
                   <li key={type.id} className="flex items-center gap-2 px-3 py-2 text-sm sm:gap-3">

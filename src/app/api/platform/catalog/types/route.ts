@@ -8,7 +8,8 @@ import { prisma } from "@/lib/prisma";
 const position = z.object({ id: z.string().min(1), sortOrder: z.int32() });
 const change = z.union([
   z.strictObject({ id: z.string().min(1), favorite: z.boolean() }),
-  z.strictObject({ swap: z.tuple([position, position]), favorite: z.boolean() })
+  z
+    .strictObject({ swap: z.tuple([position, position]), favorite: z.boolean() })
     .refine(({ swap: [a, b] }) => a.id !== b.id && a.sortOrder !== b.sortOrder),
 ]);
 
@@ -30,10 +31,12 @@ export async function POST(req: Request) {
       const [a, b] = data.swap.sort((x, y) => x.id.localeCompare(y.id));
       await prisma.$transaction([
         prisma.extinguisherType.update({
-          where: { ...a, favorite: data.favorite }, data: { sortOrder: b.sortOrder },
+          where: { ...a, favorite: data.favorite },
+          data: { sortOrder: b.sortOrder },
         }),
         prisma.extinguisherType.update({
-          where: { ...b, favorite: data.favorite }, data: { sortOrder: a.sortOrder },
+          where: { ...b, favorite: data.favorite },
+          data: { sortOrder: a.sortOrder },
         }),
       ]);
     }

@@ -9,9 +9,10 @@ import type {
   ExtinguisherFormCatalog,
   ExtinguisherFormType,
 } from "@/lib/extinguisherFormCatalog";
-import { formatExtinguisherTypeParts } from "@/lib/formatExtinguisherType";
+import { formatTypeChoice } from "@/lib/formatExtinguisherType";
 
-type Lookup = Pick<ExtinguisherEditInitial,
+type Lookup = Pick<
+  ExtinguisherEditInitial,
   "internalCode" | "manufacturerId" | "extinguisherTypeId" | "serialNumber" | "productionYear"
 > & { manufacturerName: string | null; typeName: string | null };
 
@@ -28,13 +29,17 @@ function CodePreview({ code, typeId }: { code: string; typeId: string }) {
     })
       .then((res) => res.json())
       .then((data) => setSuggestion(data.ok ? data.suggested : ""))
-      .catch(() => { if (!controller.signal.aborted) setSuggestion(""); });
+      .catch(() => {
+        if (!controller.signal.aborted) setSuggestion("");
+      });
     return () => controller.abort();
   }, [code, typeId]);
 
   useEffect(() => {
     if (!value) return;
-    QRCode.toDataURL(value, { margin: 1, width: 160 }).then(setQr).catch(() => setQr(""));
+    QRCode.toDataURL(value, { margin: 1, width: 160 })
+      .then(setQr)
+      .catch(() => setQr(""));
   }, [value]);
 
   if (!value && suggestion !== null) return null;
@@ -50,7 +55,12 @@ function CodePreview({ code, typeId }: { code: string; typeId: string }) {
   );
 }
 
-function TypeBubbles({ types, value, disabled, onChange }: {
+function TypeBubbles({
+  types,
+  value,
+  disabled,
+  onChange,
+}: {
   types: ExtinguisherFormType[];
   value: string;
   disabled: boolean;
@@ -63,7 +73,7 @@ function TypeBubbles({ types, value, disabled, onChange }: {
     <div className="mt-1.5 flex flex-wrap gap-2">
       {(collapse ? types.slice(0, limit) : types).map((type) => {
         const selected = type.id === value;
-        const { main, meta } = formatExtinguisherTypeParts(type);
+        const { main, meta } = formatTypeChoice(type);
         return (
           <button
             key={type.id}
@@ -77,7 +87,9 @@ function TypeBubbles({ types, value, disabled, onChange }: {
                 : "border-[#dadadd] bg-white text-[#1d1d1f] enabled:hover:border-[#b41238] enabled:hover:bg-[#fff2f4]"
             }`}
           >
-            {selected ? <Check size={15} strokeWidth={3} aria-hidden /> : type.favorite ? (
+            {selected ? (
+              <Check size={15} strokeWidth={3} aria-hidden />
+            ) : type.favorite ? (
               <Star size={13} className="text-[#b41238]" fill="currentColor" aria-hidden />
             ) : null}
             <span className="break-all font-semibold">{main}</span>
@@ -99,7 +111,15 @@ function TypeBubbles({ types, value, disabled, onChange }: {
 }
 
 export default function WorkOrderExtinguisherForm({
-  orderId, itemId, catalog, initial, formId, focusRef, onSuccess, onCanSubmitChange, onSubmittingChange,
+  orderId,
+  itemId,
+  catalog,
+  initial,
+  formId,
+  focusRef,
+  onSuccess,
+  onCanSubmitChange,
+  onSubmittingChange,
 }: {
   orderId: string;
   itemId: string;
@@ -146,7 +166,8 @@ export default function WorkOrderExtinguisherForm({
   const supported = new Set(selected?.supportedTypes.map((s) => s.extinguisherTypeId));
   const types = catalog.types.filter((t) => supported.has(t.id));
   const selectedTypeId = lookup?.extinguisherTypeId ?? typeId;
-  const originalPair = initial && selected?.id === initial.manufacturerId && selectedTypeId === initial.extinguisherTypeId;
+  const originalPair =
+    initial && selected?.id === initial.manufacturerId && selectedTypeId === initial.extinguisherTypeId;
   const supportedPair = supported.has(selectedTypeId);
   const canSubmit = code
     ? !!lookup && supportedPair
@@ -166,7 +187,9 @@ export default function WorkOrderExtinguisherForm({
     try {
       const action = initial ? "update-extinguisher" : "fill";
       const res = await fetch(`/api/work-orders/${orderId}/items/${itemId}/${action}`, {
-        method: "POST", headers: { Accept: "application/json" }, body,
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body,
       });
       const data = await res.json();
       if (!res.ok || !data.ok) setError(data.error ?? "Spremanje aparata nije uspjelo.");
@@ -181,9 +204,15 @@ export default function WorkOrderExtinguisherForm({
 
   return (
     <form id={formId} className="space-y-4" onSubmit={submit}>
-      {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-rose-800">
+          {error}
+        </p>
+      )}
       <div>
-        <label className="label" htmlFor="ext-code">Interni broj</label>
+        <label className="label" htmlFor="ext-code">
+          Interni broj
+        </label>
         <div className="relative">
           <input
             id="ext-code"
@@ -201,15 +230,24 @@ export default function WorkOrderExtinguisherForm({
           {initial && <LockKeyhole size={16} className="absolute right-3 top-4 text-[#55565c]" aria-hidden />}
         </div>
         <p className="help">
-          {initial ? "Interni broj nije moguće mijenjati." :
-            "Upiši broj za automatsko popunjavanje postojećeg aparata. Za novi aparat ostavi prazno — broj se dodjeljuje automatski."}
+          {initial
+            ? "Interni broj nije moguće mijenjati."
+            : "Upiši broj za automatsko popunjavanje postojećeg aparata. Za novi aparat ostavi prazno — broj se dodjeljuje automatski (šifra servisa + težina + redni broj)."}
         </p>
         {code && (
-          <p role="status" className={`mt-2 text-xs ${lookup && supportedPair ? "text-emerald-800" : "text-rose-800"}`}>
-            {lookup === undefined ? "Provjeravam…" : !lookup ? "Interni broj nije pronađen." :
-              !selected ? "Nemaš aktivno ovlaštenje za proizvođača ovog aparata." :
-              !supportedPair ? "Proizvođač više nema ovaj tip u katalogu." :
-              `Nađen aparat: ${lookup.manufacturerName} · ${lookup.typeName}`}
+          <p
+            role="status"
+            className={`mt-2 text-xs ${lookup === undefined ? "text-[#55565c]" : lookup && supportedPair ? "text-emerald-800" : "text-rose-800"}`}
+          >
+            {lookup === undefined
+              ? "Provjeravam…"
+              : !lookup
+                ? "Interni broj nije pronađen."
+                : !selected
+                  ? "Nemaš aktivno ovlaštenje za proizvođača ovog aparata."
+                  : !supportedPair
+                    ? "Proizvođač više nema ovaj tip u katalogu."
+                    : `Nađen aparat: ${lookup.manufacturerName} · ${lookup.typeName}`}
           </p>
         )}
         {!initial && (lookup || (!code && typeId)) && (
@@ -217,7 +255,9 @@ export default function WorkOrderExtinguisherForm({
         )}
       </div>
       <div>
-        <label className="label" htmlFor="ext-manufacturer">Proizvođač</label>
+        <label className="label" htmlFor="ext-manufacturer">
+          Proizvođač
+        </label>
         <select
           id="ext-manufacturer"
           ref={focusRef}
@@ -232,42 +272,94 @@ export default function WorkOrderExtinguisherForm({
             if (!next?.supportedTypes.some((s) => s.extinguisherTypeId === typeId)) setTypeId("");
           }}
         >
-          <option value="">{manufacturers.length ? "Odaberi proizvođača" : "Nema aktivnih ovlaštenja"}</option>
+          <option value="">
+            {manufacturers.length ? "Odaberi proizvođača" : "Nema aktivnih ovlaštenja"}
+          </option>
           {manufacturers.map((m) => (
-            <option key={m.id} value={m.id}>{m.name}{m.authorized ? "" : " (bez aktivnog ovlaštenja)"}</option>
+            <option key={m.id} value={m.id}>
+              {m.name}
+              {m.authorized ? "" : " (bez aktivnog ovlaštenja)"}
+            </option>
           ))}
         </select>
       </div>
       <fieldset>
         <legend className="label">Tip aparata</legend>
         <input type="hidden" name="extinguisherTypeId" value={selectedTypeId} />
-        {!selected ? <p className="help">Prvo odaberi proizvođača.</p> :
-          !types.length ? <p className="help">Ovaj proizvođač nema unesene tipove aparata.</p> :
-          <TypeBubbles key={selected.id} types={types} value={selectedTypeId} disabled={!!lookup} onChange={setTypeId} />}
-        {originalPair && !supportedPair && <p className="help">Postojeći tip više nije u ponudi. Možeš ga zadržati.</p>}
+        {!selected ? (
+          <p className="help">Prvo odaberi proizvođača.</p>
+        ) : !types.length ? (
+          <p className="help">Ovaj proizvođač nema unesene tipove aparata.</p>
+        ) : (
+          <TypeBubbles
+            key={selected.id}
+            types={types}
+            value={selectedTypeId}
+            disabled={!!lookup}
+            onChange={setTypeId}
+          />
+        )}
+        {originalPair && !supportedPair && (
+          <p className="help">Postojeći tip više nije u ponudi. Možeš ga zadržati.</p>
+        )}
       </fieldset>
       <div>
-        <label className="label" htmlFor="ext-description">Dodatni opis tipa (opcionalno)</label>
-        <input id="ext-description" name="typeDescription" className="input" placeholder="npr. P6+, P2A, FX6"
-          defaultValue={initial?.typeDescription ?? ""} />
+        <label className="label" htmlFor="ext-description">
+          Dodatni opis tipa (opcionalno)
+        </label>
+        <input
+          id="ext-description"
+          name="typeDescription"
+          className="input"
+          placeholder="npr. P6+, P2A, FX6"
+          defaultValue={initial?.typeDescription ?? ""}
+        />
       </div>
       <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(8rem,0.8fr)] gap-4">
         <div>
-          <label className="label" htmlFor="ext-serial">Serijski broj</label>
-          <input id="ext-serial" name="serialNumber" className="input" required={!code} autoComplete="off"
-            value={lookup?.serialNumber ?? serial} disabled={!!lookup} onChange={(e) => setSerial(e.target.value)} />
+          <label className="label" htmlFor="ext-serial">
+            Serijski broj
+          </label>
+          <input
+            id="ext-serial"
+            name="serialNumber"
+            className="input"
+            required={!code}
+            autoComplete="off"
+            value={lookup?.serialNumber ?? serial}
+            disabled={!!lookup}
+            onChange={(e) => setSerial(e.target.value)}
+          />
         </div>
         <div>
-          <label className="label" htmlFor="ext-year">Godina proizvodnje</label>
-          <input id="ext-year" name="productionYear" type="number" className="input" min={1900} max={2099}
-            required={!code} autoComplete="off" value={lookup?.productionYear ?? year}
-            disabled={!!lookup} onChange={(e) => setYear(e.target.value)} />
+          <label className="label" htmlFor="ext-year">
+            Godina proizvodnje
+          </label>
+          <input
+            id="ext-year"
+            name="productionYear"
+            type="number"
+            className="input"
+            min={1900}
+            max={2099}
+            required={!code}
+            autoComplete="off"
+            value={lookup?.productionYear ?? year}
+            disabled={!!lookup}
+            onChange={(e) => setYear(e.target.value)}
+          />
         </div>
       </div>
       <div>
-        <label className="label" htmlFor="ext-location">Lokacija (opcionalno)</label>
-        <input id="ext-location" name="serviceLocationText" className="input"
-          defaultValue={initial?.serviceLocationText ?? ""} />
+        <label className="label" htmlFor="ext-location">
+          Lokacija (opcionalno)
+        </label>
+        <input
+          id="ext-location"
+          name="serviceLocationText"
+          className="input"
+          defaultValue={initial?.serviceLocationText ?? ""}
+        />
       </div>
     </form>
   );
