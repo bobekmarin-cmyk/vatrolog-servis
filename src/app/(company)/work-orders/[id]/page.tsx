@@ -657,7 +657,7 @@ export default async function ServiceViewPage({
                 <th className="p-3">Pregledi</th>
                 <th className="p-3">Vrijedi do</th>
                 <th className="p-3">UP vrijedi do</th>
-                <th className="p-3">Akcije</th>
+                <th className="w-14 p-3 text-center">Akcije</th>
               </tr>
             </thead>
 
@@ -744,11 +744,11 @@ export default async function ServiceViewPage({
                       />
                     </td>
 
-                    <td className="p-3">
+                    <td className="w-14 p-3 align-top">
                       {!canAct ? (
                         <span className="text-[#55565c]">Zaključano</span>
                       ) : (
-                        <div className="flex items-center gap-2">
+                        <div className="mx-auto flex w-9 flex-col items-center gap-2">
                           {item.isPlaceholder ? (
                             <WorkOrderExtinguisherDrawerButton itemId={item.id} mode="fill" />
                           ) : (
