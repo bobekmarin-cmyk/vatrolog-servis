@@ -52,11 +52,14 @@ export function parseInvoiceSuggestion(value: string | null | undefined): Manage
   return null;
 }
 
-/** Postavka upravitelja samo predlaže; nikad ne zaključava izbor. */
+/** Odabir na zgradi ima prednost. Postavka upravitelja samo predlaže; nikad ne zaključava izbor. */
 export function suggestInvoiceTo(input: {
+  buildingInvoiceTo?: InvoiceTo | string | null;
   suggestion?: ManagerInvoiceSuggestion | null;
   buildingOib?: string | null;
 }): InvoiceTo | null {
+  const buildingChoice = parseInvoiceTo(input.buildingInvoiceTo ?? null);
+  if (buildingChoice) return buildingChoice;
   if (input.suggestion === "ALWAYS_BUILDING") return "BUILDING";
   if (input.suggestion === "ALWAYS_MANAGER") return "MANAGER";
   if (input.suggestion === "BUILDING_IF_OIB_ELSE_MANAGER") {
@@ -64,6 +67,15 @@ export function suggestInvoiceTo(input: {
     return oib && isValidCroatianOib(oib) ? "BUILDING" : "MANAGER";
   }
   return null;
+}
+
+export function suggestedInvoiceSource(input: {
+  buildingInvoiceTo?: InvoiceTo | string | null;
+  suggestion?: ManagerInvoiceSuggestion | null;
+  buildingOib?: string | null;
+}): "BUILDING" | "MANAGER" | null {
+  if (parseInvoiceTo(input.buildingInvoiceTo ?? null)) return "BUILDING";
+  return suggestInvoiceTo({ suggestion: input.suggestion, buildingOib: input.buildingOib }) ? "MANAGER" : null;
 }
 
 function normalizeBuildingOib(value: string | null | undefined, managerOib?: string | null): string | null {
@@ -282,6 +294,52 @@ export async function createBuildingWithManager(
   return { building, management };
 }
 
+export async function setBuildingInvoiceTo(
+  db: Db,
+  companyId: string,
+  buildingId: string,
+  invoiceToRaw: string | null | undefined,
+) {
+  await loadBuildingForTenant(db, companyId, buildingId);
+  const invoiceTo = parseInvoiceTo(invoiceToRaw);
+  if (!invoiceTo) throw new BuildingError("Odaberite na koga glasi račun: zgrada ili upravitelj.");
+  return db.building.update({
+    where: { id: buildingId },
+    data: { invoiceTo },
+    select: { id: true, invoiceTo: true, oib: true, name: true },
+  });
+}
+
+export async function updateBuildingManagerSettings(
+  db: Db,
+  companyId: string,
+  customerId: string,
+  input: { invoiceSuggestion?: string | null; deliveryEmails?: string | null },
+) {
+  const profile = await db.buildingManager.findFirst({
+    where: { companyId, customerId, customer: { deletedAt: null } },
+  });
+  if (!profile) throw new BuildingError("Upravitelj nije pronađen.", 404, "MANAGER_NOT_FOUND");
+
+  const invoiceSuggestion =
+    input.invoiceSuggestion === undefined
+      ? undefined
+      : input.invoiceSuggestion === null || String(input.invoiceSuggestion).trim() === ""
+        ? null
+        : parseInvoiceSuggestion(input.invoiceSuggestion);
+  if (input.invoiceSuggestion !== undefined && input.invoiceSuggestion !== null && String(input.invoiceSuggestion).trim() !== "" && !invoiceSuggestion) {
+    throw new BuildingError("Nepoznata postavka prijedloga računa.");
+  }
+
+  return db.buildingManager.update({
+    where: { id: profile.id },
+    data: {
+      ...(invoiceSuggestion !== undefined ? { invoiceSuggestion } : {}),
+      ...(input.deliveryEmails !== undefined ? { deliveryEmails: trimOrNull(input.deliveryEmails) } : {}),
+    },
+  });
+}
+
 export async function updateBuildingDetails(
   db: Db,
   companyId: string,
@@ -409,6 +467,11 @@ export type TransferPreview = {
   extinguisherCount: number;
   openWorkOrderCount: number;
   scheduledMailCount: number;
+  buildingInvoiceTo: InvoiceTo | null;
+  fromManagerInvoiceSuggestion: ManagerInvoiceSuggestion | null;
+  fromManagerDeliveryEmails: string | null;
+  keepsBuildingInvoiceTo: boolean;
+  copiesPreviousManagerSettings: false;
 };
 
 export async function previewBuildingTransfer(
@@ -451,6 +514,11 @@ export async function previewBuildingTransfer(
     if (!target) throw new BuildingError("Novi upravitelj nije pronađen (ili nije u tvojoj tvrtki).", 404, "MANAGER_NOT_FOUND");
   }
 
+  const fromProfile = await prisma.buildingManager.findFirst({
+    where: { companyId, customerId: management.managerCustomerId },
+    select: { invoiceSuggestion: true, deliveryEmails: true },
+  });
+
   return {
     buildingId,
     buildingName: management.building.name,
@@ -460,6 +528,11 @@ export async function previewBuildingTransfer(
     extinguisherCount,
     openWorkOrderCount: openWorkOrders.length,
     scheduledMailCount,
+    buildingInvoiceTo: management.building.invoiceTo ?? null,
+    fromManagerInvoiceSuggestion: fromProfile?.invoiceSuggestion ?? null,
+    fromManagerDeliveryEmails: fromProfile?.deliveryEmails ?? null,
+    keepsBuildingInvoiceTo: true,
+    copiesPreviousManagerSettings: false,
   };
 }
 

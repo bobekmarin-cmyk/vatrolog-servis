@@ -7,6 +7,7 @@ import {
   getActiveManagement,
   loadBuildingForTenant,
   refuseDeleteUsedBuilding,
+  suggestedInvoiceSource,
   suggestInvoiceTo,
   updateBuildingDetails,
 } from "@/lib/buildings";
@@ -38,7 +39,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ buildin
         oib: management.manager.oib,
       },
       invoiceSuggestion: profile?.invoiceSuggestion ?? null,
+      buildingInvoiceTo: management.building.invoiceTo ?? null,
       suggestedInvoiceTo: suggestInvoiceTo({
+        buildingInvoiceTo: management.building.invoiceTo ?? null,
+        suggestion: profile?.invoiceSuggestion ?? null,
+        buildingOib: management.building.oib,
+      }),
+      suggestedInvoiceSource: suggestedInvoiceSource({
+        buildingInvoiceTo: management.building.invoiceTo ?? null,
         suggestion: profile?.invoiceSuggestion ?? null,
         buildingOib: management.building.oib,
       }),

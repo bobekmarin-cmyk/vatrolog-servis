@@ -130,13 +130,6 @@ export default async function CompanyLayout({ children }: { children: React.Reac
           label: "Kupci",
           icon: "customers",
           featureKey: "CUSTOMERS",
-          excludePathPrefixes: ["/customers/managers"],
-        },
-        {
-          href: "/customers/managers",
-          label: "Upravitelji zgrada",
-          icon: "customers",
-          featureKey: "CUSTOMERS",
         },
         { href: "/reports/monthly", label: "Plan servisa", icon: "service-plan", featureKey: "REPORTS_MONTHLY" },
         { href: "/reports/email-log", label: "Poslana pošta", icon: "email-log", featureKey: "REPORTS_MONTHLY" },

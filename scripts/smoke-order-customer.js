@@ -102,6 +102,19 @@ async function run(page, viewportName) {
       if (pathname.includes("/mgr/")) return route.fulfill({ json: { items: [] } });
       return route.fulfill({ json: { items: [{ id: "north", name: "Sjever" }] } });
     }
+    if (pathname.startsWith("/api/buildings/")) {
+      const buildingId = pathname.split("/").pop();
+      const building = buildings.find((item) => item.id === buildingId) ?? buildings[46];
+      return route.fulfill({
+        json: {
+          building: { id: building.id, name: building.name, address: building.address, city: building.city, oib: building.oib },
+          manager: { id: manager.id, name: manager.name, shortName: manager.shortName, oib: manager.oib },
+          buildingInvoiceTo: "MANAGER",
+          suggestedInvoiceTo: "MANAGER",
+          suggestedInvoiceSource: "BUILDING",
+        },
+      });
+    }
     return route.continue();
   });
 
@@ -247,7 +260,11 @@ async function run(page, viewportName) {
   await page.getByRole("button", { name: /Zgrada 47/ }).click();
   await page.getByText("Zgrada", { exact: true }).waitFor();
   await page.getByText("Upravitelj", { exact: true }).waitFor();
+  await page.getByText("Postavka zgrade: upravitelj. Potvrdite izbor.").waitFor();
   assert.equal(await page.locator("[name=buildingId]").first().inputValue(), "b47");
+  assert.equal(await page.locator("[name=invoiceTo]").first().inputValue(), "");
+  await confirm.click();
+  await page.getByText("Odaberi na koga glasi račun.").waitFor();
   await button("Račun glasi na zgradu").click();
   await confirm.click();
   await page.getByText("Potvrđeno", { exact: true }).waitFor();

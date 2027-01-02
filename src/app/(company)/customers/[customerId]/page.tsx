@@ -37,6 +37,7 @@ export default async function CustomerEditPage({
     include: {
       departments: { orderBy: { name: "asc" } },
       ownerLink: { select: { status: true, invitedEmail: true, acceptedAt: true, invitedAt: true } },
+      managerProfile: { select: { id: true } },
     },
   });
 
@@ -79,6 +80,11 @@ export default async function CustomerEditPage({
           </p>
         </div>
         <div className="flex gap-2">
+          {customer.managerProfile ? (
+            <Link className="btn btn-outline px-4" href={`/customers?managerSettings=${encodeURIComponent(customerId)}`}>
+              Postavke upravitelja
+            </Link>
+          ) : null}
           <Link className="btn btn-outline px-4" href={`/customers/${customerId}/analytics`}>
             Analitika
           </Link>

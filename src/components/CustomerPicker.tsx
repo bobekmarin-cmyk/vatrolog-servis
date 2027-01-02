@@ -27,11 +27,47 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
   const [pendingDraft, setPendingDraft] = useState<CustomerIdentityFormValue | null>(null);
   const [buildingDraft, setBuildingDraft] = useState<BuildingDraft | null>(null);
   const [openNewToken, setOpenNewToken] = useState(0);
+  const [invoiceHint, setInvoiceHint] = useState<{
+    suggestedInvoiceTo: "BUILDING" | "MANAGER" | null;
+    suggestedInvoiceSource: "BUILDING" | "MANAGER" | null;
+  } | null>(null);
 
   const blocked = inlineCreate ? !confirmed : !selected;
   useEffect(() => {
     onBlockingChange?.(blocked);
   }, [blocked, onBlockingChange]);
+
+  useEffect(() => {
+    const buildingId = selected?.buildingId;
+    if (!buildingId) {
+      setInvoiceHint(null);
+      return;
+    }
+    let alive = true;
+    fetch(`/api/buildings/${encodeURIComponent(buildingId)}`)
+      .then(async (res) => {
+        const json = await res.json().catch(() => null);
+        if (!alive) return;
+        if (!res.ok) {
+          setInvoiceHint(null);
+          return;
+        }
+        setInvoiceHint({
+          suggestedInvoiceTo: json?.suggestedInvoiceTo === "BUILDING" || json?.suggestedInvoiceTo === "MANAGER"
+            ? json.suggestedInvoiceTo
+            : null,
+          suggestedInvoiceSource: json?.suggestedInvoiceSource === "BUILDING" || json?.suggestedInvoiceSource === "MANAGER"
+            ? json.suggestedInvoiceSource
+            : null,
+        });
+      })
+      .catch(() => {
+        if (alive) setInvoiceHint(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [selected?.buildingId]);
 
   function select(customer: CustomerDTO | null) {
     setSelected(customer);
@@ -159,18 +195,29 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
                 </div>
               </div>
               {inlineCreate && !confirmed && (
-                <div className="flex flex-wrap gap-2">
-                  {(["BUILDING", "MANAGER"] as const).map((choice) => (
-                    <button
-                      key={choice}
-                      type="button"
-                      aria-pressed={selected.invoiceTo === choice}
-                      className={`btn ${selected.invoiceTo === choice ? "btn-primary" : "btn-outline"}`}
-                      onClick={() => select({ ...selected, invoiceTo: choice })}
-                    >
-                      {choice === "BUILDING" ? "Račun glasi na zgradu" : "Račun glasi na upravitelja"}
-                    </button>
-                  ))}
+                <div className="space-y-2">
+                  {invoiceHint?.suggestedInvoiceTo ? (
+                    <p className="help">
+                      {invoiceHint.suggestedInvoiceSource === "BUILDING"
+                        ? `Postavka zgrade: ${invoiceHint.suggestedInvoiceTo === "BUILDING" ? "zgrada" : "upravitelj"}. Potvrdite izbor.`
+                        : `Prijedlog upravitelja: ${invoiceHint.suggestedInvoiceTo === "BUILDING" ? "zgrada" : "upravitelj"}. Potvrdite izbor.`}
+                    </p>
+                  ) : selected.buildingId ? (
+                    <p className="help">Nema prijedloga. Izbor potvrdite prije spremanja naloga.</p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    {(["BUILDING", "MANAGER"] as const).map((choice) => (
+                      <button
+                        key={choice}
+                        type="button"
+                        aria-pressed={selected.invoiceTo === choice}
+                        className={`btn ${selected.invoiceTo === choice ? "btn-primary" : "btn-outline"}`}
+                        onClick={() => select({ ...selected, invoiceTo: choice })}
+                      >
+                        {choice === "BUILDING" ? "Račun glasi na zgradu" : "Račun glasi na upravitelja"}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </>
