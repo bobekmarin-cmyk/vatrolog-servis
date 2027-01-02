@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Star } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useDialog } from "@/components/ui/useDialog";
 
@@ -40,8 +41,15 @@ type ExType = {
 
 type Row = {
   manufacturerId: string;
+  favorite: boolean;
+  sortOrder: number;
   extinguisherType: ExType;
 };
+
+type ListedType = ExType & Pick<Row, "favorite" | "sortOrder">;
+
+const preferenceButton =
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-[#dadadd] enabled:hover:bg-[#fff2f4] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#b41238]";
 
 type DraftState = {
   code: string;
@@ -120,7 +128,9 @@ export default function ManufacturerTypesTab(props: {
 }) {
   const router = useRouter();
   const dialog = useDialog();
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savingPreference, startTransition] = useTransition();
+  const busy = saving || savingPreference;
   const [error, setError] = useState<string | null>(null);
 
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
@@ -136,10 +146,10 @@ export default function ManufacturerTypesTab(props: {
   const grouped = useMemo(() => {
     const byConstruction = new Map<
       string,
-      { construction: Construction | null; rows: ExType[] }
+      { construction: Construction | null; rows: ListedType[] }
     >();
     for (const row of props.rows) {
-      const t = row.extinguisherType;
+      const t = { ...row.extinguisherType, favorite: row.favorite, sortOrder: row.sortOrder };
       const cId = t.construction?.id ?? "__none__";
       const bucket = byConstruction.get(cId);
       if (bucket) {
@@ -170,6 +180,8 @@ export default function ManufacturerTypesTab(props: {
     });
     for (const g of groups) {
       g.rows.sort((a, b) => {
+        if (a.favorite !== b.favorite) return a.favorite ? -1 : 1;
+        if (a.favorite) return a.sortOrder - b.sortOrder;
         const ca = a.capacity ?? 0;
         const cb = b.capacity ?? 0;
         if (ca !== cb) return ca - cb;
@@ -178,6 +190,34 @@ export default function ManufacturerTypesTab(props: {
     }
     return groups;
   }, [props.rows]);
+
+  function savePreference(type: ListedType, neighbor?: ListedType) {
+    if (busy) return;
+    const payload = neighbor
+      ? {
+          constructionId: type.construction?.id,
+          swap: [type, neighbor].map(({ id, sortOrder }) => ({ id, sortOrder })),
+        }
+      : { id: type.id, favorite: !type.favorite };
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/platform/manufacturers/${props.manufacturerId}/types/preferences`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+          const data = await response.json();
+          setError(data.error ?? "Promjena nije spremljena.");
+          return;
+        }
+        router.refresh();
+      } catch {
+        setError("Promjena nije spremljena. Pokušaj ponovno.");
+      }
+    });
+  }
 
   function startEdit(t: ExType) {
     setEditingTypeId(t.id);
@@ -204,7 +244,7 @@ export default function ManufacturerTypesTab(props: {
   }
 
   async function save(draft: DraftState, editingId: string | null) {
-    setBusy(true);
+    setSaving(true);
     setError(null);
     const payload = buildPayload(draft, editingId);
     const res = await fetch(
@@ -215,7 +255,7 @@ export default function ManufacturerTypesTab(props: {
         body: JSON.stringify(payload),
       },
     );
-    setBusy(false);
+    setSaving(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setError(data.error ?? "Greška.");
@@ -253,7 +293,7 @@ export default function ManufacturerTypesTab(props: {
       confirmLabel: "Ukloni",
     });
     if (!ok) return;
-    setBusy(true);
+    setSaving(true);
     const form = new FormData();
     form.set("extinguisherTypeId", extinguisherTypeId);
     const res = await fetch(
@@ -264,7 +304,7 @@ export default function ManufacturerTypesTab(props: {
         body: form,
       },
     );
-    setBusy(false);
+    setSaving(false);
     if (res.ok) {
       const data = (await res.json().catch(() => null)) as
         | { warning?: string | null; cascadedExtinguishers?: number }
@@ -280,22 +320,28 @@ export default function ManufacturerTypesTab(props: {
   }
 
   const totalCount = props.rows.length;
+  // Tijekom spremanja favorita zadrži fokus na gumbu; savePreference blokira novi zahtjev.
+  const preferencesDisabled = saving || editingTypeId !== null || addingNew;
 
   return (
     <div className="space-y-4">
       <section className="surface p-4">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
           <div>
             <h3 className="text-base font-semibold">Tipovi aparata</h3>
             <p className="mt-1 text-xs text-[#55565c]">
               Ukupno {totalCount} {totalCount === 1 ? "tip" : "tipova"} · grupirano po izvedbi.
               Pravilo unutarnjeg pregleda (UP) je obavezno za svaki tip.
             </p>
+            <p className="mt-2 text-sm">
+              Zvjezdicom odaberi favorite za brzi unos na nalogu. Strelicama promijeni njihov
+              redoslijed unutar izvedbe. Promjene se automatski spremaju samo za ovog proizvođača.
+            </p>
           </div>
           {!addingNew && (
             <button
               type="button"
-              className="btn btn-primary h-8 px-3 text-xs"
+              className="btn btn-primary h-8 shrink-0 px-3 text-xs"
               onClick={startAdd}
               disabled={busy || editingTypeId !== null}
               title={editingTypeId ? "Završi uređivanje retka prije dodavanja novog tipa" : ""}
@@ -323,7 +369,10 @@ export default function ManufacturerTypesTab(props: {
         )}
       </section>
 
-      <section className="space-y-4">
+      <section className="space-y-4" aria-busy={savingPreference}>
+        {error && !addingNew && !editingTypeId && (
+          <p role="alert" className="text-sm text-rose-800">{error}</p>
+        )}
         {grouped.length === 0 && (
           <div className="surface p-6 text-center text-sm text-[#55565c]">
             Nema tipova. Klikni „+ Dodaj novi tip“ gore.
@@ -331,7 +380,7 @@ export default function ManufacturerTypesTab(props: {
         )}
         {grouped.map((group) => {
           const groupKey = group.construction?.id ?? "none";
-          const groupLabel = group.construction?.label ?? "Bez izvedbe";
+          const groupLabel = group.construction?.code === "CO2" ? "CO₂" : group.construction?.label ?? "Bez izvedbe";
           return (
             <div key={groupKey} className="surface">
               <div className="flex items-center justify-between border-b border-[#dadadd] bg-[#f6f6f5] px-4 py-2">
@@ -346,10 +395,11 @@ export default function ManufacturerTypesTab(props: {
                   )}
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm" aria-label={groupLabel}>
                   <thead className="bg-white text-left">
                     <tr className="border-b border-[#dadadd]">
-                      <th className="p-3">Code</th>
+                      <th className="w-32 p-3">Favoriti</th>
+                      <th className="p-3">Šifra</th>
                       <th className="p-3">Sredstvo</th>
                       <th className="p-3">Količina</th>
                       <th className="p-3">Pravilo UP</th>
@@ -357,13 +407,14 @@ export default function ManufacturerTypesTab(props: {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#dadadd]">
-                    {group.rows.map((t) => {
+                    {group.rows.map((t, index) => {
                       const isEditing = editingTypeId === t.id;
                       const editDisabled = !isEditing && (busy || editingTypeId !== null || addingNew);
+                      const action = t.favorite ? "Ukloni iz favorita" : "Dodaj u favorite";
                       if (isEditing) {
                         return (
                           <tr key={t.id} className="bg-amber-50/40">
-                            <td colSpan={5} className="p-3">
+                            <td colSpan={6} className="p-3">
                               <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
                                 <h5 className="text-xs font-semibold uppercase tracking-wide text-amber-800 mb-2">
                                   Uredi tip: {t.code}
@@ -386,6 +437,41 @@ export default function ManufacturerTypesTab(props: {
                       }
                       return (
                         <tr key={t.id} className="hover:bg-[#f6f6f5]">
+                          <td className="px-3 py-2">
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                className={`${preferenceButton} ${t.favorite ? "text-[#b41238]" : "text-[#55565c]"}`}
+                                aria-pressed={t.favorite}
+                                aria-label={`${action}: ${t.code}`}
+                                title={action}
+                                disabled={preferencesDisabled}
+                                aria-disabled={savingPreference || preferencesDisabled}
+                                onClick={() => savePreference(t)}
+                              >
+                                <Star size={17} fill={t.favorite ? "currentColor" : "none"} aria-hidden />
+                              </button>
+                              {t.favorite && [-1, 1].map((step) => {
+                                const neighbor = group.rows[index + step];
+                                const Icon = step < 0 ? ArrowUp : ArrowDown;
+                                const label = step < 0 ? "Pomakni gore" : "Pomakni dolje";
+                                return (
+                                  <button
+                                    key={step}
+                                    type="button"
+                                    className={preferenceButton}
+                                    aria-label={`${label}: ${t.code}`}
+                                    title={label}
+                                    disabled={preferencesDisabled || !neighbor?.favorite}
+                                    aria-disabled={savingPreference || preferencesDisabled || !neighbor?.favorite}
+                                    onClick={() => savePreference(t, neighbor)}
+                                  >
+                                    <Icon size={16} aria-hidden />
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </td>
                           <td className="p-3 font-mono text-xs">{t.code}</td>
                           <td className="p-3">{t.agent?.label ?? "—"}</td>
                           <td className="p-3">

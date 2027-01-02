@@ -2,15 +2,76 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { loadExtinguisherFormCatalog } from "@/lib/extinguisherFormCatalog";
+import { groupManufacturerTypes } from "@/lib/extinguisherTypeGroups";
 import { extinguisherSelectionError } from "@/lib/extinguisherSelection";
 import { prisma } from "@/lib/prisma";
 
+test("the three quick columns and full menu preserve each construction and manufacturer order", () => {
+  const types = ["CO2", "CUSTOM", "CARTRIDGE", "STORED_PRESSURE", "STORED_PRESSURE", "CO2"].map(
+    (code, index) => ({
+      id: String(index), code: String(index), name: String(index), agent: null,
+      construction: { code, label: code === "CUSTOM" ? "Dodatna" : code },
+    }),
+  );
+  const links = ["4", "3", "1", "2", "0"].map((extinguisherTypeId, sortOrder) => ({
+    extinguisherTypeId, sortOrder, favorite: true,
+  }));
+  for (const favorite of [true, false]) {
+    const groups = groupManufacturerTypes(types, links.map((link) => ({ ...link, favorite })));
+    assert.deepEqual(groups.options.map((g) => g.label), ["Stalni tlak", "Bočica", "CO₂", "Dodatna"]);
+    assert.deepEqual(groups.options.map((g) => g.types.map((type) => type.id)), [["4", "3"], ["2"], ["0"], ["1"]]);
+    assert.deepEqual(groups.buttons.flatMap((g) => g.favorites.map((type) => type.id)), favorite ? ["4", "3", "2", "0", "1"] : []);
+  }
+  const mixed = groupManufacturerTypes(types, links.map((link) => ({ ...link, favorite: link.sortOrder === 0 })));
+  assert.deepEqual(mixed.buttons.map((g) => g.label), ["Stalni tlak", "Bočica", "CO₂"]);
+  assert.deepEqual(mixed.buttons.map((g) => g.favorites.length), [1, 0, 0]);
+  assert.equal(mixed.options.flatMap((g) => g.types).length, 5);
+});
+
 // Run with `npx tsx --test scripts/extinguisher-form.test.ts` after migrating and
 // seeding a dedicated local vatrolog_entry_test database.
-test("usage and authorization stay company-specific across warm catalog reads", async (t) => {
+function requireTestDatabase() {
   const url = new URL(process.env.DATABASE_URL ?? "");
   assert.equal(url.hostname, "127.0.0.1");
   assert.equal(url.pathname, "/vatrolog_entry_test");
+}
+
+test("shared types retain independent favorites and order across catalog reloads", async (t) => {
+  requireTestDatabase();
+  const shared = await prisma.extinguisherType.findMany({
+    where: { code: { in: ["P6", "P9"] } }, orderBy: { code: "asc" },
+  });
+  const [p6, p9] = shared;
+  const ids = [randomUUID(), randomUUID()];
+  for (const id of ids) {
+    await prisma.manufacturer.create({
+      data: {
+        name: id, id,
+        supportedTypes: { create: [p9, p6].map(({ id: extinguisherTypeId }, sortOrder) => ({
+          extinguisherTypeId, sortOrder, favorite: true,
+        })) },
+      },
+    });
+    t.after(async () => { await prisma.manufacturer.delete({ where: { id } }); });
+  }
+  async function favorites() {
+    const catalog = await loadExtinguisherFormCatalog("company_default", ids);
+    return ids.map((id) => {
+      const manufacturer = catalog.manufacturers.find((m) => m.id === id)!;
+      return groupManufacturerTypes(catalog.types, manufacturer.supportedTypes)
+        .buttons.flatMap((g) => g.favorites.map((type) => type.code));
+    });
+  }
+  assert.deepEqual(await favorites(), [["P9", "P6"], ["P9", "P6"]]);
+  const where = { manufacturerId_extinguisherTypeId: { manufacturerId: ids[0], extinguisherTypeId: p9.id } };
+  await prisma.manufacturerExtinguisherType.update({ where, data: { favorite: false } });
+  assert.deepEqual(await favorites(), [["P6"], ["P9", "P6"]]);
+  await prisma.manufacturerExtinguisherType.update({ where, data: { favorite: true, sortOrder: 2 } });
+  assert.deepEqual(await favorites(), [["P6", "P9"], ["P9", "P6"]]);
+});
+
+test("usage and authorization stay company-specific across catalog reads", async (t) => {
+  requireTestDatabase();
 
   const [a, b, c] = await prisma.manufacturer.findMany({
     where: { name: { in: ["KLALEDA d.o.o.", "PASTOR INŽENJERING d.d.", "PASTOR T.V.A. d.o.o."] } },
