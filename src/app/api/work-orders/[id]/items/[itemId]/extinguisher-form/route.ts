@@ -43,16 +43,18 @@ export async function GET(
   }
 
   const mode: "fill" | "edit" = item.isPlaceholder || !item.extinguisher ? "fill" : "edit";
-  const catalog = await loadExtinguisherFormCatalog(session.companyId);
-  const manufacturers = mode === "fill" ? catalog.fillManufacturers : catalog.editManufacturers;
   const ext = item.extinguisher;
+  const catalog = await loadExtinguisherFormCatalog(
+    session.companyId,
+    mode === "edit" && ext ? [ext.manufacturerId] : [],
+  );
 
   return NextResponse.json({
     ok: true,
     mode,
     orderNumber: order.orderNumber,
     customerName: customerDisplayName(order.customer),
-    manufacturers,
+    manufacturers: catalog.manufacturers,
     types: catalog.types,
     initial:
       mode === "edit" && ext

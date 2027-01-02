@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { extinguisherSelectionError } from "@/lib/extinguisherSelection";
 import { allocateNextInternalCodeTx, getWeightCodeForType } from "@/lib/internalCode";
 
 import { redirectRelative } from "@/lib/httpRedirect";
@@ -33,7 +34,7 @@ export async function POST(
   if (internalCode) {
     const existing = await prisma.extinguisher.findUnique({
       where: { companyId_internalCode: { companyId: session.companyId, internalCode } },
-      select: { id: true, nextPeriodicDue: true },
+      select: { id: true, nextPeriodicDue: true, manufacturerId: true, extinguisherTypeId: true },
     });
     if (!existing) {
       return NextResponse.json(
@@ -62,6 +63,9 @@ export async function POST(
     if (!item) return NextResponse.json({ error: "Stavka nije pronađena." }, { status: 404 });
     if (item.workOrderId !== id) return NextResponse.json({ error: "Stavka nije pronađena." }, { status: 404 });
     if (item.companyId !== session.companyId) return NextResponse.json({ error: "Nemate ovlasti." }, { status: 403 });
+
+    const error = await extinguisherSelectionError(session.companyId, existing);
+    if (error) return NextResponse.json({ error }, { status: 400 });
 
     await prisma.$transaction(async (tx) => {
       await tx.workOrderItem.update({
@@ -122,30 +126,8 @@ export async function POST(
   });
   if (!company) return NextResponse.json({ error: "Tvrtka nije pronađena." }, { status: 500 });
 
-  const authorization = await prisma.companyManufacturerAuthorization.findUnique({
-    where: { companyId_manufacturerId: { companyId: session.companyId, manufacturerId } },
-    select: { active: true },
-  });
-  if (!authorization?.active) {
-    return NextResponse.json(
-      { error: "Nemate aktivno ovlaštenje za odabranog proizvođača." },
-      { status: 400 }
-    );
-  }
-
-  const supportedType = await prisma.manufacturerExtinguisherType.findUnique({
-    where: { manufacturerId_extinguisherTypeId: { manufacturerId, extinguisherTypeId } },
-    select: { manufacturerId: true },
-  });
-  if (!supportedType) {
-    return NextResponse.json(
-      {
-        error:
-          "Odabrani proizvođač nema unesen taj tip aparata. Odaberi drugog proizvođača ili se javi vendoru.",
-      },
-      { status: 400 }
-    );
-  }
+  const error = await extinguisherSelectionError(session.companyId, { manufacturerId, extinguisherTypeId });
+  if (error) return NextResponse.json({ error }, { status: 400 });
 
   // Snapshot originalnog PP roka aparata prije ikakvog update-a.
   const existingRoles = item.extinguisherId
