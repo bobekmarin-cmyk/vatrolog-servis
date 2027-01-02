@@ -231,6 +231,40 @@ test("portal access stays on concrete Customer.id, not OIB or foreign company", 
 
   assert.equal(await ownerCanAccessWorkOrder(org.id, orderB.id), false);
 
+  const { createRequire } = await import("node:module");
+  const req = createRequire(import.meta.url);
+  const ownerAuthId = req.resolve("../src/lib/ownerAuth.ts");
+  const ownerOrgId = req.resolve("../src/lib/ownerOrg.ts");
+  req.cache[ownerAuthId] = {
+    exports: { getOwnerSession: async () => ({ ownerId: owner.id, kind: "owner" }) },
+    id: ownerAuthId,
+    filename: ownerAuthId,
+    loaded: true,
+  } as NodeModule;
+  req.cache[ownerOrgId] = {
+    exports: {
+      getActiveOwnerOrgId: async () => org.id,
+      OWNER_ORG_COOKIE: "vb_owner_org",
+    },
+    id: ownerOrgId,
+    filename: ownerOrgId,
+    loaded: true,
+  } as NodeModule;
+
+  const orderA = await prisma.workOrder.create({
+    data: {
+      companyId: companyA.id, orderNumber: "26-77-002", status: "LOCKED",
+      customerId: customerA.id, receivedAt: new Date(), lockedAt: new Date(),
+    },
+  });
+  const { GET } = await import("@/app/api/portal/work-orders/[id]/primka/pdf/route");
+  const foreign = await GET(new Request("http://localhost/primka"), { params: Promise.resolve({ id: orderB.id }) });
+  assert.equal(foreign.status, 404);
+  assert.equal(await foreign.text(), "Not found");
+  const own = await GET(new Request("http://localhost/primka"), { params: Promise.resolve({ id: orderA.id }) });
+  assert.equal(own.status, 404);
+  assert.equal(await own.text(), "Izvorno izdanje primke nije dostupno.");
+
   await prisma.ownerCustomerLink.deleteMany({ where: { ownerOrgId: org.id } });
   await prisma.owner.delete({ where: { id: owner.id } });
   await prisma.ownerOrg.delete({ where: { id: org.id } });
