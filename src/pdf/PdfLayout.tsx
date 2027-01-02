@@ -71,6 +71,13 @@ const styles = StyleSheet.create({
     color: PDF_COLORS.faint,
     lineHeight: 1.15,
   },
+  footerBoldLabel: {
+    fontFamily: PDF_FONT_SANS,
+    fontSize: 8,
+    fontWeight: 700,
+    color: PDF_COLORS.text,
+    marginBottom: 2,
+  },
   footerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -178,6 +185,7 @@ export function PdfDocumentFooter({
   metaLine,
   note,
   boldNote,
+  boldLabel,
 }: {
   docId: string;
   generatedAtLabel: string;
@@ -185,12 +193,15 @@ export function PdfDocumentFooter({
   metaLine?: string | null;
   note: string;
   boldNote?: string;
+  /** Zaseban podebljani red u podnožju; `boldNote` ostaje u običnom compact retku. */
+  boldLabel?: string | null;
 }) {
   const noteParts = [metaLine, note, boldNote].filter((v): v is string => !!v);
   const year = new Date().getFullYear();
 
   return (
     <View style={styles.footer} fixed>
+      {boldLabel ? <Text style={styles.footerBoldLabel}>{boldLabel}</Text> : null}
       <Text style={styles.footerCompactText}>{noteParts.join("  ·  ")}</Text>
       <View style={styles.footerRow}>
         <Text style={styles.footerLeft}>

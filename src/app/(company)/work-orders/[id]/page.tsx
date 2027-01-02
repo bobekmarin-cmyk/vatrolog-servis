@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import DeleteItemForm from "@/components/DeleteItemForm";
+import { canShowWorkOrderItemDelete } from "@/lib/workOrderItemDelete";
 import { calcValidUntil, formatValidityMonthYear, isStillValid } from "@/lib/validity";
 import { formatExtinguisherTypeParts } from "@/lib/formatExtinguisherType";
 import { getSession } from "@/lib/auth";
@@ -757,7 +758,7 @@ export default async function ServiceViewPage({
                             </>
                           )}
 
-                          {session.role === "ADMIN" && (
+                          {canShowWorkOrderItemDelete(session.role, isServiced) && (
                             <DeleteItemForm
                               action={`/api/work-orders/${order.id}/items/${item.id}/delete`}
                               disabled={false}
