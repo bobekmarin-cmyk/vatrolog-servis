@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import DeleteItemForm from "@/components/DeleteItemForm";
@@ -369,10 +368,7 @@ export default async function ServiceViewPage({
           <WorkOrderStatusBadge status={order.status} hasShippedDeliveryNote={hasShippedDeliveryNote} />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link className="btn btn-outline px-4" href="/work-orders">
-            ← Nalozi
-          </Link>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <WorkOrderDocumentsMenu
             workOrderId={order.id}
             orderNumber={order.orderNumber}
