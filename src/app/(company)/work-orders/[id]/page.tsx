@@ -45,6 +45,7 @@ import {
   type ExtinguisherEditInitial,
 } from "@/lib/extinguisherFormCatalog";
 import { WORK_ORDER_ITEM_ORDER_BY } from "@/lib/workOrderItemOrder";
+import { formatEmailList, mailRecipientList } from "@/lib/emailAddresses";
 
 function fmtMonthYear(d: Date | null): string {
   return formatValidityMonthYear(d);
@@ -164,7 +165,7 @@ export default async function ServiceViewPage({
     where: { id, companyId: session.companyId },
     include: {
       customer: true,
-      department: { select: { id: true, name: true } },
+      department: { select: { id: true, name: true, email: true } },
       serviceLocation: { select: { id: true, kind: true, label: true } },
       createdByAccountUser: { select: { username: true } },
       items: {
@@ -375,7 +376,7 @@ export default async function ServiceViewPage({
             workOrderId={order.id}
             orderNumber={order.orderNumber}
             customerName={customerDisplayName(order.customer)}
-            customerEmail={order.customer.email}
+            customerEmail={formatEmailList(mailRecipientList(order.customer.email, order.department?.email)) || null}
             mailConnected={mailConnected}
             mailDisabledTitle={!mailPlanAllowed ? planUpgradeMessage("MAIL_SENDING") : undefined}
             isLocked={isLocked}

@@ -42,6 +42,7 @@ export async function GET(req: Request) {
         { oib: { contains: q } },
         { contactPerson: { contains: q, mode: "insensitive" } },
         { phone: { contains: q } },
+        { email: { contains: q, mode: "insensitive" } },
       ],
     },
     orderBy: { name: "asc" },

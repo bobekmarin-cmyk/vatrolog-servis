@@ -85,7 +85,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ custome
         address: identity.address,
         contactPerson: contactPerson || null,
         phone: phone || null,
-        email: email || null,
+        email: identity.email,
         note: note || null,
         autoNotify,
         discountServicesPct,

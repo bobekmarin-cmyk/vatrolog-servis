@@ -11,6 +11,7 @@ import { getActiveDeliveryNote } from "@/lib/deliveryNoteIssue";
 import type { ERacuniSettingsResolved, InvoiceLine } from "@/lib/eracuni";
 import { PartUnit } from "@prisma/client";
 import { presentOib } from "@/lib/customerIdentity";
+import { firstValidEmail, splitEmailAddresses } from "@/lib/emailAddresses";
 
 /**
  * Slaganje stavki računa za e-računi iz zaključanog radnog naloga.
@@ -346,6 +347,14 @@ export async function buildEracuniInvoice(
   const remarkParts = [`Radni nalog: ${order.orderNumber}`];
   if (deliveryNote) remarkParts.push(`Otpremnica: ${deliveryNote.number}`);
 
+  const buyerEmail = firstValidEmail(order.customer.email);
+  const storedEmails = splitEmailAddresses(order.customer.email);
+  if (buyerEmail && storedEmails.length > 1) {
+    warnings.push(
+      `Kupac ima više email adresa. Za e-račune koristi se prva valjana adresa: ${buyerEmail}.`,
+    );
+  }
+
   return {
     ok: true,
     lines,
@@ -356,7 +365,7 @@ export async function buildEracuniInvoice(
       street: order.customer.street,
       postalCode: order.customer.postalCode,
       city: order.customer.city,
-      email: order.customer.email,
+      email: buyerEmail,
       phone: order.customer.phone,
     },
     dateOfSupply: order.lockedAt ?? new Date(),

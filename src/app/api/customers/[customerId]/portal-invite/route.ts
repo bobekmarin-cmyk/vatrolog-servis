@@ -5,7 +5,7 @@ import { apiHandler, AppValidationError } from "@/lib/apiHandler";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { generateToken } from "@/lib/authTokens";
 import { ownerPortalInviteEmail, ownerNewServicerEmail, sendSystemMail } from "@/lib/systemMail";
-import { normalizeOwnerEmail } from "@/lib/ownerAuth";
+import { EmailListError, portalInviteEmail } from "@/lib/emailAddresses";
 import { findExistingPortalOwnerByOib } from "@/lib/ownerSharing";
 import { ensureOwnerOrgForOib, ensureMembership, ownerOrgHasActiveAdmin } from "@/lib/ownerOrg";
 import { getAppBaseUrl } from "@/lib/appVersion";
@@ -232,7 +232,14 @@ export const POST = apiHandler(
       );
     }
 
-    const email = normalizeOwnerEmail(body.email || customer.email || "");
+    let email: string;
+    try {
+      email = portalInviteEmail(body.email, customer.email);
+    } catch (error) {
+      throw new AppValidationError(
+        error instanceof EmailListError ? error.message : "Unesite ispravnu e-mail adresu vlasnika.",
+      );
+    }
     if (!EMAIL_RE.test(email)) {
       throw new AppValidationError("Unesite ispravnu e-mail adresu vlasnika.");
     }

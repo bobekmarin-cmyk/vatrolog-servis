@@ -2,6 +2,7 @@ import type { DeliveryNote, Prisma, WorkOrderRegisterIssue } from "@prisma/clien
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { customerDisplayName } from "@/lib/customerDisplay";
+import { splitEmailAddresses } from "@/lib/emailAddresses";
 import { getDefaultTemplate, renderSubject, renderTemplateHtml } from "@/lib/emailTemplates";
 import { readDeliveryNotePdf } from "@/lib/deliveryNoteFiles";
 import { readPdf } from "@/lib/pdfStorage";
@@ -30,17 +31,7 @@ export const UNKNOWN_RESULT =
   "Slanje nije potvrđeno. Prije ponavljanja provjerite poslane poruke kako ne biste poslali duplikat.";
 
 export function addresses(...values: (string | null | undefined)[]) {
-  const seen = new Set<string>();
-  const result: string[] = [];
-  for (const value of values) {
-    for (const part of value?.split(/[,;]/) ?? []) {
-      const address = part.trim();
-      if (!address || seen.has(address.toLowerCase())) continue;
-      seen.add(address.toLowerCase());
-      result.push(address);
-    }
-  }
-  return result;
+  return splitEmailAddresses(...values);
 }
 
 export async function mailOrder(companyId: string, workOrderId: string) {

@@ -14,6 +14,8 @@ import {
   type TemplateFields,
 } from "@/lib/emailTemplates";
 import { customerDisplayName } from "@/lib/customerDisplay";
+import { formatEmailList, mailRecipientList } from "@/lib/emailAddresses";
+import { z } from "zod";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -77,9 +79,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const recipientEmail = (toEmailOverride ?? customer.email ?? "").trim();
+  const recipients = mailRecipientList(toEmailOverride ?? customer.email);
+  const recipientEmail = formatEmailList(recipients);
   if (!recipientEmail) {
     return NextResponse.json({ error: "Kupac nema email adresu" }, { status: 400 });
+  }
+  if (!recipients.every((address) => z.email().safeParse(address).success)) {
+    return NextResponse.json({ error: "Provjerite e-mail adrese primatelja." }, { status: 400 });
   }
 
   const [y, m] = month.split("-").map(Number);

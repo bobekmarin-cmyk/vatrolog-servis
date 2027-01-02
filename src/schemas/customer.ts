@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailSchema, oibSchema, optionalShortText, phoneSchema, shortText } from "./common";
+import { emailListSchema, oibSchema, optionalShortText, phoneSchema, shortText } from "./common";
 
 export const customerCreateSchema = z.object({
   name: shortText(200),
@@ -11,7 +11,7 @@ export const customerCreateSchema = z.object({
   city: optionalShortText(100),
   contactPerson: optionalShortText(200),
   phone: z.union([phoneSchema, z.literal("").transform(() => undefined)]).optional(),
-  email: z.union([emailSchema, z.literal("").transform(() => undefined)]).optional(),
+  email: z.union([emailListSchema, z.literal("").transform(() => undefined)]).optional(),
   note: optionalShortText(2000),
 });
 
@@ -25,6 +25,6 @@ export const customerDepartmentSchema = z.object({
   address: optionalShortText(300),
   contactPerson: optionalShortText(200),
   phone: z.union([phoneSchema, z.literal("").transform(() => undefined)]).optional(),
-  email: z.union([emailSchema, z.literal("").transform(() => undefined)]).optional(),
+  email: z.union([emailListSchema, z.literal("").transform(() => undefined)]).optional(),
   note: optionalShortText(2000),
 });

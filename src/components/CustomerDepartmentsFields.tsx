@@ -81,14 +81,17 @@ export default function CustomerDepartmentsFields(props: { defaultRows?: Row[] }
                   <label className="label">Email</label>
                   <input
                     name="deptEmail"
-                    type="email"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="off"
                     className="input"
                     value={r.email}
                     onChange={(e) =>
                       setRows((prev) => prev.map((x, i) => (i === idx ? { ...x, email: e.target.value } : x)))
                     }
-                    placeholder="npr. vozni.park@colas.hr"
+                    placeholder="npr. vozni.park@colas.hr, ured@colas.hr"
                   />
+                  <p className="help">Više adresa odvojite zarezom.</p>
                 </div>
 
                 <div className="md:col-span-12">
