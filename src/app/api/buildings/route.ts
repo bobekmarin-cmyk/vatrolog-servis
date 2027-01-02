@@ -56,7 +56,7 @@ export async function POST(req: Request) {
       const manager = await resolveOrCreateManager(tx, auth.session!.companyId, {
         customerId: String(form.get("managerCustomerId") ?? form.get("customerId") ?? "").trim() || null,
         name: String(form.get("managerName") ?? "").trim() || null,
-        category: String(form.get("managerCategory") ?? "MANAGER").trim() || "MANAGER",
+        category: String(form.get("managerCategory") ?? "").trim() || null,
         oib: String(form.get("managerOib") ?? "").trim() || null,
         street: String(form.get("managerStreet") ?? "").trim() || null,
         postalCode: String(form.get("managerPostalCode") ?? "").trim() || null,

@@ -129,7 +129,7 @@ export default function EditWorkOrderHeaderButton({
             sessionLocationId={isAdmin ? null : sessionLocationId}
             isAdmin={isAdmin}
             initialLocationId={serviceLocationId}
-            initialDeliveryMode={deliveryMode === "SERVISER" ? "SERVISER" : "CUSTOMER"}
+            initialDeliveryMode={deliveryMode}
           />
           {!isAdmin ? (
             <p className="text-xs text-[#55565c]">

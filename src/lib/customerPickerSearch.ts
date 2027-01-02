@@ -44,7 +44,7 @@ function toItem(row: CustomerRow): PickerSearchItem {
     oib: row.oib,
     city: row.city,
     address: row.address,
-    category: manager ? "MANAGER" : row.category,
+    category: row.category,
     categoryReviewRequired: row.categoryReviewRequired,
     kind: manager ? "manager" : "customer",
   };

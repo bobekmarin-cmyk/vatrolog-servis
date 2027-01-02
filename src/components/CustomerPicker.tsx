@@ -107,7 +107,7 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
       oib: draft.managerOib || null,
       address: managerAddress,
       kind: "manager",
-      category: "MANAGER",
+      category: draft.managerCategory || null,
       buildingName: draft.buildingName,
       buildingAddress: composeAddress(draft.buildingStreet, draft.buildingPostalCode, draft.buildingCity),
       buildingCity: draft.buildingCity,

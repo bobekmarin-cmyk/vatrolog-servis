@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useBackdropPointerClose } from "@/components/ui/useBackdropPointerClose";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -43,6 +44,7 @@ export default function CustomerDialog({
   );
   const panelRef = useRef<HTMLDivElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const backdropPointer = useBackdropPointerClose(onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -99,7 +101,10 @@ export default function CustomerDialog({
     <div
       className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
       role="presentation"
-      onClick={onClose}
+      onPointerDown={backdropPointer.onPointerDown}
+      onPointerUp={backdropPointer.onPointerUp}
+      onPointerCancel={backdropPointer.onPointerCancel}
+      onClick={backdropPointer.onClick}
     >
       <div
         ref={panelRef}

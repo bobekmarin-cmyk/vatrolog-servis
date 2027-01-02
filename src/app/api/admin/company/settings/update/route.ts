@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, signSessionToken } from "@/lib/auth";
 import { sessionCookieMaxAgeSec } from "@/lib/servicerStatus";
+import { parseDesiredCompletionWorkingDays } from "@/lib/desiredCompletionDue";
 
 function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });
@@ -34,11 +35,28 @@ export async function POST(req: Request) {
     return badRequest("Prefiks otpremnice mora imati najmanje 2 znaka ili ostaviti prazno za automatski.");
   }
 
+  const desiredRaw = form.get("desiredCompletionWorkingDays");
+  let desiredCompletionWorkingDays: number | undefined;
+  if (desiredRaw !== null) {
+    const parsedDays = parseDesiredCompletionWorkingDays(desiredRaw);
+    if (!parsedDays.ok) return badRequest(parsedDays.error);
+    desiredCompletionWorkingDays = parsedDays.value;
+  }
+
   const wasSetupComplete = session.setupComplete === true;
 
   const company = await prisma.company.update({
     where: { id: session.companyId },
-    data: { street, city, postalCode, iban, email, phone, deliveryNoteNumberPrefix },
+    data: {
+      street,
+      city,
+      postalCode,
+      iban,
+      email,
+      phone,
+      deliveryNoteNumberPrefix,
+      ...(desiredCompletionWorkingDays !== undefined ? { desiredCompletionWorkingDays } : {}),
+    },
     select: { iban: true, email: true, phone: true },
   });
 

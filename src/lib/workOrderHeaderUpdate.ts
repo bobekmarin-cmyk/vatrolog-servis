@@ -1,5 +1,6 @@
 import { ReceiptDeliveryMode } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { parseOptionalReceiptDeliveryMode } from "@/lib/workOrderDeliveryMode";
 import type { SessionPayload } from "@/lib/auth";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import {
@@ -86,11 +87,11 @@ export async function updateWorkOrderHeader(args: {
   const deliveryModeStr = String(form.get("deliveryMode") ?? "").trim();
   let deliveryModePersist: ReceiptDeliveryMode | null = null;
   if (location.kind === "STATIONARY") {
-    if (deliveryModeStr !== "SERVISER" && deliveryModeStr !== "CUSTOMER") {
-      throw new WorkOrderHeaderUpdateError("Za stacionarni servis odaberi način isporuke.", 400);
+    const parsedMode = parseOptionalReceiptDeliveryMode(deliveryModeStr);
+    if (!parsedMode.ok) {
+      throw new WorkOrderHeaderUpdateError("Način isporuke nije valjan.", 400);
     }
-    deliveryModePersist =
-      deliveryModeStr === "SERVISER" ? ReceiptDeliveryMode.SERVISER : ReceiptDeliveryMode.CUSTOMER;
+    deliveryModePersist = parsedMode.value;
   }
 
   await prisma.workOrder.update({

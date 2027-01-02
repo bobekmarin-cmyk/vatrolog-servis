@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
+import { useBackdropPointerClose } from "@/components/ui/useBackdropPointerClose";
 
 export type ModalVariant = "info" | "error" | "warning" | "success" | "danger" | "neutral";
 
@@ -85,6 +86,7 @@ export default function Modal({
     () => typeof document !== "undefined",
     () => false,
   );
+  const backdropPointer = useBackdropPointerClose(onClose, closeOnBackdrop);
 
   useEffect(() => {
     if (!open) return;
@@ -109,9 +111,10 @@ export default function Modal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onClick={() => {
-        if (closeOnBackdrop) onClose?.();
-      }}
+      onPointerDown={backdropPointer.onPointerDown}
+      onPointerUp={backdropPointer.onPointerUp}
+      onPointerCancel={backdropPointer.onPointerCancel}
+      onClick={backdropPointer.onClick}
     >
       <div
         className={`w-full ${sizeClasses(size)} rounded-md border border-[#dadadd] bg-white`}

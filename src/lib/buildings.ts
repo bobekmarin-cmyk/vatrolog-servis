@@ -136,7 +136,7 @@ export async function ensureBuildingManagerProfile(
 ) {
   const customer = await db.customer.findFirst({
     where: { id: customerId, companyId, deletedAt: null },
-    select: { id: true, category: true, categoryManuallySet: true },
+    select: { id: true },
   });
   if (!customer) throw new BuildingError("Upravitelj nije pronađen (ili nije u tvojoj tvrtki).", 404, "MANAGER_NOT_FOUND");
 
@@ -156,13 +156,6 @@ export async function ensureBuildingManagerProfile(
     return existing;
   }
 
-  if (!customer.categoryManuallySet && customer.category !== "MANAGER") {
-    await db.customer.update({
-      where: { id: customerId },
-      data: { category: "MANAGER", categoryReviewRequired: false },
-    });
-  }
-
   return db.buildingManager.create({
     data: {
       companyId,
@@ -175,7 +168,15 @@ export async function ensureBuildingManagerProfile(
 
 async function createManagerCustomer(db: Db, companyId: string, input: ManagerWriteInput) {
   const name = trimOrNull(input.name);
-  const category = parseCustomerCategory(input.category) ?? "MANAGER";
+  const requestedCategory = parseCustomerCategory(input.category);
+  if (input.category && !requestedCategory) {
+    throw new BuildingError("Kategorija upravitelja nije valjana.");
+  }
+  if (requestedCategory === "PERSON") {
+    throw new BuildingError("Upravitelj mora biti pravni ili javni subjekt.");
+  }
+  // Stari klijenti bez kategorije i dalje smiju stvoriti zapis kategorije MANAGER.
+  const category = requestedCategory ?? "MANAGER";
   if (!name) throw new BuildingError("Naziv upravitelja je obavezan.");
   if (!category) throw new BuildingError("Kategorija upravitelja je obavezna.");
 

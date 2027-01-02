@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import CustomerDialog from "@/components/ui/CustomerDialog";
-
-type Hit = { id: string; name: string; shortName: string | null; oib: string | null };
+import { customerCategoryLabel } from "@/lib/customerCategory";
+import { isManagerSearchCandidate, MANAGER_CREATE_CATEGORIES } from "@/lib/managerCandidates";
+import { searchPicker } from "@/lib/customerSearch";
+import type { PickerSearchItem } from "@/lib/customerPickerContract";
 
 export default function AddManagerDialog({
   open,
@@ -13,7 +15,7 @@ export default function AddManagerDialog({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<Hit[]>([]);
+  const [hits, setHits] = useState<PickerSearchItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -24,9 +26,12 @@ export default function AddManagerDialog({
       setHits([]);
       return;
     }
-    const res = await fetch(`/api/customers/search?q=${encodeURIComponent(q)}`);
-    const json = await res.json().catch(() => null);
-    setHits(Array.isArray(json?.items) ? json.items : []);
+    const digits = q.replace(/\s/g, "");
+    const result = await searchPicker(
+      /^\d{11}$/.test(digits) ? { oib: digits } : { q },
+      new AbortController().signal,
+    );
+    setHits(result.items.filter(isManagerSearchCandidate));
   }
 
   async function assignExisting(customerId: string) {
@@ -70,7 +75,7 @@ export default function AddManagerDialog({
         {error ? <p className="text-sm text-rose-700">{error}</p> : null}
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">Postojeći kupac</h3>
-          <p className="help">Uloga se dodjeljuje postojećoj kartici. Novi kupac se ne stvara.</p>
+          <p className="help">Uloga se dodjeljuje postojećoj kartici. Novi kupac se ne stvara. Kategorija ostaje izvorna.</p>
           <div className="flex gap-2">
             <input
               className="input"
@@ -88,6 +93,7 @@ export default function AddManagerDialog({
               <li key={hit.id} className="flex items-center justify-between gap-2 px-3 py-2">
                 <span>
                   {hit.shortName ?? hit.name}
+                  {hit.category ? <span className="ml-2 text-xs text-[#55565c]">{customerCategoryLabel(hit.category)}</span> : null}
                   {hit.oib ? <span className="ml-2 font-mono text-xs text-[#55565c]">{hit.oib}</span> : null}
                 </span>
                 <button
@@ -118,13 +124,12 @@ export default function AddManagerDialog({
             </div>
             <div>
               <label className="label">Kategorija</label>
-              <select name="category" className="select" defaultValue="MANAGER">
+              <select name="category" className="select" defaultValue="" required>
+                <option value="" disabled>Odaberite kategoriju</option>
+                {MANAGER_CREATE_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>{customerCategoryLabel(category)}</option>
+                ))}
                 <option value="MANAGER">Upravitelj</option>
-                <option value="COMPANY">Tvrtka</option>
-                <option value="CRAFT">Obrt</option>
-                <option value="PUBLIC">Javni sektor</option>
-                <option value="ASSOCIATION">Udruga</option>
-                <option value="OTHER">Ostalo</option>
               </select>
             </div>
             <div>

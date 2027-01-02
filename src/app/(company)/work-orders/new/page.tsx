@@ -15,6 +15,7 @@ import {
 } from "@/components/WorkOrderCreateBlock";
 import WorkOrderDraftKeeper from "@/components/WorkOrderDraftKeeper";
 import { customerOibDuplicatesEnabled } from "@/lib/customerOibUniqueness";
+import { readCompanyDesiredCompletionWorkingDays } from "@/lib/companyDesiredCompletionSettings";
 
 function toInputDate(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -103,6 +104,7 @@ export default async function NewWorkOrderPage({
 
   const defaultReceivedAt = toInputDate(new Date());
   const formId = "work-order-form";
+  const desiredCompletionWorkingDays = await readCompanyDesiredCompletionWorkingDays(session.companyId);
 
   return (
     <WorkOrderCreateBlockProvider>
@@ -156,18 +158,22 @@ export default async function NewWorkOrderPage({
 
           <section aria-labelledby="intake-heading" className="@container min-w-0 space-y-4 lg:col-span-2">
             <h2 id="intake-heading" className="text-base font-semibold">Podaci o zaprimanju</h2>
-            <div className="grid gap-4 @min-[32rem]:grid-cols-[1fr_10rem]">
-              <WorkOrderLocationDeliveryPicker
-                locations={pickerLocations}
-                sessionLocationId={
-                  session.role === "ADMIN" ? null : session.serviceLocationId ?? null
-                }
-                isAdmin={isAdmin}
-                initialLocationId={initialLocationId}
+            <div className="grid gap-4 @min-[36rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11.5rem]">
+              <ReceiptDatesFields
+                defaultReceivedAt={defaultReceivedAt}
+                workingDays={desiredCompletionWorkingDays}
               />
-              <ReceiptQuantityField defaultValue={1} min={0} />
+              <ReceiptQuantityField defaultValue={1} min={0} prominent />
             </div>
-            <ReceiptDatesFields defaultReceivedAt={defaultReceivedAt} />
+            <WorkOrderLocationDeliveryPicker
+              locations={pickerLocations}
+              sessionLocationId={
+                session.role === "ADMIN" ? null : session.serviceLocationId ?? null
+              }
+              isAdmin={isAdmin}
+              initialLocationId={initialLocationId}
+              initialDeliveryMode={null}
+            />
             <details className="group border-t border-(--line) pt-2">
               <summary className="flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-(--brand) hover:underline [&::-webkit-details-marker]:hidden">
                 <Plus size={16} aria-hidden className="group-open:hidden" />

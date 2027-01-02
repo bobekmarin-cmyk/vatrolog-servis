@@ -3,6 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { useDialog } from "@/components/ui/useDialog";
 import { useToast } from "@/components/ui/ToastProvider";
+import {
+  DEFAULT_DESIRED_COMPLETION_WORKING_DAYS,
+  MAX_DESIRED_COMPLETION_WORKING_DAYS,
+  MIN_DESIRED_COMPLETION_WORKING_DAYS,
+  formatWorkingDaysOffsetLabel,
+  normalizeDesiredCompletionWorkingDays,
+} from "@/lib/desiredCompletionDue";
 
 type Props = {
   oib: string;
@@ -15,6 +22,8 @@ type Props = {
   phone: string;
   /** Prvi segment broja otpremnice (2 znaka). Prazno = automatski iz šifre servisa. */
   deliveryNoteNumberPrefix?: string | null;
+  /** Uobičajeni rok željenog završetka novog naloga, u radnim danima. */
+  desiredCompletionWorkingDays?: number | null;
 };
 
 export default function CompanySettingsForm(props: Props) {
@@ -161,6 +170,35 @@ export default function CompanySettingsForm(props: Props) {
                 placeholder="npr. 091 123 4567"
                 autoComplete="tel"
               />
+            </div>
+            <div className="border-t border-[#dadadd] pt-4">
+              <label className="label" htmlFor="desiredCompletionWorkingDays">
+                Uobičajeni rok željenog završetka
+              </label>
+              <input
+                id="desiredCompletionWorkingDays"
+                name="desiredCompletionWorkingDays"
+                type="number"
+                inputMode="numeric"
+                className="input tabular-nums max-w-[8rem]"
+                defaultValue={normalizeDesiredCompletionWorkingDays(
+                  props.desiredCompletionWorkingDays ?? DEFAULT_DESIRED_COMPLETION_WORKING_DAYS,
+                )}
+                min={MIN_DESIRED_COMPLETION_WORKING_DAYS}
+                max={MAX_DESIRED_COMPLETION_WORKING_DAYS}
+                step={1}
+                required
+              />
+              <p className="mt-1 text-xs text-[#55565c]">
+                Zadani rok za nove naloge, npr.{" "}
+                {formatWorkingDaysOffsetLabel(
+                  normalizeDesiredCompletionWorkingDays(
+                    props.desiredCompletionWorkingDays ?? DEFAULT_DESIRED_COMPLETION_WORKING_DAYS,
+                  ),
+                )}
+                . Dan primitka se ne broji; vikendi i blagdani se preskaču. Promjena ne dira već
+                otvorene naloge.
+              </p>
             </div>
             <div className="border-t border-[#dadadd] pt-4">
               <label className="label">Prefiks broja otpremnice</label>

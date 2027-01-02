@@ -31,7 +31,7 @@ export async function POST(req: Request) {
       resolveOrCreateManager(tx, auth.session!.companyId, {
         customerId: input.customerId,
         name: input.name,
-        category: input.category || "MANAGER",
+        category: input.category || null,
         shortName: input.shortName,
         oib: input.oib,
         street: input.street,

@@ -64,7 +64,7 @@ export default function ManagerBuildingsModal({
       oib: manager.oib,
       address: manager.address ?? null,
       kind: "manager",
-      category: "MANAGER",
+      category: manager.category ?? null,
     };
 
   return (
