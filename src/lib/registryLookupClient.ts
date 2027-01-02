@@ -6,8 +6,18 @@ export type CustomerDTO = {
   shortName?: string | null;
   oib: string | null;
   address: string | null;
-  contactPerson: string | null;
-  phone: string | null;
+  contactPerson?: string | null;
+  phone?: string | null;
+  city?: string | null;
+  category?: string | null;
+  categoryReviewRequired?: boolean;
+  kind?: "customer" | "manager";
+  buildingId?: string | null;
+  buildingName?: string | null;
+  buildingAddress?: string | null;
+  buildingCity?: string | null;
+  buildingOib?: string | null;
+  invoiceTo?: "BUILDING" | "MANAGER" | null;
 };
 
 export type RegistryLookupSuccess = {
@@ -33,37 +43,91 @@ export type RegistryLookupResult =
 
 export type CustomerLookupResult =
   | RegistryLookupResult
-  | { kind: "existing"; customer: CustomerDTO; matches: CustomerDTO[] };
+  | {
+    kind: "existing";
+    customer: CustomerDTO;
+    customers: CustomerDTO[];
+    buildingGroups: import("@/lib/customerPickerContract").PickerBuildingGroup[];
+  };
 
-/** Only a confirmed free OIB may proceed to the external registry. */
+function asCustomerDto(item: {
+  id?: string;
+  name?: string;
+  shortName?: string | null;
+  oib?: string | null;
+  address?: string | null;
+  contactPerson?: string | null;
+  phone?: string | null;
+  city?: string | null;
+  category?: string | null;
+  categoryReviewRequired?: boolean;
+  kind?: "customer" | "manager";
+}): CustomerDTO | null {
+  if (!item?.id || !item.name) return null;
+  return {
+    id: item.id,
+    name: item.name,
+    shortName: item.shortName ?? null,
+    oib: item.oib ?? null,
+    address: item.address ?? null,
+    contactPerson: item.contactPerson ?? null,
+    phone: item.phone ?? null,
+    city: item.city ?? null,
+    category: item.category ?? null,
+    categoryReviewRequired: item.categoryReviewRequired,
+    kind: item.kind,
+  };
+}
+
+/** Samo potvrđeno slobodan OIB smije u vanjski registar. Fizička osoba ostaje lokalna. */
 export async function lookupCustomer(
   oib: string,
   mode: "create" | "edit",
   signal: AbortSignal,
+  options?: { person?: boolean },
 ): Promise<CustomerLookupResult> {
   if (!/^\d{11}$/.test(oib) || !isValidCroatianOib(oib)) {
     return { kind: "error", code: "INVALID_OIB", error: "Kontrolna znamenka OIB-a nije valjana.", retryable: false };
   }
 
-  const options = { signal, headers: { Accept: "application/json" } };
-  if (mode === "create") {
-    const res = await fetch(`/api/customers/oib-availability?oib=${oib}`, options);
+  const fetchOptions = { signal, headers: { Accept: "application/json" } };
+  if (mode === "create" || options?.person) {
+    const res = await fetch(`/api/customers/oib-availability?oib=${oib}`, fetchOptions);
     const body = await res.json().catch(() => null);
     signal.throwIfAborted();
-    const matches = Array.isArray(body?.matches)
-      ? (body.matches as CustomerDTO[]).filter((item) => item?.id && item.oib === oib)
-      : [];
-    const customer = matches[0] ?? body?.existingCustomer;
-    if (res.ok && (matches.length > 0 || (body?.available === false && customer?.id && customer.oib === oib))) {
-      const list = matches.length > 0 ? matches : [customer as CustomerDTO];
-      return { kind: "existing", customer: list[0], matches: list };
+    const customers = (Array.isArray(body?.existingCustomers) ? body.existingCustomers : [])
+      .map(asCustomerDto)
+      .filter((item: CustomerDTO | null): item is CustomerDTO => Boolean(item));
+    const fallback = asCustomerDto(body?.existingCustomer);
+    if (fallback && fallback.oib === oib && !customers.some((item: CustomerDTO) => item.id === fallback.id)) {
+      customers.unshift(fallback);
     }
-    if (!res.ok || body?.available !== true || customer) {
+    const buildingGroups = Array.isArray(body?.buildingGroups) ? body.buildingGroups : [];
+    if (res.ok && body?.available === false && (customers.length > 0 || buildingGroups.length > 0)) {
+      const customer = customers[0] ?? {
+        id: buildingGroups[0].managerId,
+        name: buildingGroups[0].managerName,
+        oib: buildingGroups[0].managerOib,
+        address: null,
+      };
+      return { kind: "existing", customer, customers, buildingGroups };
+    }
+    if (options?.person) {
+      if (!res.ok) {
+        return { kind: "error", code: null, error: body?.error || "Ne mogu provjeriti OIB.", retryable: true };
+      }
+      return { kind: "not_found", error: "Nema lokalnog kupca s tim OIB-om." };
+    }
+    if (!res.ok || body?.available !== true || customers.length > 0) {
       return { kind: "error", code: null, error: body?.error || "Ne mogu provjeriti OIB.", retryable: true };
     }
   }
 
-  const res = await fetch(`/api/customers/registry-lookup?oib=${oib}`, options);
+  if (options?.person) {
+    return { kind: "not_found", error: "Nema lokalnog kupca s tim OIB-om." };
+  }
+
+  const res = await fetch(`/api/customers/registry-lookup?oib=${oib}`, fetchOptions);
   const result = interpretRegistryLookup(res.status, await res.json().catch(() => null));
   if (result.kind === "found" && result.data.oib !== oib) {
     return { kind: "error", code: null, error: "Registar je vratio drugi OIB.", retryable: true };

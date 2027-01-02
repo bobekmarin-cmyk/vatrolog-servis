@@ -6,108 +6,216 @@ import {
   canSearchRegistry,
   CustomerSearchError,
   exactCustomerName,
-  searchCustomers,
+  searchOtherRegisters,
+  searchPicker,
   searchRegistry,
   type RegistryCandidate,
 } from "@/lib/customerSearch";
+import {
+  LOCAL_SEARCH_DELAY_MS,
+  NO_REGISTRY_RESULT_MESSAGE,
+  REGISTRY_SEARCH_DELAY_MS,
+  REGISTRY_UNAVAILABLE_MESSAGE,
+  emptyPickerSearch,
+  pickerHasLocalHits,
+  type PickerBuilding,
+  type PickerBuildingGroup,
+  type PickerSearchItem,
+  type PickerSearchResponse,
+} from "@/lib/customerPickerContract";
+import { customerCategoryBadgeClass, customerCategoryLabel } from "@/lib/customerCategory";
+import type { PublicRegisterHit, PublicRegisterSearchResponse } from "@/lib/publicRegisterContract";
 import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 type Matches = {
-  local?: CustomerDTO[];
+  local?: PickerSearchResponse;
   localError?: boolean;
   registry?: RegistryCandidate[];
   registryError?: string;
+  registryUnavailable?: boolean;
+  registryPending?: boolean;
   requested?: boolean;
   differentPerson?: boolean;
-  idle?: boolean;
-  newBusiness?: boolean;
+  noneOfThese?: boolean;
+  manual?: boolean;
+  publicResult?: PublicRegisterSearchResponse;
+  publicError?: string;
+  publicPending?: boolean;
 };
 
-export function useCustomerMatches(input: string, person: boolean) {
+export function pickerItemToCustomer(item: PickerSearchItem): CustomerDTO {
+  return {
+    id: item.id,
+    name: item.name,
+    shortName: item.shortName,
+    oib: item.oib,
+    address: item.address,
+    city: item.city,
+    category: item.category,
+    categoryReviewRequired: item.categoryReviewRequired,
+    kind: item.kind,
+  };
+}
+
+export function useCustomerMatches(input: string, person: boolean, oib = "") {
   const term = input.trim();
+  const oibTerm = oib.trim();
   const [matches, setMatches] = useState<Matches>({});
   const [retry, setRetry] = useState(0);
-  const [query, setQuery] = useState({ input, person });
-  // Discard results and explicit consent immediately, including when switching between modes.
-  if (query.input !== input || query.person !== person) {
-    setQuery({ input, person });
+  const [query, setQuery] = useState({ input, person, oib });
+  if (query.input !== input || query.person !== person || query.oib !== oib) {
+    setQuery({ input, person, oib });
     setMatches({});
   }
 
+  const validOib = /^\d{11}$/.test(oibTerm);
+
   useEffect(() => {
-    const term = query.input.trim();
-    if (term.length < 2) return;
+    const name = query.input.trim();
+    const nextOib = query.oib.trim();
+    const byOib = /^\d{11}$/.test(nextOib);
+    if (!byOib && name.length < 2) return;
     const controller = new AbortController();
     const started = performance.now();
-    let expandTimer: ReturnType<typeof setTimeout> | undefined;
+    let registryTimer: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(async () => {
       try {
-        const local = await searchCustomers(term, controller.signal);
+        const local = await searchPicker(byOib ? { oib: nextOib } : { q: name }, controller.signal);
         if (controller.signal.aborted) return;
-        setMatches((prev) => ({
-          local,
-          requested: prev.requested && canSearchRegistry(term, local),
-        }));
-        // Count idle time from the edit, but never interpret a slow/failed request as no matches.
-        if (!query.person && term.length >= 3 && !local.length) {
-          expandTimer = setTimeout(() => {
-            setMatches((prev) => ({ ...prev, idle: true }));
-          }, Math.max(0, 2000 - (performance.now() - started)));
+        setMatches((prev) => ({ ...prev, local, localError: false }));
+        const localHits = pickerHasLocalHits(local);
+        const eligible = !query.person && !byOib && canSearchRegistry(name, local.items);
+        if (eligible && !localHits) {
+          registryTimer = setTimeout(() => {
+            if (!controller.signal.aborted) {
+              setMatches((prev) => ({ ...prev, requested: true }));
+            }
+          }, Math.max(0, REGISTRY_SEARCH_DELAY_MS - (performance.now() - started)));
         }
       } catch {
         if (!controller.signal.aborted) setMatches({ localError: true });
       }
-    }, 220);
+    }, LOCAL_SEARCH_DELAY_MS);
     return () => {
       clearTimeout(timer);
-      clearTimeout(expandTimer);
+      clearTimeout(registryTimer);
       controller.abort();
     };
   }, [query, retry]);
 
-  const { local, requested } = matches;
-  const eligible = !person && canSearchRegistry(term, local ?? []);
-  const exact = local?.some((customer) => exactCustomerName(customer, term));
-  const pending = term.length >= 2 && !local && !matches.localError;
-  // Enter may arrive during debounce. Wait for tenant results before contacting Sudreg.
+  const local = matches.local;
+  const localHits = pickerHasLocalHits(local);
+  const eligible = !person && !validOib && canSearchRegistry(term, local?.items ?? []);
+  const exact = Boolean(local?.items.some((customer) => exactCustomerName(customer, term)));
+  const pending = (validOib || term.length >= 2) && !local && !matches.localError;
+
   useEffect(() => {
-    if (!requested || !eligible || !local) return;
+    if (!matches.requested || !eligible || !local) return;
     const controller = new AbortController();
+    setMatches((prev) => ({ ...prev, registryPending: true, registryError: undefined, registryUnavailable: false }));
     searchRegistry(term, controller.signal).then((items) => {
-      if (!controller.signal.aborted) setMatches((prev) => ({ ...prev, requested: false, registry: items }));
+      if (!controller.signal.aborted) {
+        setMatches((prev) => ({ ...prev, requested: false, registryPending: false, registry: items }));
+      }
     }).catch((error) => {
-      if (!controller.signal.aborted) setMatches((prev) => ({
+      if (controller.signal.aborted) return;
+      const limited = error instanceof CustomerSearchError;
+      setMatches((prev) => ({
         ...prev,
         requested: false,
-        registryError: error instanceof CustomerSearchError ? error.message : "Pretraga Sudskog registra nije uspjela. Pokušaj ponovno.",
+        registryPending: false,
+        registryUnavailable: !limited,
+        registryError: limited
+          ? error.message
+          : REGISTRY_UNAVAILABLE_MESSAGE,
       }));
     });
     return () => controller.abort();
-  }, [eligible, local, requested, term]);
+  }, [eligible, local, localHits, matches.requested, term]);
 
   function requestRegistry() {
-    if (!eligible || requested || matches.localError) return;
-    setMatches({ local, idle: matches.idle, requested: true });
+    if (!eligible || matches.requested || matches.registryPending || matches.localError) return;
+    setMatches((prev) => ({ ...prev, requested: true }));
   }
 
-  const canAddBusiness = !person && term.length >= 3 && Boolean(local) && !exact && !requested && !matches.registryError;
-  const hasSuggestions = Boolean(local?.length || matches.registry?.length);
+  async function loadBuildingPage(page: number) {
+    const controller = new AbortController();
+    const nextOib = query.oib.trim();
+    const name = query.input.trim();
+    const byOib = /^\d{11}$/.test(nextOib);
+    const next = await searchPicker(
+      byOib ? { oib: nextOib, buildingPage: page } : { q: name, buildingPage: page },
+      controller.signal,
+    );
+    setMatches((prev) => ({ ...prev, local: next }));
+  }
+
+  async function requestPublicRegisters() {
+    if (person) return;
+    const q = validOib ? oibTerm : term;
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    setMatches((prev) => ({ ...prev, publicPending: true, publicError: undefined }));
+    try {
+      const publicResult = await searchOtherRegisters(q, controller.signal);
+      setMatches((prev) => ({ ...prev, publicPending: false, publicResult }));
+    } catch (error) {
+      setMatches((prev) => ({
+        ...prev,
+        publicPending: false,
+        publicError: error instanceof Error ? error.message : "Ostali registri trenutačno nisu dostupni.",
+      }));
+    }
+  }
+
+  const registryDone = Boolean(matches.registry) || Boolean(matches.registryError);
+  const showNoResult = !person && !matches.manual && (
+    matches.noneOfThese
+    || (Boolean(local) && !localHits && registryDone && (matches.registry?.length === 0 || matches.registryUnavailable || Boolean(matches.registryError)))
+  );
+
   return {
-    ...matches, pending, eligible, exact, term, person, requestRegistry,
-    blocked: pending || Boolean(requested || matches.localError || (exact && !matches.differentPerson)),
-    showBusinessDetails: canAddBusiness && (matches.newBusiness || (matches.idle && !hasSuggestions)),
-    offerNewBusiness: canAddBusiness && hasSuggestions && !matches.newBusiness,
-    addBusiness: () => setMatches({ ...matches, newBusiness: true }),
-    confirmDifferentPerson: () => setMatches({ local, differentPerson: true }),
+    ...matches,
+    pending,
+    eligible,
+    exact,
+    term,
+    person,
+    oib: oibTerm,
+    localHits,
+    requestRegistry,
+    requestPublicRegisters,
+    loadBuildingPage,
+    blocked: pending || Boolean(matches.requested || matches.registryPending || matches.localError || (person && exact && !matches.differentPerson)),
+    showManual: Boolean(matches.manual),
+    offerManual: showNoResult || matches.registryUnavailable,
+    markNoneOfThese: () => setMatches((prev) => ({ ...prev, noneOfThese: true, registry: prev.registry })),
+    startManual: () => setMatches((prev) => ({ ...prev, manual: true, requested: false, registryPending: false })),
+    confirmDifferentPerson: () => setMatches((prev) => ({ ...prev, differentPerson: true })),
     retryLocal: () => {
       setMatches({});
       setRetry((n) => n + 1);
     },
+    retryRegistry: () => setMatches((prev) => ({
+      ...prev,
+      registry: undefined,
+      registryError: undefined,
+      registryUnavailable: false,
+      requested: true,
+    })),
   };
 }
 
+function CategoryBadge({ category, review }: { category?: string | null; review?: boolean }) {
+  return (
+    <span className={customerCategoryBadgeClass(category)}>
+      {customerCategoryLabel(category, review)}
+    </span>
+  );
+}
+
 export function ExistingCustomers({ items, onSelect, action }: {
-  items: CustomerDTO[];
+  items: Array<CustomerDTO | PickerSearchItem>;
   onSelect: (customer: CustomerDTO) => void;
   action: string;
 }) {
@@ -120,13 +228,30 @@ export function ExistingCustomers({ items, onSelect, action }: {
             key={customer.id}
             type="button"
             className="flex w-full items-center justify-between gap-2 p-3 text-left hover:bg-(--background)"
-            onClick={() => onSelect(customer)}
+            onClick={() => onSelect({
+              id: customer.id,
+              name: customer.name,
+              shortName: customer.shortName,
+              oib: customer.oib,
+              address: customer.address,
+              city: "city" in customer ? customer.city : null,
+              category: "category" in customer ? customer.category : null,
+              kind: "kind" in customer ? customer.kind : "customer",
+            })}
           >
             <span className="min-w-0 break-words">
-              <span className="block font-medium">{customer.name}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{customer.name}</span>
+                {"category" in customer ? (
+                  <CategoryBadge category={customer.category} review={"categoryReviewRequired" in customer ? customer.categoryReviewRequired : false} />
+                ) : null}
+              </span>
               <span className="block text-xs text-(--muted)">
-                {[customer.oib ? `OIB ${customer.oib}` : "Bez OIB-a", customer.address, customer.contactPerson, customer.phone]
-                  .filter(Boolean).join(" · ")}
+                {[
+                  customer.oib ? `OIB ${customer.oib}` : "Bez OIB-a",
+                  "city" in customer ? customer.city : null,
+                  customer.address,
+                ].filter(Boolean).join(" · ")}
               </span>
             </span>
             <span className="shrink-0 text-xs font-semibold text-(--brand)">{action}</span>
@@ -137,14 +262,94 @@ export function ExistingCustomers({ items, onSelect, action }: {
   );
 }
 
-export default function CustomerMatches({ search, onSelect, action, onRegistry }: {
+function BuildingGroups({ groups, onSelectBuilding, onPage }: {
+  groups: PickerBuildingGroup[];
+  onSelectBuilding: (group: PickerBuildingGroup, building: PickerBuilding) => void;
+  onPage: (page: number) => void;
+}) {
+  if (!groups.length) return null;
+  return (
+    <div className="space-y-3">
+      {groups.map((group) => {
+        const pages = Math.max(1, Math.ceil(group.total / group.pageSize));
+        return (
+          <div key={group.managerId} className="rounded-md border border-(--line) bg-white">
+            <p className="border-b border-(--line) px-3 py-2 text-sm font-medium">
+              Zgrade upravitelja ({group.total}) · {group.managerName}
+            </p>
+            <div className="divide-y divide-(--line)">
+              {group.buildings.map((building) => (
+                <button
+                  key={building.id}
+                  type="button"
+                  className="flex w-full items-center justify-between gap-2 p-3 text-left hover:bg-(--background)"
+                  onClick={() => onSelectBuilding(group, building)}
+                >
+                  <span className="min-w-0 break-words">
+                    <span className="block font-medium">{building.name}</span>
+                    <span className="block text-xs text-(--muted)">
+                      {[building.oib ? `OIB ${building.oib}` : "Bez OIB-a", building.city, building.address]
+                        .filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-semibold text-(--brand)">Odaberi zgradu</span>
+                </button>
+              ))}
+            </div>
+            {pages > 1 && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                <button
+                  type="button"
+                  className="underline disabled:opacity-50"
+                  disabled={group.page <= 1}
+                  onClick={() => onPage(group.page - 1)}
+                >
+                  Prethodna
+                </button>
+                <span>Stranica {group.page} / {pages}</span>
+                <button
+                  type="button"
+                  className="underline disabled:opacity-50"
+                  disabled={group.page >= pages}
+                  onClick={() => onPage(group.page + 1)}
+                >
+                  Sljedeća
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function sourceLabel(source: string, status: string) {
+  if (status === "disabled") return `${source} nije aktiviran`;
+  if (status === "unavailable") return `${source} nije pretražen`;
+  if (status === "stale") return `${source} iz zadnje dostupne verzije`;
+  return source;
+}
+
+export default function CustomerMatches({
+  search,
+  onSelect,
+  onSelectBuilding,
+  action,
+  onRegistry,
+  onPublic,
+}: {
   search: ReturnType<typeof useCustomerMatches>;
   onSelect: (customer: CustomerDTO) => void;
+  onSelectBuilding?: (group: PickerBuildingGroup, building: PickerBuilding) => void;
   action: string;
   onRegistry: (oib: string) => void;
+  onPublic?: (hit: PublicRegisterHit) => void;
 }) {
   const { term, person, local, localError, pending, registry, registryError, eligible, requested } = search;
-  if (!term) return null;
+  if (!term && !search.oib) return null;
+  const items = local?.items ?? [];
+  const groups = local?.buildingGroups ?? [];
   return (
     <div className="space-y-2 text-sm" aria-live="polite">
       {pending && <p className="help">Tražim među kupcima…</p>}
@@ -154,54 +359,106 @@ export default function CustomerMatches({ search, onSelect, action, onRegistry }
           <button type="button" className="underline" onClick={search.retryLocal}>Pokušaj ponovno</button>
         </p>
       )}
-      {!!local?.length && <ExistingCustomers items={local} onSelect={onSelect} action={action} />}
+      {!!items.length && <ExistingCustomers items={items} onSelect={onSelect} action={action} />}
+      {!!groups.length && onSelectBuilding && (
+        <BuildingGroups groups={groups} onSelectBuilding={onSelectBuilding} onPage={search.loadBuildingPage} />
+      )}
       {person && search.exact && !search.differentPerson && (
         <button type="button" className="text-xs underline" onClick={search.confirmDifferentPerson}>
           Dodaj drugu osobu istog imena
         </button>
       )}
-      {!person && !search.exact && !localError && (
-        <>
-          {eligible ? (
+      {!person && !search.exact && !localError && search.localHits && eligible && !registry && (
+        <button
+          type="button"
+          className="btn btn-outline w-full"
+          disabled={requested || search.registryPending}
+          onClick={search.requestRegistry}
+        >
+          <Search size={16} aria-hidden />
+          {requested || search.registryPending ? "Pretražujem Sudski registar…" : "Pretraži Sudski registar"}
+        </button>
+      )}
+      {!person && !localError && !search.localHits && term.length > 0 && term.length < 3 && !search.oib && (
+        <p className="help">Dopuni naziv ili upiši OIB.</p>
+      )}
+      {(requested || search.registryPending) && <p className="help">Pretražujem Sudski registar…</p>}
+      {registryError && (
+        <div className="text-rose-700">
+          <p>{search.registryUnavailable ? REGISTRY_UNAVAILABLE_MESSAGE : registryError}</p>
+          {search.registryUnavailable && registryError !== REGISTRY_UNAVAILABLE_MESSAGE ? <p>{registryError}</p> : null}
+          <button type="button" className="mt-1 font-medium underline" onClick={search.retryRegistry}>
+            Pokušaj ponovno
+          </button>
+        </div>
+      )}
+      {registry?.length === 0 && !search.noneOfThese && (
+        <p className="help">{NO_REGISTRY_RESULT_MESSAGE}</p>
+      )}
+      {!!registry?.length && !search.noneOfThese && (
+        <div className="space-y-1">
+          <p className="font-medium">Sudski registar · odaberi tvrtku</p>
+          {registry.map((item) => (
             <button
               type="button"
-              className="btn btn-outline w-full"
-              disabled={requested}
-              onClick={search.requestRegistry}
+              key={item.oib}
+              className="block w-full rounded-md border border-(--line) bg-white p-3 text-left hover:bg-(--background)"
+              onClick={() => onRegistry(item.oib)}
             >
-              <Search size={16} aria-hidden />
-              {requested ? "Pretražujem Sudski registar…" : "Pretraži Sudski registar"}
+              <span className="block font-medium">{item.name}</span>
+              <span className="text-xs text-(--muted)">
+                {[`OIB ${item.oib}`, item.address || item.city].filter(Boolean).join(" · ")}
+              </span>
             </button>
-          ) : (
-            <p className="help">Za dohvat iz Sudskog registra unesi OIB ili početak punog naziva tvrtke (3–100 znakova).</p>
+          ))}
+          <button type="button" className="text-xs underline" onClick={search.markNoneOfThese}>
+            Nijedan od ponuđenih
+          </button>
+        </div>
+      )}
+      {search.offerManual && !search.showManual && (
+        <div className="space-y-2">
+          {(search.noneOfThese || registry?.length === 0) && !registryError && (
+            <p className="help">{NO_REGISTRY_RESULT_MESSAGE}</p>
           )}
-          {registryError && <p className="text-rose-700">{registryError}</p>}
-          {registry?.length === 0 && <p className="help">Nema rezultata u Sudskom registru. Provjeri naziv ili unesi OIB.</p>}
-          {!!registry?.length && (
-            <div className="space-y-1">
-              <p className="font-medium">Sudski registar · odaberi tvrtku</p>
-              {registry.map((item) => (
-                <button
-                  type="button"
-                  key={item.oib}
-                  className="block w-full rounded-md border border-(--line) bg-white p-3 text-left hover:bg-(--background)"
-                  onClick={() => onRegistry(item.oib)}
-                >
-                  <span className="block font-medium">{item.name}</span>
-                  <span className="text-xs text-(--muted)">
-                    {[`OIB ${item.oib}`, item.address || item.city].filter(Boolean).join(" · ")}
-                  </span>
-                </button>
-              ))}
-            </div>
+          <button type="button" className="btn btn-outline w-full" onClick={() => void search.requestPublicRegisters()}>
+            Pretraži ostale registre
+          </button>
+          <button type="button" className="btn btn-outline w-full" onClick={search.startManual}>
+            Ručni unos
+          </button>
+        </div>
+      )}
+      {search.publicPending && <p className="help">Pretražujem ostale registre…</p>}
+      {search.publicError && <p className="text-rose-700">{search.publicError}</p>}
+      {search.publicResult && (
+        <div className="space-y-2">
+          <p className="font-medium">Ostali registri</p>
+          <ul className="text-xs text-(--muted)">
+            {search.publicResult.sources.map((source) => (
+              <li key={source.source}>{sourceLabel(source.source, source.status)}</li>
+            ))}
+          </ul>
+          {search.publicResult.results.length === 0 && (
+            <p className="help">Nema rezultata u ostalim registrima. Ručni unos ostaje dostupan.</p>
           )}
-          {search.offerNewBusiness && (
-            <button type="button" className="btn btn-outline w-full" onClick={search.addBusiness}>
-              Unesi novog kupca
+          {search.publicResult.results.map((hit) => (
+            <button
+              type="button"
+              key={`${hit.source}:${hit.key}`}
+              className="block w-full rounded-md border border-(--line) bg-white p-3 text-left hover:bg-(--background)"
+              onClick={() => onPublic?.(hit)}
+            >
+              <span className="block font-medium">{hit.name}</span>
+              <span className="text-xs text-(--muted)">
+                {[hit.source, hit.oib ? `OIB ${hit.oib}` : null, hit.city, hit.address].filter(Boolean).join(" · ")}
+              </span>
             </button>
-          )}
-        </>
+          ))}
+        </div>
       )}
     </div>
   );
 }
+
+export { emptyPickerSearch };

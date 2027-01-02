@@ -154,6 +154,7 @@ export default async function CustomerEditPage({
                 customer.discountLabelsPct != null ? String(customer.discountLabelsPct) : "",
               discountPartsPct:
                 customer.discountPartsPct != null ? String(customer.discountPartsPct) : "",
+              dataSource: customer.dataSource,
             }}
           />
         </div>

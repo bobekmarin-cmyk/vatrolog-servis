@@ -4,14 +4,16 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
 async function run(page) {
-  const base = "http://localhost:3000";
-  const existing = { id: "local", name: "Ana Anić", oib: null };
+  const base = process.env.SMOKE_BASE_URL || "http://localhost:3015";
+  const existing = { id: "local", name: "Ana Anić", shortName: null, oib: null, city: "Zagreb", address: null, category: "PERSON", categoryReviewRequired: false, kind: "customer" };
+  const manager = { id: "mgr", name: "Upravitelj Fixture d.o.o.", shortName: null, oib: "10000000000", city: "Zagreb", address: "Savska 1", category: "MANAGER", categoryReviewRequired: false, kind: "manager" };
   const company = { name: "Primjer d.o.o.", oib: "18928523252", street: "Ulica 2", city: "Zagreb" };
   const missing = "00000000001";
   const posted = [];
   let releaseSearch;
   let registryQueries = 0;
-  page.setDefaultTimeout(6000);
+  let publicQueries = 0;
+  page.setDefaultTimeout(8000);
   await page.route("**/*", async (route) => {
     const request = route.request();
     const { pathname, searchParams } = new URL(request.url());
@@ -24,17 +26,72 @@ async function run(page) {
       }
       return route.fulfill({ status: 400, json: { error: "Test" } });
     }
-    if (pathname === "/api/customers/search") {
-      const term = searchParams.get("q");
+    if (pathname === "/api/customers/picker-search") {
+      const term = searchParams.get("q") || "";
+      const oib = searchParams.get("oib") || "";
       if (term === "Greška") return route.abort();
       if (term === "Sporo") await new Promise((resolve) => { releaseSearch = resolve; });
-      return route.fulfill({ json: { items: existing.name.includes(term) ? [existing] : [] } });
+      if (oib === manager.oib) {
+        return route.fulfill({
+          json: {
+            items: [manager],
+            buildingGroups: [{
+              managerId: manager.id,
+              managerName: manager.name,
+              managerOib: manager.oib,
+              total: 50,
+              page: Number(searchParams.get("buildingPage") || 1),
+              pageSize: 20,
+              buildings: [{ id: "b47", name: "Zgrada 47", address: "Ilica 47", city: "Zagreb", oib: null }],
+            }],
+          },
+        });
+      }
+      const hit = existing.name.toLocaleLowerCase("hr").includes(term.toLocaleLowerCase("hr"));
+      return route.fulfill({ json: { items: hit ? [existing] : [], buildingGroups: [] } });
+    }
+    if (pathname === "/api/customers/search") {
+      throw new Error("Birač ne smije zvati široku /api/customers/search");
     }
     if (pathname === "/api/customers/registry-search") {
       registryQueries++;
+      if (searchParams.get("name") === "Limit") {
+        return route.fulfill({ status: 429, json: { code: "SUDREG_RATE_LIMITED" } });
+      }
       return route.fulfill({ json: { items: [company] } });
     }
-    if (pathname === "/api/customers/oib-availability") return route.fulfill({ json: { available: true } });
+    if (pathname === "/api/customers/public-registers") {
+      publicQueries++;
+      return route.fulfill({
+        json: {
+          results: [],
+          sources: [
+            { source: "CTS", status: "unavailable", publishedAt: null, importedAt: null, url: "https://example.test/cts" },
+            { source: "RNO", status: "disabled", publishedAt: null, importedAt: null, url: "https://example.test/rno" },
+            { source: "TJV", status: "unavailable", publishedAt: null, importedAt: null, url: "https://example.test/tjv" },
+            { source: "RKP", status: "unavailable", publishedAt: null, importedAt: null, url: "https://example.test/rkp" },
+          ],
+        },
+      });
+    }
+    if (pathname === "/api/customers/oib-availability") {
+      const oib = searchParams.get("oib");
+      if (oib === manager.oib) {
+        return route.fulfill({
+          json: {
+            available: false,
+            existingCustomer: manager,
+            existingCustomers: [manager],
+            buildingGroups: [{
+              managerId: manager.id, managerName: manager.name, managerOib: manager.oib,
+              total: 50, page: 1, pageSize: 20,
+              buildings: [{ id: "b47", name: "Zgrada 47", address: "Ilica 47", city: "Zagreb", oib: null }],
+            }],
+          },
+        });
+      }
+      return route.fulfill({ json: { available: true, existingCustomers: [], buildingGroups: [] } });
+    }
     if (pathname === "/api/customers/registry-lookup") {
       return route.fulfill(searchParams.get("oib") === missing
         ? { status: 404, json: { code: "SUBJECT_NOT_FOUND" } }
@@ -56,6 +113,9 @@ async function run(page) {
     await page.goto(`${base}/work-orders/new`);
     await confirm.waitFor();
     assert(await save.isDisabled());
+    assert(await street.isHidden());
+    assert(await button("Pretraži ostale registre").isHidden());
+    assert(await button("Ručni unos").isHidden());
   };
   const submit = async (expected) => {
     const before = posted.length;
@@ -71,12 +131,10 @@ async function run(page) {
   assert(await street.isHidden());
   await name.fill("Novo");
   await page.waitForTimeout(1200);
-  await name.fill("Novo ");
-  await page.waitForTimeout(1100);
-  assert(await street.isHidden());
-  await street.waitFor();
+  await page.getByRole("button", { name: /Primjer d\.o\.o\./ }).waitFor();
+  assert.equal(registryQueries, 1);
   await name.fill("Druge riječi");
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1100);
   await button("Fizička osoba").click();
   await page.waitForTimeout(1100);
   await button("Natrag na tvrtku").click();
@@ -87,19 +145,13 @@ async function run(page) {
   await page.waitForTimeout(2100);
   assert(await street.isHidden());
   await name.fill("Sporo");
-  await page.waitForTimeout(2100);
+  await page.waitForTimeout(400);
   assert(await street.isHidden());
   await name.fill("Ana");
   await page.getByText("Postojeći kupac", { exact: true }).waitFor();
   releaseSearch();
-  await page.waitForTimeout(2100);
+  await page.waitForTimeout(1000);
   assert(await street.isHidden());
-  await button("Unesi novog kupca").click();
-  await street.waitFor();
-  await name.fill("Ana Anić");
-  await page.getByText("Postojeći kupac", { exact: true }).waitFor();
-  assert(await button("Unesi novog kupca").isHidden());
-  assert.equal(registryQueries, 0);
   await page.getByRole("button", { name: /Ana Anić/ }).click();
   await page.locator("[name=departmentId_select]").selectOption("north");
   assert(await save.isDisabled());
@@ -114,6 +166,7 @@ async function run(page) {
   await name.press("Enter");
   await page.getByRole("button", { name: /Primjer d\.o\.o\./ }).click();
   await street.waitFor();
+  await button("Tvrtka").click();
   await input("Phone").fill("1234");
   await button("Fizička osoba").click();
   await input("FirstName").fill("Ana");
@@ -157,37 +210,49 @@ async function run(page) {
   await submit({ newCustomerType: "PERSON", newCustomerFirstName: "Ivan", newCustomerLastName: "Horvat",
     newCustomerEmail: "ivan@example.test", newCustomerOib: "", note: "Napomena", baseReceivedQty: "7" });
 
-  for (const [label, kind] of [["Obrt", "CRAFT"], ["Tvrtka", "LEGAL"]]) {
-    await open();
-    await input("Oib").fill(missing);
-    await button(label).click();
-    await name.fill("Ručni unos");
-    await street.fill("Ulica 1");
-    await input("City").fill("Zagreb");
-    if (kind === "CRAFT") assert(await confirm.isDisabled());
-    await input("PostalCode").fill("10000");
-    await confirm.click();
-    await submit({ newCustomerType: kind, newCustomerOib: missing, newCustomerPostalCode: "10000" });
-  }
-  assert.equal(posted.length, 5);
   await open();
-  await name.fill("Primjer");
-  await button("Pretraži Sudski registar").click();
-  await page.getByRole("button", { name: /Primjer d\.o\.o\./ }).waitFor();
-  assert.equal(registryQueries, 2);
-  await input("Oib").fill(company.oib);
-  await street.waitFor();
+  await input("Oib").fill(missing);
+  await button("Ručni unos").waitFor();
+  await button("Pretraži ostale registre").click();
+  await page.getByText("RNO nije aktiviran").waitFor();
+  assert.equal(publicQueries, 1);
+  await button("Ručni unos").click();
+  await button("Obrt").click();
+  await name.fill("Ručni unos");
+  await street.fill("Ulica 1");
+  await input("City").fill("Zagreb");
+  assert(await confirm.isDisabled());
+  await input("PostalCode").fill("10000");
   await confirm.click();
-  assert(await name.isHidden());
-  assert.equal(posted.length, 5);
+  await submit({ newCustomerType: "CRAFT", newCustomerOib: missing, newCustomerPostalCode: "10000" });
+
+  await open();
+  await input("Oib").fill(manager.oib);
+  await page.getByText("Zgrade upravitelja (50)").waitFor();
+  await page.getByRole("button", { name: /Zgrada 47/ }).click();
+  await page.getByText("Zgrada", { exact: true }).waitFor();
+  await page.getByText("Upravitelj", { exact: true }).waitFor();
+  assert.equal(await page.locator("[name=buildingId]").inputValue(), "b47");
+  await button("Račun glasi na zgradu").click();
+  await confirm.click();
+  await submit({ customerId: manager.id, buildingId: "b47", invoiceTo: "BUILDING" });
+
+  await open();
+  await name.fill("Limit");
+  await page.waitForTimeout(1200);
+  await page.getByText("Dosegnuto je ograničenje Sudskog registra. Pokušaj ponovno za minutu.").waitFor();
+  assert(await street.isHidden());
+
   await page.goto(`${base}/customers/new`);
   await page.locator("#name").fill("Nova");
   assert(await page.locator("#street").isHidden());
-  await page.locator("#street").waitFor();
-  assert(await confirm.isHidden());
+  await page.waitForTimeout(1200);
+  assert(await page.locator("#street").isHidden());
   await page.locator("#oib").fill(company.oib);
+  await page.locator("#street").waitFor();
+  await page.getByRole("button", { name: "Tvrtka", exact: true }).click();
   await page.locator("button[type=submit]:enabled").filter({ hasText: "Spremi kupca" }).waitFor();
-  console.log("OK: search, confirmation, edit, departments, five intercepted orders and standalone customer");
+  console.log("OK: picker search, auto Sudreg, buildings, other registers and confirmation");
 }
 
 async function main() {

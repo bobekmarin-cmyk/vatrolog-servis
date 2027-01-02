@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { isValidCroatianOib } from "@/schemas/common";
 import { presentOib } from "@/lib/customerIdentity";
 import { findCustomersByPresentOib } from "@/lib/customerDuplicates";
+import { searchPickerCustomers } from "@/lib/customerPickerSearch";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -23,10 +24,16 @@ export async function GET(req: Request) {
     oib,
     excludeCustomerId || undefined,
   );
+  const local = await searchPickerCustomers({ companyId: session.companyId, oib });
+  const existingCustomers = local.items.filter((item) => item.id !== excludeCustomerId);
+  const buildingGroups = local.buildingGroups;
+  const taken = matches.length > 0 || buildingGroups.length > 0;
 
   return NextResponse.json({
-    available: matches.length === 0,
+    available: !taken,
     matches,
-    existingCustomer: matches[0] ?? null,
+    existingCustomer: matches[0] ?? existingCustomers[0] ?? null,
+    existingCustomers,
+    buildingGroups,
   });
 }

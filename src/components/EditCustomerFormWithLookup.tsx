@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useDialog } from "@/components/ui/useDialog";
 import CustomerIdentityForm from "@/components/CustomerIdentityForm";
+import CustomerRegistryRefresh from "@/components/CustomerRegistryRefresh";
 import { parseCustomerKind } from "@/lib/customerIdentity";
 import { parseCustomerCategory } from "@/lib/customerCategory";
 import type { CustomerDTO } from "@/lib/registryLookupClient";
@@ -28,6 +29,7 @@ type Props = {
     discountServicesPct: string;
     discountLabelsPct: string;
     discountPartsPct: string;
+    dataSource?: string | null;
   };
 };
 
@@ -176,6 +178,7 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
           </button>
         </div>
       ) : null}
+      <CustomerRegistryRefresh customerId={customerId} dataSource={initial.dataSource} />
       <CustomerIdentityForm
         mode="edit"
         lockOib={Boolean(initial.oib)}
@@ -196,7 +199,7 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
       />
       <p className="help">
         {initial.oib
-          ? "OIB je zaključan. Po njemu možeš osvježiti naziv i adresu prema registru. Poštanski broj ostaje ako ga registar ne vrati."
+          ? "OIB je zaključan. Osvježavanje iz registra prikazuje razlike prije spremanja i ne dira kontakte, e-mailove ni ručnu kategoriju."
           : "OIB možeš dodati kasnije. Prazan OIB se ne koristi za povezivanje s drugim kupcima."}
       </p>
 

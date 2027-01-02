@@ -12,7 +12,7 @@ type Props = {
   inlineCreate: boolean;
 };
 
-type CustomerSummary = Omit<CustomerDTO, "id"> & { kind?: string };
+type CustomerSummary = Omit<CustomerDTO, "id" | "kind"> & { kind?: string };
 
 export default function CustomerPicker({ defaultCustomer = null, onChange, onBlockingChange, inlineCreate }: Props) {
   const [selected, setSelected] = useState(defaultCustomer);
@@ -30,6 +30,15 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
     setConfirmed(null);
     setError(null);
     onChange(customer);
+  }
+
+  function confirmExisting() {
+    if (!selected) return;
+    if (selected.buildingId && selected.invoiceTo !== "BUILDING" && selected.invoiceTo !== "MANAGER") {
+      setError("Odaberi na koga glasi račun.");
+      return;
+    }
+    setConfirmed(selected);
   }
 
   function confirmDraft(value: CustomerIdentityFormValue) {
@@ -86,25 +95,64 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
         </div>
       )}
       <input type="hidden" name="customerId" value={selected?.id ?? ""} />
+      <input type="hidden" name="buildingId" value={selected?.buildingId ?? ""} />
+      <input type="hidden" name="invoiceTo" value={selected?.invoiceTo ?? ""} />
       {summary && (
-        <div className="rounded-md bg-white p-3 text-sm">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0 break-words font-medium">
-              {summary.name}
-            </div>
-            {!confirmed && <span className="badge badge-tight badge-success whitespace-nowrap">Odabrano</span>}
-          </div>
-          <div className="break-words text-(--muted)">
-            {[confirmed?.kind ?? summary.shortName, summary.oib && `OIB ${summary.oib}`, summary.address,
-              summary.contactPerson, summary.phone].filter(Boolean).join(" · ")}
-          </div>
+        <div className="space-y-2 rounded-md bg-white p-3 text-sm">
+          {selected?.buildingId ? (
+            <>
+              <div>
+                <p className="text-xs font-semibold text-(--muted)">Zgrada</p>
+                <div className="font-medium">{selected.buildingName}</div>
+                <div className="break-words text-(--muted)">
+                  {[selected.buildingOib ? `OIB ${selected.buildingOib}` : null, selected.buildingCity, selected.buildingAddress]
+                    .filter(Boolean).join(" · ")}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-(--muted)">Upravitelj</p>
+                <div className="font-medium">{summary.name}</div>
+                <div className="break-words text-(--muted)">
+                  {[summary.oib && `OIB ${summary.oib}`, summary.address].filter(Boolean).join(" · ")}
+                </div>
+              </div>
+              {inlineCreate && !confirmed && (
+                <div className="flex flex-wrap gap-2">
+                  {(["BUILDING", "MANAGER"] as const).map((choice) => (
+                    <button
+                      key={choice}
+                      type="button"
+                      aria-pressed={selected.invoiceTo === choice}
+                      className={`btn ${selected.invoiceTo === choice ? "btn-primary" : "btn-outline"}`}
+                      onClick={() => select({ ...selected, invoiceTo: choice })}
+                    >
+                      {choice === "BUILDING" ? "Račun glasi na zgradu" : "Račun glasi na upravitelja"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 break-words font-medium">
+                  {summary.name}
+                </div>
+                {!confirmed && <span className="badge badge-tight badge-success whitespace-nowrap">Odabrano</span>}
+              </div>
+              <div className="break-words text-(--muted)">
+                {[confirmed?.kind ?? summary.shortName, summary.oib && `OIB ${summary.oib}`, summary.address,
+                  summary.contactPerson, summary.phone].filter(Boolean).join(" · ")}
+              </div>
+            </>
+          )}
           <button type="button" className="mt-2 text-sm underline" onClick={() => confirmed ? setConfirmed(null) : select(null)}>
             {confirmed ? "Uredi" : "Promijeni kupca"}
           </button>
         </div>
       )}
       {selected && inlineCreate && !confirmed && (
-        <button type="button" className="btn btn-primary mt-3 w-full" onClick={() => setConfirmed(selected)}>
+        <button type="button" className="btn btn-primary mt-3 w-full" onClick={confirmExisting}>
           Potvrdi kupca
         </button>
       )}
