@@ -33,7 +33,7 @@ async function main() {
 
   const manager = await prisma.customer.upsert({
     where: { id: "cust_manager_fixture" },
-    update: {},
+    update: { email: null },
     create: {
       id: "cust_manager_fixture",
       companyId: company.id,
@@ -47,7 +47,7 @@ async function main() {
       postalCode: "10000",
       city: "Zagreb",
       address: "Savska 1, 10000 Zagreb",
-      email: "upravitelj@example.test",
+      email: null,
     },
   });
 
