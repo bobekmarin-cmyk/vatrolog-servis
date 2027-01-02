@@ -185,7 +185,7 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
         initial={{
           type: parseCustomerKind(initial.type) ?? "",
           category: parseCustomerCategory(initial.category) ?? "",
-          categoryReviewRequired: initial.categoryReviewRequired,
+          categoryReviewRequired: Boolean(initial.categoryReviewRequired),
           name: initial.name,
           shortName: initial.shortName ?? "",
           oib: initial.oib ?? "",

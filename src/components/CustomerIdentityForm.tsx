@@ -34,6 +34,7 @@ export type CustomerIdentityFormValue = {
   contactPerson: string;
   phone: string;
   email: string;
+  categoryReviewRequired?: boolean;
 };
 
 type Props = {
@@ -256,7 +257,7 @@ export default function CustomerIdentityForm({
     return namePrefix ? `${namePrefix}${key.charAt(0).toUpperCase()}${key.slice(1)}` : key;
   }
 
-  function field(key: Exclude<keyof CustomerIdentityFormValue, "type" | "category" | "oib">, label: string, required = false) {
+  function field(key: Exclude<keyof CustomerIdentityFormValue, "type" | "category" | "oib" | "categoryReviewRequired">, label: string, required = false) {
     const name = fieldName(key);
     return (
       <div>
