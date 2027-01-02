@@ -796,6 +796,10 @@ model ExtinguisherType {
   code String
   name String
 
+  /// Globalni redoslijed u obrascu; novi tipovi idu na kraj.
+  favorite  Boolean @default(false)
+  sortOrder Int     @default(autoincrement())
+
   agentId String
   agent   AgentType @relation(fields: [agentId], references: [id])
 

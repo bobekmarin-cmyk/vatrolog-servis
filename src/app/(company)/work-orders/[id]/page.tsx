@@ -224,7 +224,12 @@ export default async function ServiceViewPage({
     }),
     getTenantMailStatus(session.companyId),
     // Katalog unaprijed — drawer se otvara odmah bez API čekanja.
-    isLocked ? Promise.resolve(null) : loadExtinguisherFormCatalog(session.companyId),
+    isLocked ? Promise.resolve(null) : loadExtinguisherFormCatalog(
+      session.companyId,
+      order.items.flatMap((item) =>
+        !item.isPlaceholder && item.extinguisher ? [item.extinguisher.manufacturerId] : [],
+      ),
+    ),
     isLocked
       ? Promise.resolve([])
       : prisma.companyServiceLocation.findMany({

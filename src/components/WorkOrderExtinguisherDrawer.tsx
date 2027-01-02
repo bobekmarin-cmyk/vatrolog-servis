@@ -5,15 +5,13 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import Drawer from "@/components/ui/Drawer";
-import AddExtinguisherForm from "@/components/AddExtinguisherForm";
-import EditExtinguisherForm from "@/components/EditExtinguisherForm";
+import WorkOrderExtinguisherForm from "@/components/WorkOrderExtinguisherForm";
 import { useContentDrawerPresence } from "@/components/ShellLayoutContext";
 import { useWorkOrderRowHighlight } from "@/components/WorkOrderRowHighlight";
 import { useWorkOrderServicePrefetch } from "@/components/WorkOrderServiceDrawer";
@@ -84,7 +82,7 @@ export function WorkOrderExtinguisherDrawerProvider({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const focusRef = useRef<HTMLElement | null>(null);
+  const focusRef = useRef<HTMLSelectElement | null>(null);
 
   useContentDrawerPresence(open);
 
@@ -119,7 +117,6 @@ export function WorkOrderExtinguisherDrawerProvider({
       const el = focusRef.current;
       if (!el) return;
       el.focus();
-      if (el instanceof HTMLInputElement) el.select();
     }, 30);
     return () => clearTimeout(timer);
   }, [open, catalog, itemId, mode, editInitialByItemId]);
@@ -144,11 +141,6 @@ export function WorkOrderExtinguisherDrawerProvider({
     !!catalog &&
     !!itemId &&
     (mode === "fill" || (mode === "edit" && !!editInitial));
-
-  const manufacturers = useMemo(() => {
-    if (!catalog) return [];
-    return mode === "edit" ? catalog.editManufacturers : catalog.fillManufacturers;
-  }, [catalog, mode]);
 
   return (
     <DrawerCtx.Provider value={{ openDrawer }}>
@@ -195,34 +187,16 @@ export function WorkOrderExtinguisherDrawerProvider({
           <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
             {formError ?? "Podaci aparata nisu dostupni za uređivanje."}
           </div>
-        ) : mode === "edit" && editInitial && itemId ? (
-          <EditExtinguisherForm
-            key={`edit-${itemId}`}
-            orderId={orderId}
-            itemId={itemId}
-            manufacturers={manufacturers}
-            types={catalog.types}
-            initial={editInitial}
-            embedded
-            formId={FORM_ID}
-            focusRef={focusRef}
-            onSuccess={handleSuccess}
-            onCancel={closeDrawer}
-            onCanSubmitChange={handleCanSubmitChange}
-            onSubmittingChange={handleSubmittingChange}
-          />
         ) : itemId ? (
-          <AddExtinguisherForm
-            key={`fill-${itemId}`}
+          <WorkOrderExtinguisherForm
+            key={`${mode}-${itemId}`}
             orderId={orderId}
             itemId={itemId}
-            manufacturers={manufacturers}
-            types={catalog.types}
-            embedded
+            catalog={catalog}
+            initial={mode === "edit" && editInitial ? editInitial : undefined}
             formId={FORM_ID}
             focusRef={focusRef}
             onSuccess={handleSuccess}
-            onCancel={closeDrawer}
             onCanSubmitChange={handleCanSubmitChange}
             onSubmittingChange={handleSubmittingChange}
           />

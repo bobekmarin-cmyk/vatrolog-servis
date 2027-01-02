@@ -104,3 +104,11 @@ export function formatExtinguisherTypeParts(t: {
     meta: metaParts.length > 0 ? metaParts.join(", ") : "",
   };
 }
+
+/** U izboru tipa ne ponavljaj istu oznaku za izvedbu i sredstvo (CO₂). */
+export function formatTypeChoice(t: Parameters<typeof formatExtinguisherTypeParts>[0]) {
+  const construction = formatConstructionShort(t.construction);
+  const agent = formatAgentLabel(t.agent);
+  const meta = [...new Set([construction, agent].filter(Boolean))].join(", ");
+  return { main: t.code, meta, label: meta ? `${t.code} (${meta})` : t.code };
+}

@@ -1,19 +1,22 @@
 import { prisma } from "@/lib/prisma";
 import PlatformTabs from "@/components/PlatformTabs";
 import PlatformCatalogManager from "@/components/PlatformCatalogManager";
+import PlatformTypeOrder from "@/components/PlatformTypeOrder";
+import { loadExtinguisherTypes } from "@/lib/extinguisherFormCatalog";
 import { requirePlatformSession } from "@/lib/platformAuth";
 
 export const dynamic = "force-dynamic";
 
 export default async function PlatformCatalogPage() {
   await requirePlatformSession();
-  const [agents, constructions] = await Promise.all([
+  const [agents, constructions, types] = await Promise.all([
     prisma.agentType.findMany({
       orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
     }),
     prisma.construction.findMany({
       orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
     }),
+    loadExtinguisherTypes(),
   ]);
 
   return (
@@ -21,7 +24,7 @@ export default async function PlatformCatalogPage() {
       <div>
         <h1 className="text-2xl font-semibold">Katalog</h1>
         <p className="mt-1 text-sm text-[#55565c]">
-          Upravljanje izvedbama aparata i sredstvima gašenja. Ove vrijednosti koristi cijela platforma kod unosa novih tipova aparata.
+          Upravljanje izvedbama, sredstvima gašenja i redoslijedom tipova aparata na cijeloj platformi.
         </p>
       </div>
 
@@ -29,10 +32,12 @@ export default async function PlatformCatalogPage() {
         tabs={[
           { id: "constructions", label: "Izvedbe" },
           { id: "agents", label: "Sredstva gašenja" },
+          { id: "types", label: "Tipovi aparata" },
         ]}
       >
         <PlatformCatalogManager mode="constructions" constructions={constructions} />
         <PlatformCatalogManager mode="agents" agents={agents} />
+        <PlatformTypeOrder types={types} />
       </PlatformTabs>
     </main>
   );

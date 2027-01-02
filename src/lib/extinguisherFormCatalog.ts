@@ -10,14 +10,15 @@ export type ExtinguisherFormType = {
   id: string;
   name: string;
   code: string;
+  favorite: boolean;
+  sortOrder: number;
   agent: { code: string; label: string; symbol: string | null } | null;
   construction: { code: string; label: string } | null;
 };
 
 export type ExtinguisherFormCatalog = {
   types: ExtinguisherFormType[];
-  fillManufacturers: ExtinguisherFormManufacturer[];
-  editManufacturers: ExtinguisherFormManufacturer[];
+  manufacturers: (ExtinguisherFormManufacturer & { authorized: boolean })[];
 };
 
 export type ExtinguisherEditInitial = {
@@ -30,86 +31,45 @@ export type ExtinguisherEditInitial = {
   serviceLocationText: string | null;
 };
 
-function mapManufacturer(m: {
-  id: string;
-  name: string;
-  supportedTypes: { extinguisherTypeId: string }[];
-}): ExtinguisherFormManufacturer {
-  return {
-    id: m.id,
-    name: m.name,
-    supportedTypes: m.supportedTypes.map((s) => ({
-      extinguisherTypeId: s.extinguisherTypeId,
-    })),
-  };
+// Redoslijed uvijek čitamo iz baze, čak i kad drugi proces promijeni favorite.
+export function loadExtinguisherTypes() {
+  return prisma.extinguisherType.findMany({
+    orderBy: [{ favorite: "desc" }, { sortOrder: "asc" }, { code: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      favorite: true,
+      sortOrder: true,
+      agent: { select: { code: true, label: true, symbol: true } },
+      construction: { select: { code: true, label: true } },
+    },
+  });
 }
 
-type GlobalCatalog = {
-  types: ExtinguisherFormType[];
-  manufacturers: ExtinguisherFormManufacturer[];
+// Samo globalne veze proizvođač → tip (desetci tisuća redaka) dijele cache.
+const GLOBAL_CATALOG_TTL_MS = 5 * 60 * 1000;
+const cache = globalThis as typeof globalThis & {
+  extinguisherManufacturers?: { at: number; value: ExtinguisherFormManufacturer[] };
 };
 
-/**
- * Tipovi aparata i veze proizvođač→tip su globalni katalog koji mijenja samo
- * platforma. Bez cachea se cijela `ManufacturerExtinguisherType` tablica
- * (proizvođači × tipovi, desetci tisuća redaka) čitala na svako otvaranje
- * radnog naloga. TTL je kratak da promjena u katalogu brzo dođe do tenanta.
- */
-const GLOBAL_CATALOG_TTL_MS = 5 * 60 * 1000;
-let globalCatalogCache: { at: number; value: GlobalCatalog } | null = null;
-
-async function loadGlobalCatalog(): Promise<GlobalCatalog> {
-  if (globalCatalogCache && Date.now() - globalCatalogCache.at < GLOBAL_CATALOG_TTL_MS) {
-    return globalCatalogCache.value;
-  }
-
-  const [types, manufacturers] = await Promise.all([
-    prisma.extinguisherType.findMany({
-      orderBy: [{ code: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        code: true,
-        agent: { select: { code: true, label: true, symbol: true } },
-        construction: { select: { code: true, label: true } },
-      },
-    }),
-    prisma.manufacturer.findMany({
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        supportedTypes: { select: { extinguisherTypeId: true } },
-      },
-    }),
-  ]);
-
-  const value: GlobalCatalog = {
-    types: types.map((t) => ({
-      id: t.id,
-      name: t.name,
-      code: t.code,
-      agent: t.agent
-        ? {
-            code: t.agent.code,
-            label: t.agent.label,
-            symbol: t.agent.symbol ?? null,
-          }
-        : null,
-      construction: t.construction
-        ? { code: t.construction.code, label: t.construction.label }
-        : null,
-    })),
-    manufacturers: manufacturers.map(mapManufacturer),
-  };
-
-  globalCatalogCache = { at: Date.now(), value };
+async function loadManufacturers() {
+  const cached = cache.extinguisherManufacturers;
+  if (cached && Date.now() - cached.at < GLOBAL_CATALOG_TTL_MS) return cached.value;
+  const value = await prisma.manufacturer.findMany({
+    select: {
+      id: true,
+      name: true,
+      supportedTypes: { select: { extinguisherTypeId: true } },
+    },
+  });
+  cache.extinguisherManufacturers = { at: Date.now(), value };
   return value;
 }
 
 /** Ručno poništavanje cachea nakon izmjene kataloga na platformi. */
 export function invalidateExtinguisherFormCatalog(): void {
-  globalCatalogCache = null;
+  delete cache.extinguisherManufacturers;
 }
 
 /**
@@ -118,21 +78,36 @@ export function invalidateExtinguisherFormCatalog(): void {
  */
 export async function loadExtinguisherFormCatalog(
   companyId: string,
+  existingManufacturerIds: string[] = [],
 ): Promise<ExtinguisherFormCatalog> {
-  const [global, auth] = await Promise.all([
-    loadGlobalCatalog(),
+  const [types, manufacturers, auth, usage] = await Promise.all([
+    loadExtinguisherTypes(),
+    loadManufacturers(),
     prisma.companyManufacturerAuthorization.findMany({
       where: { companyId, active: true },
       select: { manufacturerId: true },
     }),
+    // Isti kriterij kao brojač servisiranih stavki na nalogu.
+    prisma.$queryRaw<{ manufacturerId: string; count: number }[]>`
+      SELECT e."manufacturerId", COUNT(*)::int AS count
+      FROM "WorkOrderItem" i
+      JOIN "Extinguisher" e ON e.id = i."extinguisherId" AND e."companyId" = i."companyId"
+      WHERE i."companyId" = ${companyId} AND i."servicedAt" IS NOT NULL
+      GROUP BY e."manufacturerId"
+    `,
   ]);
 
   const authorized = new Set(auth.map((a) => a.manufacturerId));
+  const existing = new Set(existingManufacturerIds);
+  const counts = new Map(usage.map((row) => [row.manufacturerId, row.count]));
 
   return {
-    types: global.types,
-    // `global.manufacturers` je već sortiran po sortOrder pa nazivu.
-    fillManufacturers: global.manufacturers.filter((m) => authorized.has(m.id)),
-    editManufacturers: global.manufacturers,
+    types,
+    manufacturers: manufacturers
+      .filter((m) => authorized.has(m.id) || existing.has(m.id))
+      .map((m) => ({ ...m, authorized: authorized.has(m.id) }))
+      .sort((a, b) =>
+        (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.name.localeCompare(b.name, "hr"),
+      ),
   };
 }

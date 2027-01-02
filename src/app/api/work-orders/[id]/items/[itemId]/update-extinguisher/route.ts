@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { extinguisherSelectionError } from "@/lib/extinguisherSelection";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 import { reconcileWorkOrderStock } from "@/lib/workOrderStock";
@@ -46,18 +47,25 @@ export async function POST(
 
   const item = await prisma.workOrderItem.findUnique({
     where: { id: itemId },
-    select: { id: true, workOrderId: true, companyId: true, extinguisherId: true },
+    select: {
+      id: true, workOrderId: true, companyId: true,
+      extinguisher: { select: { id: true, companyId: true, manufacturerId: true, extinguisherTypeId: true } },
+    },
   });
   if (!item) return NextResponse.json({ error: "Stavka nije pronađena." }, { status: 404 });
   if (item.workOrderId !== id) return NextResponse.json({ error: "Stavka nije pronađena." }, { status: 404 });
   if (item.companyId !== session.companyId) return NextResponse.json({ error: "Nemate ovlasti." }, { status: 403 });
-  if (!item.extinguisherId) {
+  const current = item.extinguisher;
+  if (!current || current.companyId !== session.companyId) {
     return NextResponse.json({ error: "Stavka nema povezan aparat. Koristi Popuni za unos." }, { status: 400 });
   }
 
+  const error = await extinguisherSelectionError(session.companyId, { manufacturerId, extinguisherTypeId }, current);
+  if (error) return NextResponse.json({ error }, { status: 400 });
+
   await prisma.$transaction(async (tx) => {
     await tx.extinguisher.update({
-      where: { id: item.extinguisherId! },
+      where: { id: current.id, companyId: session.companyId },
       data: {
         manufacturerId,
         extinguisherTypeId,
