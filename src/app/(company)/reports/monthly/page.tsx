@@ -96,7 +96,7 @@ export default async function MonthlyReportPage({
           <h1 className="text-2xl font-semibold text-[#1d1d1f]">Plan servisa</h1>
           <p className="text-sm text-[#55565c]">{monthLabel(month)}</p>
         </div>
-        <Link className="btn btn-outline px-4" href="/dashboard">← Dashboard</Link>
+        <Link className="btn btn-outline px-4" href="/dashboard">← Pregled</Link>
       </div>
 
       {showSentBanner && (

@@ -58,7 +58,7 @@ export default function CompanySettingsForm(props: Props) {
 
       const redirectTo = (data?.redirectTo ?? "").toString().trim();
       if (redirectTo) {
-        showToast("Postavke spremljene. Preusmjeravam vas na Dashboard…", "success");
+        showToast("Postavke spremljene. Preusmjeravam vas na Pregled…", "success");
         window.location.href = redirectTo;
         return;
       }

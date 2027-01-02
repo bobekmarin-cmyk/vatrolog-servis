@@ -215,7 +215,7 @@ export default async function PlatformHealthPage() {
             Postavke →
           </Link>
           <Link href="/platform" className="text-sm font-medium text-[#55565c] hover:text-[#1d1d1f]">
-            ← Dashboard
+            ← Pregled
           </Link>
         </div>
       </div>

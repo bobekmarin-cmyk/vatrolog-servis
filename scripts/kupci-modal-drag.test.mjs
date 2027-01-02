@@ -213,7 +213,7 @@ async function exerciseCustomerDialog(page, path) {
 async function exerciseSharedModal(page) {
   await page.goto(`${base}/customers/new`, { waitUntil: "networkidle" });
   await page.locator("#name").fill("Nacrt za Modal");
-  await page.getByRole("main").getByRole("link", { name: "Dashboard" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Pregled" }).click();
   const dialog = page.getByRole("dialog", { name: "Nespremljene izmjene" });
   await dialog.waitFor();
   const message = dialog.getByText("Imaš nespremljene izmjene. Želiš napustiti stranicu?");

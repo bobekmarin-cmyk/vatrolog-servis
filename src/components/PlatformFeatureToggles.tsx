@@ -30,7 +30,7 @@ type Props = {
 };
 
 const MODULE_META: Record<string, { label: string; description: string; icon: LucideIcon }> = {
-  DASHBOARD: { label: "Dashboard", description: "Početna stranica sa statistikama i grafikonima", icon: LayoutDashboard },
+  DASHBOARD: { label: "Pregled", description: "Početna stranica sa statistikama i grafikonima", icon: LayoutDashboard },
   WORK_ORDERS: { label: "Radni nalozi", description: "Kreiranje, uređivanje i zaključavanje radnih naloga + otpremnice", icon: ClipboardList },
   WAREHOUSE: { label: "Skladište", description: "Skladište rezervnih dijelova i servisnih naljepnica", icon: Package },
   QR_LABELS: { label: "QR naljepnice", description: "Generator QR naljepnica za aparate (PDF za ispis)", icon: QrCode },

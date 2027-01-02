@@ -5,7 +5,7 @@ import PlatformShell, { type PlatformNavSection } from "@/components/PlatformShe
 
 const nav: PlatformNavSection[] = [
   {
-    items: [{ href: "/platform", label: "Dashboard", icon: "platform-dashboard" }],
+    items: [{ href: "/platform", label: "Pregled", icon: "platform-dashboard" }],
   },
   {
     label: "Serviseri",

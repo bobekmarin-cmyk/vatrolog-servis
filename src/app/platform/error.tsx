@@ -15,7 +15,7 @@ export default function PlatformAreaError({
       reset={reset}
       title="Platform stranica se nije učitala"
       homeHref="/platform"
-      homeLabel="Platform dashboard"
+      homeLabel="Pregled"
     />
   );
 }

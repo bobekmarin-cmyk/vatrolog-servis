@@ -73,7 +73,7 @@ export default async function CompanyLayout({ children }: { children: React.Reac
 
   const sectionsAll: NavSectionConfig[] = [
     {
-      items: [{ href: "/dashboard", label: "Dashboard", icon: "dashboard", featureKey: "DASHBOARD" }],
+      items: [{ href: "/dashboard", label: "Pregled", icon: "dashboard", featureKey: "DASHBOARD" }],
     },
     {
       title: "SERVIS",

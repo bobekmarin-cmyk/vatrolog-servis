@@ -60,7 +60,7 @@ export default async function EmailLogPage({
         </div>
         <div className="flex gap-2">
           <Link className="btn btn-outline px-4" href="/reports/monthly">Istek po mjesecima</Link>
-          <Link className="btn btn-outline px-4" href="/dashboard">← Dashboard</Link>
+          <Link className="btn btn-outline px-4" href="/dashboard">← Pregled</Link>
         </div>
       </div>
 
