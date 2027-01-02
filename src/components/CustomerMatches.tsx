@@ -169,8 +169,10 @@ export function useCustomerMatches(input: string, person: boolean, oib = "") {
   }
 
   const registryDone = Boolean(matches.registry) || Boolean(matches.registryError);
+  const registrySkipped = Boolean(local) && !localHits && !eligible && term.length >= 2 && !person && !validOib;
   const showNoResult = !person && !matches.manual && (
     matches.noneOfThese
+    || registrySkipped
     || (Boolean(local) && !localHits && registryDone && (matches.registry?.length === 0 || matches.registryUnavailable || Boolean(matches.registryError)))
   );
 

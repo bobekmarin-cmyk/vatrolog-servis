@@ -168,24 +168,24 @@ export default function BuildingEntryForm({
           <input type="hidden" name="newManagerCategory" value="MANAGER" />
         </>
       )}
-      <label className="label">Naziv zgrade</label>
-      <input className="input" value={draft.buildingName} onChange={(e) => patch({ buildingName: e.target.value })} />
+      <label className="label" htmlFor="buildingName">Naziv zgrade</label>
+      <input id="buildingName" className="input" value={draft.buildingName} onChange={(e) => patch({ buildingName: e.target.value })} />
       <div className="grid gap-3 @min-[28rem]:grid-cols-3">
         <div>
-          <label className="label">Ulica i broj</label>
-          <input className="input" value={draft.buildingStreet} onChange={(e) => patch({ buildingStreet: e.target.value })} />
+          <label className="label" htmlFor="buildingStreet">Ulica i broj</label>
+          <input id="buildingStreet" className="input" value={draft.buildingStreet} onChange={(e) => patch({ buildingStreet: e.target.value })} />
         </div>
         <div>
-          <label className="label">Poštanski broj</label>
-          <input className="input" value={draft.buildingPostalCode} onChange={(e) => patch({ buildingPostalCode: e.target.value })} />
+          <label className="label" htmlFor="buildingPostalCode">Poštanski broj</label>
+          <input id="buildingPostalCode" className="input" value={draft.buildingPostalCode} onChange={(e) => patch({ buildingPostalCode: e.target.value })} />
         </div>
         <div>
-          <label className="label">Grad</label>
-          <input className="input" value={draft.buildingCity} onChange={(e) => patch({ buildingCity: e.target.value })} />
+          <label className="label" htmlFor="buildingCity">Grad</label>
+          <input id="buildingCity" className="input" value={draft.buildingCity} onChange={(e) => patch({ buildingCity: e.target.value })} />
         </div>
       </div>
-      <label className="label">OIB zgrade (opcionalno)</label>
-      <input className="input" value={draft.buildingOib} onChange={(e) => patch({ buildingOib: e.target.value })} />
+      <label className="label" htmlFor="buildingOib">OIB zgrade (opcionalno)</label>
+      <input id="buildingOib" className="input" value={draft.buildingOib} onChange={(e) => patch({ buildingOib: e.target.value })} />
 
       <label className="label">Upravitelj</label>
       <input
@@ -222,17 +222,17 @@ export default function BuildingEntryForm({
       </button>
       {draft.createManager && !draft.managerCustomerId && (
         <div className="space-y-2">
-          <label className="label">OIB upravitelja</label>
-          <input className="input" value={draft.managerOib} onChange={(e) => void lookupManagerOib(e.target.value)} />
+          <label className="label" htmlFor="managerOib">OIB upravitelja</label>
+          <input id="managerOib" className="input" value={draft.managerOib} onChange={(e) => void lookupManagerOib(e.target.value)} />
           {lookupNote ? <p className="help">{lookupNote}</p> : null}
-          <label className="label">Naziv upravitelja</label>
-          <input className="input" value={draft.managerName} onChange={(e) => patch({ managerName: e.target.value })} />
-          <label className="label">Ulica upravitelja</label>
-          <input className="input" value={draft.managerStreet} onChange={(e) => patch({ managerStreet: e.target.value })} />
-          <label className="label">Poštanski broj upravitelja</label>
-          <input className="input" value={draft.managerPostalCode} onChange={(e) => patch({ managerPostalCode: e.target.value })} />
-          <label className="label">Grad upravitelja</label>
-          <input className="input" value={draft.managerCity} onChange={(e) => patch({ managerCity: e.target.value })} />
+          <label className="label" htmlFor="managerName">Naziv upravitelja</label>
+          <input id="managerName" className="input" value={draft.managerName} onChange={(e) => patch({ managerName: e.target.value })} />
+          <label className="label" htmlFor="managerStreet">Ulica upravitelja</label>
+          <input id="managerStreet" className="input" value={draft.managerStreet} onChange={(e) => patch({ managerStreet: e.target.value })} />
+          <label className="label" htmlFor="managerPostalCode">Poštanski broj upravitelja</label>
+          <input id="managerPostalCode" className="input" value={draft.managerPostalCode} onChange={(e) => patch({ managerPostalCode: e.target.value })} />
+          <label className="label" htmlFor="managerCity">Grad upravitelja</label>
+          <input id="managerCity" className="input" value={draft.managerCity} onChange={(e) => patch({ managerCity: e.target.value })} />
         </div>
       )}
       {draft.managerCustomerId ? <p className="help">Upravitelj: {draft.managerName}</p> : null}
