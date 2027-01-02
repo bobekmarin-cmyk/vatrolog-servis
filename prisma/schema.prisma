@@ -24,6 +24,38 @@ enum CustomerType {
   CRAFT
 }
 
+/// Kartica kupca. Stambena zgrada nije kategorija kupca: to je `Building`.
+enum CustomerCategory {
+  COMPANY
+  CRAFT
+  PUBLIC
+  ASSOCIATION
+  PERSON
+  OTHER
+  MANAGER
+}
+
+enum CustomerDataSource {
+  UNKNOWN
+  MANUAL
+  COURT
+  CTS
+  RNO
+  TJV
+  RKP
+}
+
+enum InvoiceTo {
+  BUILDING
+  MANAGER
+}
+
+enum ManagerInvoiceSuggestion {
+  ALWAYS_BUILDING
+  ALWAYS_MANAGER
+  BUILDING_IF_OIB_ELSE_MANAGER
+}
+
 enum WorkOrderStatus {
   DRAFT
   IN_PROGRESS
@@ -323,6 +355,11 @@ model Company {
 
   customers           Customer[]
   customerDepartments CustomerDepartment[]
+  buildingManagers    BuildingManager[]
+  buildings           Building[]
+  buildingManagements BuildingManagement[]
+  customerWriteRequests CustomerWriteRequest[]
+  customerDecisions   CustomerDecision[]
   workOrders          WorkOrder[]
   extinguishers       Extinguisher[]
   workOrderItems      WorkOrderItem[]
@@ -470,6 +507,13 @@ model Customer {
   companyId  String
   company    Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
   type       CustomerType
+  /// Null samo za nerazvrstane stare LEGAL kartice. Ne pogađati kategoriju.
+  category   CustomerCategory?
+  categoryReviewRequired Boolean @default(false)
+  categoryManuallySet    Boolean @default(false)
+  dataSource     CustomerDataSource @default(UNKNOWN)
+  sourceRecordKey String?
+  lastVerifiedAt DateTime?
   name       String
   shortName  String?
   /// Null samo za fizičku osobu bez OIB-a. Prazan string se ne sprema.
@@ -507,8 +551,14 @@ model Customer {
   /// Veza na korisnički portal (jedan kupac = najviše jedna veza s vlasnikom).
   ownerLink OwnerCustomerLink?
 
-  @@unique([companyId, oib])
+  managerProfile BuildingManager?
+  managedBuildings BuildingManagement[]
+  decisions CustomerDecision[]
+
+  @@unique([id, companyId])
+  @@index([companyId, oib])
   @@index([companyId])
+  @@index([companyId, category])
   @@index([deletedAt])
 }
 
@@ -534,6 +584,112 @@ model CustomerDepartment {
   @@unique([customerId, name])
   @@index([companyId])
   @@index([customerId])
+}
+
+/// Profil upravitelja: jedan Customer iste tvrtke. Matični podaci ostaju na kupcu.
+model BuildingManager {
+  id         String  @id @default(cuid())
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer @relation(fields: [customerId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  /// Odabrane adrese za dostavu; prazno znači koristi Customer.email.
+  deliveryEmails String?
+  invoiceSuggestion ManagerInvoiceSuggestion?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, customerId])
+  @@unique([customerId, companyId])
+  @@unique([id, companyId])
+  @@index([companyId])
+}
+
+/// Servisna lokacija stambene zgrade. Nije kupac i ne preuzima nalog.
+model Building {
+  id         String  @id @default(cuid())
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  /// Ručni naziv. Ne generirati iz adrese.
+  name       String
+  street     String?
+  postalCode String?
+  city       String?
+  address    String?
+  /// Vlastiti OIB zgrade. Nikad ne kopirati OIB upravitelja.
+  oib        String?
+  representativeName  String?
+  representativePhone String?
+  representativeEmail String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  managements BuildingManagement[]
+  workOrders  WorkOrder[]
+
+  @@unique([id, companyId])
+  @@index([companyId])
+  @@index([companyId, oib])
+  @@index([deletedAt])
+}
+
+/// Povijest upravljanja. Najviše jedna aktivna veza (endedAt IS NULL) po zgradi.
+model BuildingManagement {
+  id         String  @id @default(cuid())
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  buildingId String
+  building   Building @relation(fields: [buildingId, companyId], references: [id, companyId], onDelete: Restrict)
+  managerCustomerId String
+  manager    Customer @relation(fields: [managerCustomerId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  startedAt DateTime @default(now())
+  endedAt   DateTime?
+
+  workOrders WorkOrder[]
+
+  @@unique([id, companyId])
+  @@index([companyId, managerCustomerId])
+  @@index([companyId, buildingId, endedAt])
+  @@index([buildingId])
+}
+
+/// Idempotentni ključ spremanja po tvrtki, operaciji i zahtjevu.
+model CustomerWriteRequest {
+  id         String  @id @default(cuid())
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  operation  String
+  requestKey String
+  payloadHash String
+  resultJson Json
+  createdAt  DateTime @default(now())
+
+  @@unique([companyId, operation, requestKey])
+  @@index([companyId, createdAt])
+}
+
+/// Tko je odobrio nepotpuni unos, iznimku duplikata ili povijesno slanje.
+model CustomerDecision {
+  id         String  @id @default(cuid())
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  workOrderId String?
+  kind       String
+  actorAccountUserId String?
+  payload    Json
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([customerId])
+  @@index([workOrderId])
 }
 
 /**
@@ -968,11 +1124,23 @@ model WorkOrder {
 
   status WorkOrderStatus @default(DRAFT)
 
+  /// Kod zgrade ovo je upravitelj tog posla, ne zgrada.
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id])
 
   departmentId String?
   department   CustomerDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  /// Lokacija stambene zgrade. Isključivo s praznim departmentId.
+  buildingId String?
+  building   Building? @relation(fields: [buildingId, companyId], references: [id, companyId], onDelete: Restrict)
+  managementId String?
+  management   BuildingManagement? @relation(fields: [managementId, companyId], references: [id, companyId], onDelete: Restrict)
+  /// Izričit izbor na koga glasi račun. Obavezan prije zaključavanja naloga zgrade.
+  invoiceTo InvoiceTo?
+  /// Snimka stranaka pri zaključavanju. Stari nalozi mogu ostati prazni.
+  partySnapshot Json?
+  partySnapshotVersion Int?
 
   /// datum primitka (prije bio na Receipt)
   receivedAt DateTime
@@ -1046,6 +1214,9 @@ model WorkOrder {
   @@index([companyId, createdByAccountUserId])
   @@index([customerId])
   @@index([departmentId])
+  @@index([companyId, buildingId])
+  @@index([buildingId])
+  @@index([managementId])
   @@index([serviceLocationId])
   @@index([createdByAccountUserId])
   @@index([lockedById])
@@ -1088,6 +1259,8 @@ model WorkOrderPrimkaIssue {
   issuedAt       DateTime @default(now())
   pdfStoragePath String?
   filename       String?
+  partySnapshot  Json?
+  partySnapshotVersion Int?
 
   @@unique([workOrderId, version])
   @@index([workOrderId, issuedAt])
@@ -1175,6 +1348,8 @@ model DeliveryNote {
   acceptanceText       String?
   signedRegisterIssueId String?
   signatureRequestHash String?
+  partySnapshot Json?
+  partySnapshotVersion Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1227,6 +1402,11 @@ model DocumentMailJob {
   attempts       Int @default(0)
   recipients     String @default("")
   error          String?
+  /// Identitet upravitelja pri izdanju i stanje čekanja na potvrdu povijesnog slanja.
+  managerCustomerId String?
+  awaitingConfirmation Boolean @default(false)
+  confirmedAt    DateTime?
+  confirmedByAccountUserId String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -2163,6 +2343,9 @@ model WorkOrderInvoice {
 
   /// Zamrznuti PDF izdanog računa (isti storage kao otpremnica).
   pdfStoragePath String?
+  /// Snimka stvarno potvrđenog kupca računa i podataka poslanih integraciji.
+  invoicePartySnapshot Json?
+  invoiceTo InvoiceTo?
 
   createdByAccountUserId String?
   issuedAt               DateTime?

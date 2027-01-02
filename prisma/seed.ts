@@ -232,8 +232,8 @@ async function main() {
     skipDuplicates: true
   });
 
-  const customer = await prisma.customer.findUnique({
-    where: { companyId_oib: { companyId: company.id, oib: "12345678901" } }
+  const customer = await prisma.customer.findFirst({
+    where: { companyId: company.id, oib: "12345678901", deletedAt: null },
   });
 
   if (!customer) {
