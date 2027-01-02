@@ -10,11 +10,13 @@ export default function ReceiptCustomerDepartmentPicker({
   defaultCustomer,
   defaultDepartmentId = "",
   inlineCreate = false,
+  buildingSelected = false,
   onBlockingChange,
 }: {
   defaultCustomer?: CustomerDTO | null;
   defaultDepartmentId?: string;
   inlineCreate?: boolean;
+  buildingSelected?: boolean;
   onBlockingChange?: (blocked: boolean) => void;
 }) {
   const [customerId, setCustomerId] = useState<string>(defaultCustomer?.id ?? "");
@@ -77,8 +79,8 @@ export default function ReceiptCustomerDepartmentPicker({
     };
   }, [customerId, retry]);
 
-  const needsDept = departments.length > 0;
-  const showDeptBlock = Boolean(customerId) && (loading || failed || needsDept);
+  const needsDept = departments.length > 0 && !buildingSelected;
+  const showDeptBlock = Boolean(customerId) && !buildingSelected && (loading || failed || needsDept);
   const blocked = customerBlocked || (inlineCreate && showDeptBlock && (loading || failed || !departmentId));
   useEffect(() => {
     onBlockingChange?.(blocked);
@@ -95,7 +97,7 @@ export default function ReceiptCustomerDepartmentPicker({
         }}
       />
 
-      <input type="hidden" name="departmentId" value={departmentId} />
+      <input type="hidden" name="departmentId" value={buildingSelected ? "" : departmentId} />
 
       {showDeptBlock ? (
         <div>

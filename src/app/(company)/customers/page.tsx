@@ -12,13 +12,148 @@ const PAGE_SIZE = 100;
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ created?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ created?: string; q?: string; page?: string; category?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
-  const { created, q, page: pageStr } = await searchParams;
+  const { created, q, page: pageStr, category: categoryRaw } = await searchParams;
   const query = (q ?? "").trim();
+  const category = (categoryRaw ?? "").trim().toUpperCase();
   const pageNum = Math.max(1, Number.parseInt(pageStr ?? "1", 10) || 1);
+
+  if (category === "BUILDING") {
+    const buildingWhere = {
+      companyId: session.companyId,
+      deletedAt: null,
+      ...(query
+        ? {
+            OR: [
+              { name: { contains: query, mode: "insensitive" as const } },
+              { address: { contains: query, mode: "insensitive" as const } },
+              { city: { contains: query, mode: "insensitive" as const } },
+              { oib: { contains: query } },
+              {
+                managements: {
+                  some: {
+                    endedAt: null,
+                    manager: {
+                      OR: [
+                        { name: { contains: query, mode: "insensitive" as const } },
+                        { oib: { contains: query } },
+                      ],
+                    },
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+    const [buildingTotal, buildings] = await Promise.all([
+      prisma.building.count({ where: buildingWhere }),
+      prisma.building.findMany({
+        where: buildingWhere,
+        orderBy: { name: "asc" },
+        skip: (pageNum - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+        include: {
+          managements: {
+            where: { endedAt: null },
+            take: 1,
+            include: { manager: { select: { id: true, name: true, shortName: true, oib: true } } },
+          },
+        },
+      }),
+    ]);
+
+    return (
+      <main className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold text-[#1d1d1f]">Kupci</h1>
+          <Link className="btn btn-outline px-4" href="/customers/managers">
+            Upravitelji zgrada
+          </Link>
+        </div>
+        <form className="flex flex-wrap items-center justify-end gap-2" method="get">
+          <input type="hidden" name="category" value="BUILDING" />
+          <input
+            name="q"
+            className="input h-9 w-[220px] sm:w-[280px] lg:w-[340px]"
+            defaultValue={query}
+            placeholder="Pretraži zgrade ili upravitelja..."
+            autoComplete="off"
+          />
+          <button type="submit" className="btn btn-primary h-9 px-3">Traži</button>
+          <Link href="/customers" className="btn btn-outline h-9 px-3">Svi kupci</Link>
+        </form>
+        <p className="text-sm text-[#55565c]">
+          Filtar Stambena zgrada prikazuje lokacije. Zgrade se ne broje kao dodatni kupci.
+        </p>
+        <section className="surface">
+          <Pagination
+            basePath="/customers"
+            params={{ q: query, category: "BUILDING" }}
+            page={pageNum}
+            pageSize={PAGE_SIZE}
+            total={buildingTotal}
+          />
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-[#f6f6f5]">
+                <tr className="text-left">
+                  <th className="px-2 py-2">Zgrada</th>
+                  <th className="px-2 py-2">OIB zgrade</th>
+                  <th className="px-2 py-2">Adresa</th>
+                  <th className="px-2 py-2">Upravitelj</th>
+                  <th className="px-2 py-2 text-right">Akcija</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {buildings.map((building) => {
+                  const manager = building.managements[0]?.manager;
+                  return (
+                    <tr key={building.id} className="hover:bg-[#f6f6f5]">
+                      <td className="px-2 py-2 font-medium">{building.name}</td>
+                      <td className="px-2 py-2 font-mono">{customerOibLabel(building.oib)}</td>
+                      <td className="px-2 py-2">{customerAddressLabel(building.address)}</td>
+                      <td className="px-2 py-2">
+                        {manager ? (
+                          <Link className="text-[#b41238] hover:underline" href={`/customers/managers/${manager.id}`}>
+                            {manager.shortName ?? manager.name}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-2 py-2 text-right">
+                        {manager ? (
+                          <Link
+                            className="text-[#b41238] hover:underline"
+                            href={`/work-orders/new?customerId=${manager.id}&buildingId=${building.id}`}
+                          >
+                            Novi nalog
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {buildings.length === 0 ? (
+                  <tr>
+                    <td className="px-4 py-6 text-center text-sm text-[#55565c]" colSpan={5}>
+                      Nema zgrada za ovaj filtar.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   const where = {
     companyId: session.companyId,
@@ -67,9 +202,14 @@ export default async function CustomersPage({
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-[#1d1d1f]">Kupci</h1>
-        <Link className="btn btn-primary px-4" href="/customers/new">
-          + Novi kupac
-        </Link>
+        <div className="flex gap-2">
+          <Link className="btn btn-outline px-4" href="/customers?category=BUILDING">
+            Stambena zgrada
+          </Link>
+          <Link className="btn btn-primary px-4" href="/customers/new">
+            + Novi kupac
+          </Link>
+        </div>
       </div>
 
       <form className="flex flex-wrap items-center justify-end gap-2" method="get">

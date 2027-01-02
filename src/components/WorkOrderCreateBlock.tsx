@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import ReceiptFormClient from "@/components/ReceiptFormClient";
 import ReceiptCustomerDepartmentPicker from "@/components/ReceiptCustomerDepartmentPicker";
+import WorkOrderBuildingFields from "@/components/WorkOrderBuildingFields";
 import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 const WorkOrderCreateBlockContext = createContext<{
@@ -47,15 +48,21 @@ export function WorkOrderCreateForm({
 
 export function WorkOrderCreateCustomerPicker({
   defaultCustomer,
+  buildingId,
 }: {
   defaultCustomer?: CustomerDTO | null;
+  buildingId?: string | null;
 }) {
   const ctx = useContext(WorkOrderCreateBlockContext);
   return (
-    <ReceiptCustomerDepartmentPicker
-      defaultCustomer={defaultCustomer}
-      inlineCreate
-      onBlockingChange={ctx?.setBlocked}
-    />
+    <div className="space-y-3">
+      <ReceiptCustomerDepartmentPicker
+        defaultCustomer={defaultCustomer}
+        inlineCreate
+        buildingSelected={Boolean(buildingId)}
+        onBlockingChange={ctx?.setBlocked}
+      />
+      <WorkOrderBuildingFields buildingId={buildingId} />
+    </div>
   );
 }

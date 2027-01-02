@@ -22,6 +22,8 @@ export async function POST(
       id: true,
       companyId: true,
       status: true,
+      buildingId: true,
+      invoiceTo: true,
     },
   });
   if (!order) return NextResponse.json({ error: "Nalog nije pronađen." }, { status: 404 });
@@ -36,6 +38,11 @@ export async function POST(
     return wantsJson
       ? NextResponse.json({ ok: true, alreadyLocked: true })
       : redirectRelative(`/work-orders/${id}`, 307);
+  }
+
+  if (order.buildingId && order.invoiceTo !== "BUILDING" && order.invoiceTo !== "MANAGER") {
+    const message = "Prije zaključavanja potvrdite na koga glasi račun.";
+    return NextResponse.json({ error: message, reason: "invoice_to_required" }, { status: 409 });
   }
 
   const items = await prisma.workOrderItem.findMany({

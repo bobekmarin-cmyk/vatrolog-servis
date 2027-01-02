@@ -9,6 +9,7 @@ import { formatDateDdMmYyyy } from "@/lib/dateFormat";
 import { calcValidUntil, formatValidUntilHR } from "@/lib/validity";
 import { resolveExtStatus } from "@/lib/extinguisherStatus";
 import CustomerExtinguisherTable from "@/components/CustomerExtinguisherTable";
+import { listExtinguisherPlacements } from "@/lib/extinguisherOwnership";
 
 export default async function CustomerAnalyticsPage({ params }: { params: Promise<{ customerId: string }> }) {
   const session = await getSession();
@@ -21,18 +22,25 @@ export default async function CustomerAnalyticsPage({ params }: { params: Promis
   });
   if (!customer) notFound();
 
-  const items = await prisma.workOrderItem.findMany({
-    where: {
-      workOrder: { customerId, companyId: session.companyId },
-      extinguisherId: { not: null },
-      servicedAt: { not: null },
-    },
-    orderBy: { servicedAt: "desc" },
-    include: {
-      extinguisher: { include: { manufacturer: true, type: { include: { agent: true, construction: true } } } },
-      workOrder: { select: { id: true, orderNumber: true } },
-    },
-  });
+  const placements = await listExtinguisherPlacements(session.companyId);
+  const currentIds = placements
+    .filter((row) => row.currentCustomerId === customerId)
+    .map((row) => row.extinguisherId);
+
+  const items = currentIds.length
+    ? await prisma.workOrderItem.findMany({
+        where: {
+          companyId: session.companyId,
+          extinguisherId: { in: currentIds },
+          servicedAt: { not: null },
+        },
+        orderBy: { servicedAt: "desc" },
+        include: {
+          extinguisher: { include: { manufacturer: true, type: { include: { agent: true, construction: true } } } },
+          workOrder: { select: { id: true, orderNumber: true } },
+        },
+      })
+    : [];
 
   const extMap = new Map<string, typeof items[number]>();
   for (const item of items) {
@@ -146,7 +154,9 @@ export default async function CustomerAnalyticsPage({ params }: { params: Promis
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-[#1d1d1f]">{customerDisplayName(customer)}</h1>
-          <p className="text-sm text-[#55565c]">Analitika aparata</p>
+          <p className="text-sm text-[#55565c]">
+            Analitika aparata po aktualnoj lokaciji. Broj servisa ostaje na kupcu naloga.
+          </p>
         </div>
         <div className="flex gap-2">
           <Link className="btn btn-outline px-4" href={`/customers/${customerId}`}>Uredi kupca</Link>

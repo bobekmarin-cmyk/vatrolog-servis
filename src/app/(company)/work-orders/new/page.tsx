@@ -22,13 +22,14 @@ function toInputDate(d: Date) {
 export default async function NewWorkOrderPage({
   searchParams,
 }: {
-  searchParams: Promise<{ customerId?: string; created?: string }>;
+  searchParams: Promise<{ customerId?: string; created?: string; buildingId?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
 
   const sp = await searchParams;
   const preselectId = (sp.customerId ?? "").trim();
+  const buildingId = (sp.buildingId ?? "").trim();
   const justCreated = sp.created === "1";
 
   let defaultCustomer:
@@ -43,9 +44,18 @@ export default async function NewWorkOrderPage({
       }
     | null = null;
 
-  if (preselectId) {
+  let resolvedCustomerId = preselectId;
+  if (!resolvedCustomerId && buildingId) {
+    const management = await prisma.buildingManagement.findFirst({
+      where: { buildingId, companyId: session.companyId, endedAt: null, building: { deletedAt: null } },
+      select: { managerCustomerId: true },
+    });
+    if (management) resolvedCustomerId = management.managerCustomerId;
+  }
+
+  if (resolvedCustomerId) {
     const c = await prisma.customer.findFirst({
-      where: { id: preselectId, companyId: session.companyId },
+      where: { id: resolvedCustomerId, companyId: session.companyId },
       select: {
         id: true,
         name: true,
@@ -132,7 +142,7 @@ export default async function NewWorkOrderPage({
             </div>
 
             <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
-              <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} />
+              <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} buildingId={buildingId || null} />
             </div>
           </div>
 
