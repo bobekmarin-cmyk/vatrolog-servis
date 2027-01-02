@@ -3,15 +3,13 @@ import { prisma } from "@/lib/prisma";
 export type ExtinguisherFormManufacturer = {
   id: string;
   name: string;
-  supportedTypes: { extinguisherTypeId: string }[];
+  supportedTypes: { extinguisherTypeId: string; favorite: boolean; sortOrder: number }[];
 };
 
 export type ExtinguisherFormType = {
   id: string;
   name: string;
   code: string;
-  favorite: boolean;
-  sortOrder: number;
   agent: { code: string; label: string; symbol: string | null } | null;
   construction: { code: string; label: string } | null;
 };
@@ -31,45 +29,16 @@ export type ExtinguisherEditInitial = {
   serviceLocationText: string | null;
 };
 
-// Redoslijed uvijek čitamo iz baze, čak i kad drugi proces promijeni favorite.
-export function loadExtinguisherTypes() {
+function loadExtinguisherTypes() {
   return prisma.extinguisherType.findMany({
-    orderBy: [{ favorite: "desc" }, { sortOrder: "asc" }, { code: "asc" }, { id: "asc" }],
     select: {
       id: true,
       name: true,
       code: true,
-      favorite: true,
-      sortOrder: true,
       agent: { select: { code: true, label: true, symbol: true } },
       construction: { select: { code: true, label: true } },
     },
   });
-}
-
-// Samo globalne veze proizvođač → tip (desetci tisuća redaka) dijele cache.
-const GLOBAL_CATALOG_TTL_MS = 5 * 60 * 1000;
-const cache = globalThis as typeof globalThis & {
-  extinguisherManufacturers?: { at: number; value: ExtinguisherFormManufacturer[] };
-};
-
-async function loadManufacturers() {
-  const cached = cache.extinguisherManufacturers;
-  if (cached && Date.now() - cached.at < GLOBAL_CATALOG_TTL_MS) return cached.value;
-  const value = await prisma.manufacturer.findMany({
-    select: {
-      id: true,
-      name: true,
-      supportedTypes: { select: { extinguisherTypeId: true } },
-    },
-  });
-  cache.extinguisherManufacturers = { at: Date.now(), value };
-  return value;
-}
-
-/** Ručno poništavanje cachea nakon izmjene kataloga na platformi. */
-export function invalidateExtinguisherFormCatalog(): void {
-  delete cache.extinguisherManufacturers;
 }
 
 /**
@@ -80,12 +49,23 @@ export async function loadExtinguisherFormCatalog(
   companyId: string,
   existingManufacturerIds: string[] = [],
 ): Promise<ExtinguisherFormCatalog> {
-  const [types, manufacturers, auth, usage] = await Promise.all([
+  const authorization = { companyId, active: true };
+  const [types, manufacturers, usage] = await Promise.all([
     loadExtinguisherTypes(),
-    loadManufacturers(),
-    prisma.companyManufacturerAuthorization.findMany({
-      where: { companyId, active: true },
-      select: { manufacturerId: true },
+    // Učitaj samo potrebne veze, bez procesnog cachea koji bi skrivao izmjene favorita.
+    prisma.manufacturer.findMany({
+      where: {
+        OR: [{ authorizations: { some: authorization } }, { id: { in: existingManufacturerIds } }],
+      },
+      select: {
+        id: true,
+        name: true,
+        authorizations: { where: authorization, select: { id: true } },
+        supportedTypes: {
+          select: { extinguisherTypeId: true, favorite: true, sortOrder: true },
+          orderBy: [{ favorite: "desc" }, { sortOrder: "asc" }, { extinguisherTypeId: "asc" }],
+        },
+      },
     }),
     // Isti kriterij kao brojač servisiranih stavki na nalogu.
     prisma.$queryRaw<{ manufacturerId: string; count: number }[]>`
@@ -97,15 +77,12 @@ export async function loadExtinguisherFormCatalog(
     `,
   ]);
 
-  const authorized = new Set(auth.map((a) => a.manufacturerId));
-  const existing = new Set(existingManufacturerIds);
   const counts = new Map(usage.map((row) => [row.manufacturerId, row.count]));
 
   return {
     types,
     manufacturers: manufacturers
-      .filter((m) => authorized.has(m.id) || existing.has(m.id))
-      .map((m) => ({ ...m, authorized: authorized.has(m.id) }))
+      .map(({ authorizations, ...m }) => ({ ...m, authorized: authorizations.length > 0 }))
       .sort((a, b) =>
         (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.name.localeCompare(b.name, "hr"),
       ),

@@ -54,6 +54,8 @@ export default async function PlatformManufacturerDetailPage({
 
   const typeRows = manufacturer.supportedTypes.map((r) => ({
     manufacturerId: r.manufacturerId,
+    favorite: r.favorite,
+    sortOrder: r.sortOrder,
     extinguisherType: {
       id: r.extinguisherType.id,
       code: r.extinguisherType.code,
@@ -108,7 +110,7 @@ export default async function PlatformManufacturerDetailPage({
   }));
 
   return (
-    <main className="max-w-6xl space-y-6">
+    <main className="min-w-0 max-w-6xl space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <Link className="text-sm text-[#55565c] hover:text-[#1d1d1f]" href="/platform/manufacturers">

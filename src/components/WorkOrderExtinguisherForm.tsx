@@ -7,9 +7,9 @@ import { useEffect, useState, type RefObject } from "react";
 import type {
   ExtinguisherEditInitial,
   ExtinguisherFormCatalog,
-  ExtinguisherFormType,
 } from "@/lib/extinguisherFormCatalog";
-import { formatTypeChoice } from "@/lib/formatExtinguisherType";
+import { groupManufacturerTypes } from "@/lib/extinguisherTypeGroups";
+import { formatAgentLabel, formatTypeChoice } from "@/lib/formatExtinguisherType";
 
 type Lookup = Pick<
   ExtinguisherEditInitial,
@@ -56,69 +56,77 @@ function CodePreview({ code, typeId }: { code: string; typeId: string }) {
 }
 
 function TypePicker({
-  types,
+  groups,
   value,
+  previousLabel,
   disabled,
   onChange,
 }: {
-  types: ExtinguisherFormType[];
+  groups: ReturnType<typeof groupManufacturerTypes>;
   value: string;
+  previousLabel?: string;
   disabled: boolean;
   onChange: (id: string) => void;
 }) {
-  const favorites = types.filter((type) => type.favorite);
-  const others = types.filter((type) => !type.favorite);
-  const hasFavorites = favorites.length > 0;
+  const hasFavorites = groups.buttons.some((group) => group.favorites.length);
   return (
     <>
       {hasFavorites && (
-        <div className="mt-1.5 mb-1 flex flex-wrap gap-2">
-          {favorites.map((type) => {
-            const selected = type.id === value;
-            const { main, meta } = formatTypeChoice(type);
-            return (
-              <button
-                key={type.id}
-                type="button"
-                aria-pressed={selected}
-                disabled={disabled}
-                onClick={() => onChange(type.id)}
-                className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b41238] ${
-                  selected
-                    ? "border-[#b41238] bg-[#b41238] text-white"
-                    : "border-[#dadadd] bg-white text-[#1d1d1f] enabled:hover:border-[#b41238] enabled:hover:bg-[#fff2f4]"
-                }`}
-              >
-                {selected ? (
-                  <Check size={15} strokeWidth={3} aria-hidden />
-                ) : (
-                  <Star size={13} className="text-[#b41238]" fill="currentColor" aria-hidden />
-                )}
-                <span className="break-all font-semibold">{main}</span>
-                {meta && <span className={`text-xs ${selected ? "" : "text-[#55565c]"}`}>{meta}</span>}
-              </button>
-            );
-          })}
+        <div className="mt-1.5 mb-3 grid grid-cols-3 gap-1.5 sm:gap-3">
+          {groups.buttons.map(({ code, label, favorites }) => (
+            <div key={code} role="group" aria-label={label} className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-center text-xs font-semibold text-[#55565c] [overflow-wrap:anywhere]">{label}</span>
+              {!favorites.length && <span className="text-center text-[#76767a]">—</span>}
+              {favorites.map((type) => {
+                const selected = type.id === value;
+                return (
+                  <button
+                    key={type.id}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={disabled}
+                    onClick={() => onChange(type.id)}
+                    className={`flex min-h-11 items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b41238] sm:gap-2 ${
+                      selected
+                        ? "border-[#b41238] bg-[#b41238] text-white"
+                        : "border-[#dadadd] bg-white text-[#1d1d1f] enabled:hover:border-[#b41238] enabled:hover:bg-[#fff2f4]"
+                    }`}
+                  >
+                    {selected ? (
+                      <Check size={15} className="shrink-0" strokeWidth={3} aria-hidden />
+                    ) : (
+                      <Star size={13} className="shrink-0 text-[#b41238]" fill="currentColor" aria-hidden />
+                    )}
+                    <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+                      {type.code}
+                      <span className={`block text-xs font-normal ${selected ? "" : "text-[#55565c]"}`}>
+                        {formatAgentLabel(type.agent)}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       )}
-      {others.length > 0 && (
-        <select
-          className="select"
-          aria-label={hasFavorites ? "Ostali tipovi aparata" : "Tip aparata"}
-          disabled={disabled}
-          value={others.some((type) => type.id === value) ? value : ""}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          <option value="" disabled>
-            {hasFavorites ? "Ostali tipovi aparata" : "Odaberi tip aparata"}
-          </option>
-          {others.map((type) => (
-            <option key={type.id} value={type.id}>
-              {formatTypeChoice(type).label}
-            </option>
-          ))}
-        </select>
-      )}
+      <select
+        className="select min-w-0 max-w-full"
+        aria-label="Svi tipovi aparata"
+        disabled={disabled}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="" disabled>Svi tipovi aparata</option>
+        {previousLabel && <option value={value} disabled>{previousLabel} (izvan ponude)</option>}
+        {groups.options.map(({ code, label, types }) => (
+          <optgroup key={code} label={label}>
+            {types.map((type) => (
+              <option key={type.id} value={type.id}>{formatTypeChoice(type).label}</option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
     </>
   );
 }
@@ -176,12 +184,14 @@ export default function WorkOrderExtinguisherForm({
 
   const manufacturers = catalog.manufacturers.filter((m) => m.authorized || m.id === initial?.manufacturerId);
   const selected = manufacturers.find((m) => m.id === (lookup?.manufacturerId ?? manufacturerId));
-  const supported = new Set(selected?.supportedTypes.map((s) => s.extinguisherTypeId));
-  const types = catalog.types.filter((t) => supported.has(t.id));
+  const groups = groupManufacturerTypes(catalog.types, selected?.supportedTypes ?? []);
   const selectedTypeId = lookup?.extinguisherTypeId ?? typeId;
   const originalPair =
     initial && selected?.id === initial.manufacturerId && selectedTypeId === initial.extinguisherTypeId;
-  const supportedPair = supported.has(selectedTypeId);
+  const supportedPair = groups.options.some((group) => group.types.some((type) => type.id === selectedTypeId));
+  const previous = originalPair && !supportedPair
+    ? catalog.types.find((type) => type.id === selectedTypeId)
+    : undefined;
   const canSubmit = code
     ? !!lookup && supportedPair
     : !!selected && (supportedPair || !!originalPair) && !!serial.trim() && /^(19|20)\d{2}$/.test(year);
@@ -296,15 +306,21 @@ export default function WorkOrderExtinguisherForm({
           ))}
         </select>
       </div>
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="label">Tip aparata</legend>
         <input type="hidden" name="extinguisherTypeId" value={selectedTypeId} />
         {!selected ? (
           <p className="help">Prvo odaberi proizvođača.</p>
-        ) : !types.length ? (
+        ) : !groups.options.length && !previous ? (
           <p className="help">Ovaj proizvođač nema unesene tipove aparata.</p>
         ) : (
-          <TypePicker types={types} value={selectedTypeId} disabled={!!lookup} onChange={setTypeId} />
+          <TypePicker
+            groups={groups}
+            value={supportedPair || previous ? selectedTypeId : ""}
+            previousLabel={previous && formatTypeChoice(previous).label}
+            disabled={!!lookup || !groups.options.length}
+            onChange={setTypeId}
+          />
         )}
         {originalPair && !supportedPair && (
           <p className="help">Postojeći tip više nije u ponudi. Možeš ga zadržati.</p>

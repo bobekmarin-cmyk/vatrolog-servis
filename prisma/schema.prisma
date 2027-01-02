@@ -741,6 +741,10 @@ model ManufacturerExtinguisherType {
   extinguisherTypeId String
   extinguisherType   ExtinguisherType @relation(fields: [extinguisherTypeId], references: [id], onDelete: Cascade)
 
+  /// Brzi odabir na nalogu; redoslijed se uređuje unutar izvedbe proizvođača.
+  favorite  Boolean @default(false)
+  sortOrder Int     @default(autoincrement())
+
   createdAt DateTime @default(now())
 
   @@id([manufacturerId, extinguisherTypeId])
@@ -796,7 +800,7 @@ model ExtinguisherType {
   code String
   name String
 
-  /// Globalni redoslijed u obrascu; novi tipovi idu na kraj.
+  /// Arhiva globalnih postavki prije prijenosa na ManufacturerExtinguisherType.
   favorite  Boolean @default(false)
   sortOrder Int     @default(autoincrement())
 

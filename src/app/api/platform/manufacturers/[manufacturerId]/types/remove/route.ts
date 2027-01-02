@@ -2,7 +2,6 @@ import { prisma } from "@/lib/prisma";
 import { getPlatformSession } from "@/lib/platformAuth";
 import { NextResponse } from "next/server";
 import { syncCompanyServiceCatalog } from "@/lib/companyServiceCatalog";
-import { invalidateExtinguisherFormCatalog } from "@/lib/extinguisherFormCatalog";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 export async function POST(
@@ -73,7 +72,6 @@ export async function POST(
     //    više ne odgovara nijedan live tip.
     await syncCompanyServiceCatalog(tx, {});
   });
-  invalidateExtinguisherFormCatalog();
 
   // 5) Audit log (izvan transakcije, fire-and-forget logika).
   try {
