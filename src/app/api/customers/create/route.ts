@@ -5,8 +5,18 @@ import { getSession } from "@/lib/auth";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { redirectRelative } from "@/lib/httpRedirect";
 import { CustomerIdentityError } from "@/lib/customerIdentity";
-import { createTenantCustomer, identityFromForm } from "@/lib/customerWrite";
+import {
+  createTenantCustomer,
+  customerWriteErrorBody,
+  customerWriteErrorStatus,
+  identityFromForm,
+  writeOptionsFromForm,
+} from "@/lib/customerWrite";
 import { EmailListError, normalizeEmailList } from "@/lib/emailAddresses";
+
+function wantsJson(req: Request) {
+  return (req.headers.get("accept") ?? "").includes("application/json");
+}
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -15,6 +25,7 @@ export async function POST(req: Request) {
   const form = await req.formData();
   const autoNotify = form.get("autoNotify") === "on" || form.get("autoNotify") === "true";
   const from = String(form.get("from") ?? "").trim();
+  const json = wantsJson(req);
 
   const deptNames = (form.getAll("deptName") as unknown[]).map((x) => String(x ?? "").trim());
   const deptContactPeople = (form.getAll("deptContactPerson") as unknown[]).map((x) => String(x ?? "").trim());
@@ -25,8 +36,14 @@ export async function POST(req: Request) {
     let createdId = "";
     let createdName = "";
     let createdOib: string | null = null;
+    const options = {
+      ...writeOptionsFromForm(form),
+      autoNotify,
+      actorAccountUserId: session.accountUserId,
+      operation: "customers.create",
+    };
     await prisma.$transaction(async (tx) => {
-      const c = await createTenantCustomer(tx, session.companyId, identityFromForm(form), { autoNotify });
+      const c = await createTenantCustomer(tx, session.companyId, identityFromForm(form), options);
       createdId = c.id;
       createdName = c.name;
       createdOib = c.oib;
@@ -68,17 +85,18 @@ export async function POST(req: Request) {
       userAgent: audit.userAgent,
     });
 
-    if (from === "work-order-new") {
-      return redirectRelative(`/work-orders/new?customerId=${encodeURIComponent(createdId)}&created=1`, 303);
-    }
-
-    return redirectRelative("/customers?created=1", 303);
+    const redirectTo =
+      from === "work-order-new"
+        ? `/work-orders/new?customerId=${encodeURIComponent(createdId)}&created=1`
+        : "/customers?created=1";
+    if (json) return NextResponse.json({ ok: true, redirectTo, customer: { id: createdId } });
+    return redirectRelative(redirectTo, 303);
   } catch (e: unknown) {
+    const body = customerWriteErrorBody(e);
+    const status = customerWriteErrorStatus(e);
+    if (body && status) return NextResponse.json(body, { status });
     if (e instanceof CustomerIdentityError || e instanceof EmailListError) {
       return NextResponse.json({ error: e.message }, { status: e.message.includes("već postoji") ? 409 : 400 });
-    }
-    if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
-      return NextResponse.json({ error: "Kupac s tim OIB-om već postoji u tvrtki." }, { status: 409 });
     }
     return NextResponse.json({ error: "Greška kod kreiranja kupca." }, { status: 400 });
   }

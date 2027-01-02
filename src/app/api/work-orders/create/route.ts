@@ -6,7 +6,13 @@ import { ReceiptDeliveryMode } from "@prisma/client";
 import { apiErrorMessage } from "@/lib/apiErrors";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { CustomerIdentityError, presentOib } from "@/lib/customerIdentity";
-import { createTenantCustomer, findCustomerByPresentOib, identityFromForm } from "@/lib/customerWrite";
+import {
+  createTenantCustomer,
+  customerWriteErrorBody,
+  customerWriteErrorStatus,
+  identityFromForm,
+  writeOptionsFromForm,
+} from "@/lib/customerWrite";
 import { ensureInitialPrimkaIssued } from "@/lib/primkaIssue";
 import { isBuildingError } from "@/lib/buildingErrors";
 import {
@@ -171,21 +177,17 @@ export async function POST(req: Request) {
         managementId = resolved.managementId;
         createdCustomerId = resolved.createdCustomerId;
       } else if (!customerId && createCustomer && newCustomerIdentity) {
-        const present = presentOib(newCustomerIdentity.oib);
-        const existingByOib = present
-          ? await findCustomerByPresentOib(tx, session.companyId, present)
-          : null;
-        if (existingByOib) {
-          customerId = existingByOib.id;
-        } else {
-          const created = await createTenantCustomer(tx, session.companyId, newCustomerIdentity);
-          customerId = created.id;
-          createdCustomerId = created.id;
-        }
+        const created = await createTenantCustomer(tx, session.companyId, newCustomerIdentity, {
+          ...writeOptionsFromForm(form, "newCustomer"),
+          actorAccountUserId: session.accountUserId,
+          operation: "work-orders.create",
+        });
+        customerId = created.id;
+        createdCustomerId = created.id;
       }
 
       const customer = await tx.customer.findFirst({
-        where: { id: customerId, companyId: session.companyId },
+        where: { id: customerId, companyId: session.companyId, deletedAt: null },
         select: { id: true },
       });
       if (!customer) throw new Error("CUSTOMER_NOT_FOUND");
@@ -359,11 +361,13 @@ export async function POST(req: Request) {
     if (isBuildingError(e)) {
       return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
     }
+    const writeBody = customerWriteErrorBody(e);
+    const writeStatus = customerWriteErrorStatus(e);
+    if (writeBody && writeStatus) {
+      return NextResponse.json(writeBody, { status: writeStatus });
+    }
     if (e instanceof CustomerIdentityError) {
       return NextResponse.json({ error: e.message }, { status: e.message.includes("već postoji") ? 409 : 400 });
-    }
-    if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
-      return NextResponse.json({ error: "Kupac s tim OIB-om već postoji u tvrtki." }, { status: 409 });
     }
     return NextResponse.json(
       { error: apiErrorMessage(e, "Greška kod kreiranja radnog naloga.") },

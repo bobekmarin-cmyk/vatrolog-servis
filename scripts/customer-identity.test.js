@@ -97,17 +97,20 @@ test("Sudreg name candidates never imply a selected OIB or a confirmed missing s
 
 test("an exact active match in this company skips Sudreg and returns the selected customer", async (t) => {
   const customer = { id: "customer", name: "Primjer", oib };
-  const db = { customer: { findFirst: ({ where }) => {
-    assert.deepEqual(where, { companyId: "company", deletedAt: null, oib });
-    return customer;
+  const db = { customer: { findMany: ({ where }) => {
+    assert.equal(where.companyId, "company");
+    assert.equal(where.deletedAt, null);
+    assert.equal(where.oib, oib);
+    return [customer];
   } } };
   const existingCustomer = await findCustomerByPresentOib(db, "company", oib);
   const request = t.mock.method(globalThis, "fetch", async (url) => {
     assert.equal(url, `/api/customers/oib-availability?oib=${oib}`);
-    return Response.json({ available: false, existingCustomer });
+    return Response.json({ available: false, matches: [existingCustomer], existingCustomer });
   });
   const result = await lookupCustomer(oib, "create", new AbortController().signal);
-  assert.deepEqual(result, { kind: "existing", customer });
+  assert.equal(result.kind, "existing");
+  assert.equal(result.customer.id, customer.id);
   assert.equal(request.mock.callCount(), 1);
 });
 
@@ -116,7 +119,7 @@ test("invalid, failed, malformed and cancelled availability checks never reach S
   const replies = [
     Response.json({ code: "SUBJECT_NOT_FOUND" }, { status: 404 }),
     Response.json({}),
-    Response.json({ available: false, existingCustomer: { id: "other", oib: "123" } }),
+    Response.json({ available: false, matches: [{ id: "other", oib: "123" }], existingCustomer: { id: "other", oib: "123" } }),
   ];
   const request = t.mock.method(globalThis, "fetch", async (url) => {
     assert.match(url, /oib-availability/);
@@ -142,7 +145,7 @@ test("only the registry can ask for the customer type, after a successful intern
   t.mock.method(globalThis, "fetch", async (url) => {
     urls.push(url);
     return urls.length === 1
-      ? Response.json({ available: true, existingCustomer: null })
+      ? Response.json({ available: true, matches: [], existingCustomer: null })
       : Response.json({ code: "SUBJECT_NOT_FOUND" }, { status: 404 });
   });
   const result = await lookupCustomer(oib, "create", new AbortController().signal);
@@ -153,7 +156,7 @@ test("only the registry can ask for the customer type, after a successful intern
 test("inline creation requires explicit type; a person keeps the OIB and needs only first/last name", () => {
   const form = new FormData();
   form.set("newCustomerOib", oib);
-  assert.throws(() => identityFromForm(form, "newCustomer"), /vrstu kupca/);
+  assert.throws(() => identityFromForm(form, "newCustomer"), /kategoriju kupca/);
   form.set("newCustomerType", "PERSON");
   form.set("newCustomerFirstName", "Ana");
   const read = () => normalizeCustomerIdentity(identityFromForm(form, "newCustomer"));
@@ -165,12 +168,28 @@ test("inline creation requires explicit type; a person keeps the OIB and needs o
 });
 
 test("a craft needs a full business address, name and valid OIB but no contact details", () => {
-  const craft = { type: "CRAFT", name: "Primjer", oib, street: "Ulica 1", postalCode: "10000", city: "Zagreb" };
+  const craft = { type: "CRAFT", category: "CRAFT", name: "Primjer", oib, street: "Ulica 1", postalCode: "10000", city: "Zagreb" };
   for (const key of ["name", "oib", "street", "postalCode", "city"]) {
     assert.throws(() => normalizeCustomerIdentity({ ...craft, [key]: " " }));
   }
   assert.throws(() => normalizeCustomerIdentity({ ...craft, oib: "00000000002" }));
   assert.equal(normalizeCustomerIdentity(craft).address, "Ulica 1, 10000 Zagreb");
+});
+
+test("incomplete create needs category and name, and rejects an invalid OIB", () => {
+  const incomplete = normalizeCustomerIdentity({
+    category: "COMPANY",
+    name: "Nepotpuna tvrtka",
+    allowIncomplete: true,
+  });
+  assert.equal(incomplete.incomplete, true);
+  assert.equal(incomplete.oib, null);
+  assert.throws(() => normalizeCustomerIdentity({
+    category: "COMPANY",
+    name: "Nepotpuna tvrtka",
+    oib: "00000000002",
+    allowIncomplete: true,
+  }), /OIB/);
 });
 
 test("only 404 + SUBJECT_NOT_FOUND opens a definitive not-found result", () => {

@@ -7,6 +7,7 @@ import CustomerDepartmentsFields from "@/components/CustomerDepartmentsFields";
 import CustomerIdentityForm from "@/components/CustomerIdentityForm";
 import { useDialog } from "@/components/ui/useDialog";
 import LoadingOverlay from "@/components/LoadingOverlay";
+import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 export default function NewCustomerFromOibForm({
   from,
@@ -20,6 +21,8 @@ export default function NewCustomerFromOibForm({
   const [submitting, setSubmitting] = useState(false);
   const [blocked, setBlocked] = useState(true);
   const [isDirty, setDirty] = useState(false);
+  const [duplicateMatches, setDuplicateMatches] = useState<CustomerDTO[]>([]);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
 
   useEffect(() => {
     const beforeUnload = (e: BeforeUnloadEvent) => {
@@ -67,6 +70,49 @@ export default function NewCustomerFromOibForm({
     [from],
   );
 
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (blocked || submitting) return;
+    setSubmitting(true);
+    setDuplicateError(null);
+    try {
+      const res = await fetch("/api/customers/create", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new FormData(e.currentTarget),
+      });
+      const data = (await res.json().catch(() => null)) as null | {
+        error?: string;
+        redirectTo?: string;
+        matches?: CustomerDTO[];
+      };
+      if (res.status === 409 && data?.matches?.length) {
+        setDuplicateMatches(data.matches);
+        setDuplicateError(data.error ?? "Kupac s tim OIB-om već postoji");
+        setSubmitting(false);
+        return;
+      }
+      if (!res.ok) {
+        await dialog.alert({
+          title: "Spremanje nije uspjelo",
+          message: data?.error ?? "Greška kod spremanja kupca.",
+          variant: "error",
+        });
+        setSubmitting(false);
+        return;
+      }
+      setDirty(false);
+      window.location.href = data?.redirectTo || (from === "work-order-new" ? "/work-orders/new" : "/customers?created=1");
+    } catch {
+      await dialog.alert({
+        title: "Spremanje nije uspjelo",
+        message: "Greška kod spremanja kupca.",
+        variant: "error",
+      });
+      setSubmitting(false);
+    }
+  }
+
   return (
     <>
       {submitting ? (
@@ -85,15 +131,47 @@ export default function NewCustomerFromOibForm({
         action="/api/customers/create"
         method="post"
         onInput={() => setDirty(true)}
-        onSubmit={(e) => {
-          if (blocked) {
-            e.preventDefault();
-            return;
-          }
-          setSubmitting(true);
-        }}
+        onSubmit={onSubmit}
       >
         {from ? <input type="hidden" name="from" value={from} /> : null}
+        {duplicateError ? (
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="font-medium">{duplicateError}</p>
+            <ul className="mt-2 space-y-1">
+              {duplicateMatches.map((match) => (
+                <li key={match.id}>
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => {
+                      setDirty(false);
+                      const id = encodeURIComponent(match.id);
+                      router.push(from === "work-order-new" ? `/work-orders/new?customerId=${id}` : `/customers/${id}`);
+                    }}
+                  >
+                    Odaberi postojećeg: {match.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="btn btn-outline mt-2"
+              onClick={() => {
+                const form = formRef.current;
+                if (!form) return;
+                const allow = form.querySelector<HTMLInputElement>('input[name="allowDuplicateOib"]');
+                const confirmed = form.querySelector<HTMLInputElement>('input[name="confirmedMatchIds"]');
+                if (allow) allow.value = "1";
+                if (confirmed) confirmed.value = duplicateMatches.map((item) => item.id).join(",");
+                setDuplicateError(null);
+                form.requestSubmit();
+              }}
+            >
+              Ipak dodaj drugog kupca
+            </button>
+          </div>
+        ) : null}
         <CustomerIdentityForm
           onBlockingChange={setBlocked}
           onClear={() => setDirty(false)}

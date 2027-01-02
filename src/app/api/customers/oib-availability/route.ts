@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { isValidCroatianOib } from "@/schemas/common";
 import { presentOib } from "@/lib/customerIdentity";
-import { findCustomerByPresentOib } from "@/lib/customerWrite";
+import { findCustomersByPresentOib } from "@/lib/customerDuplicates";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -17,11 +17,16 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "OIB nije valjan." }, { status: 400 });
   }
 
-  const existing = await findCustomerByPresentOib(prisma, session.companyId, oib, excludeCustomerId);
+  const matches = await findCustomersByPresentOib(
+    prisma,
+    session.companyId,
+    oib,
+    excludeCustomerId || undefined,
+  );
 
   return NextResponse.json({
-    available: !existing,
-    existingCustomer: existing ?? null,
+    available: matches.length === 0,
+    matches,
+    existingCustomer: matches[0] ?? null,
   });
 }
-

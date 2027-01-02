@@ -50,9 +50,16 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
       const res = await fetch("/api/customers/quick-create", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(value),
+        body: JSON.stringify({
+          ...value,
+          requestKey: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        }),
       });
-      const json = (await res.json()) as { error?: string; customer?: CustomerDTO };
+      const json = (await res.json()) as { error?: string; customer?: CustomerDTO; matches?: CustomerDTO[] };
+      if (res.status === 409 && json.matches?.length) {
+        setError(`${json.error ?? "Kupac s tim OIB-om već postoji"} Odaberite postojećeg ili potvrdite iznimku.`);
+        return;
+      }
       if (!res.ok || !json.customer) {
         setError(json.error ?? "Ne mogu kreirati kupca.");
         return;

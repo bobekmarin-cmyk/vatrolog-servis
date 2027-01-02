@@ -6,6 +6,12 @@ import Pagination from "@/components/Pagination";
 import EmptyState from "@/components/EmptyState";
 import { Building2, Search, X } from "lucide-react";
 import { customerAddressLabel, customerOibLabel, presentOib } from "@/lib/customerIdentity";
+import {
+  CUSTOMER_CATEGORIES,
+  customerCategoryBadgeClass,
+  customerCategoryLabel,
+  parseCustomerCategory,
+} from "@/lib/customerCategory";
 
 const PAGE_SIZE = 100;
 
@@ -18,10 +24,12 @@ export default async function CustomersPage({
   if (!session) redirect("/login");
   const { created, q, page: pageStr, category: categoryRaw } = await searchParams;
   const query = (q ?? "").trim();
-  const category = (categoryRaw ?? "").trim().toUpperCase();
+  const categoryFilter = String(categoryRaw ?? "").trim();
+  const parsedCategory = parseCustomerCategory(categoryFilter);
+  const reviewOnly = categoryFilter === "REVIEW";
   const pageNum = Math.max(1, Number.parseInt(pageStr ?? "1", 10) || 1);
 
-  if (category === "BUILDING") {
+  if (categoryFilter.toUpperCase() === "BUILDING") {
     const buildingWhere = {
       companyId: session.companyId,
       deletedAt: null,
@@ -158,6 +166,8 @@ export default async function CustomersPage({
   const where = {
     companyId: session.companyId,
     deletedAt: null,
+    ...(parsedCategory ? { category: parsedCategory } : {}),
+    ...(reviewOnly ? { categoryReviewRequired: true } : {}),
     ...(query
       ? {
           OR: [
@@ -174,8 +184,11 @@ export default async function CustomersPage({
       : {}),
   };
 
-  const [total, customers] = await Promise.all([
+  const [total, reviewCount, customers] = await Promise.all([
     prisma.customer.count({ where }),
+    prisma.customer.count({
+      where: { companyId: session.companyId, deletedAt: null, categoryReviewRequired: true },
+    }),
     prisma.customer.findMany({
       where,
       orderBy: { name: "asc" },
@@ -212,7 +225,25 @@ export default async function CustomersPage({
         </div>
       </div>
 
+      {reviewCount > 0 ? (
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {reviewCount} {reviewCount === 1 ? "kartica treba" : "kartica treba"} pregled kategorije.{" "}
+          <Link href="/customers?category=REVIEW" className="font-medium underline">
+            Prikaži za pregled
+          </Link>
+        </div>
+      ) : null}
+
       <form className="flex flex-wrap items-center justify-end gap-2" method="get">
+        <select name="category" className="input h-9 w-[180px]" defaultValue={categoryFilter}>
+          <option value="">Sve kategorije</option>
+          {CUSTOMER_CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {customerCategoryLabel(category)}
+            </option>
+          ))}
+          <option value="REVIEW">Za pregled</option>
+        </select>
         <input
           name="q"
           className="input h-9 w-[220px] sm:w-[280px] lg:w-[340px]"
@@ -242,7 +273,7 @@ export default async function CustomersPage({
       <section className="surface">
         <Pagination
           basePath="/customers"
-          params={{ q: query }}
+          params={{ q: query, category: categoryFilter }}
           page={pageNum}
           pageSize={PAGE_SIZE}
           total={total}
@@ -252,6 +283,7 @@ export default async function CustomersPage({
           <thead className="bg-[#f6f6f5]">
             <tr className="text-left">
               <th className="px-2 py-2">Naziv</th>
+              <th className="px-2 py-2">Kategorija</th>
               <th className="px-2 py-2">OIB</th>
               <th className="px-2 py-2">Adresa</th>
               <th className="px-2 py-2">Kontakt</th>
@@ -265,6 +297,11 @@ export default async function CustomersPage({
               <tr key={c.id} className="whitespace-nowrap hover:bg-[#f6f6f5]">
                 <td className="max-w-[180px] truncate px-2 py-2 font-medium" title={c.shortName ?? c.name}>
                   {c.shortName ?? c.name}
+                </td>
+                <td className="px-2 py-2">
+                  <span className={customerCategoryBadgeClass(c.category)}>
+                    {customerCategoryLabel(c.category, c.categoryReviewRequired)}
+                  </span>
                 </td>
                 <td className="px-2 py-2 font-mono">{customerOibLabel(c.oib)}</td>
                 <td className="max-w-[220px] truncate px-2 py-2" title={customerAddressLabel(c.address)}>
@@ -327,7 +364,7 @@ export default async function CustomersPage({
 
             {customers.length === 0 && (
               <tr>
-                <td className="p-0" colSpan={7}>
+                <td className="p-0" colSpan={8}>
                   {query ? (
                     <div className="px-4 py-6 text-center text-sm text-[#55565c]">
                       Nema kupaca koji odgovaraju pretrazi <b>{query}</b>.{" "}
@@ -356,7 +393,7 @@ export default async function CustomersPage({
         </div>
         <Pagination
           basePath="/customers"
-          params={{ q: query }}
+          params={{ q: query, category: categoryFilter }}
           page={pageNum}
           pageSize={PAGE_SIZE}
           total={total}

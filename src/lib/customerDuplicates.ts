@@ -60,13 +60,41 @@ export async function lockCompanyOib(tx: Prisma.TransactionClient, companyId: st
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
 }
 
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(",")}]`;
+  const obj = value as Record<string, unknown>;
+  return `{${Object.keys(obj)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${stableStringify(obj[key])}`)
+    .join(",")}}`;
+}
+
 export function hashWritePayload(payload: unknown): string {
-  return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return createHash("sha256").update(stableStringify(payload)).digest("hex");
 }
 
 export function confirmedMatchIds(value: unknown): string[] {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith("[")) {
+      try {
+        return confirmedMatchIds(JSON.parse(trimmed));
+      } catch {
+        return [];
+      }
+    }
+    return trimmed.split(",").map((item) => item.trim()).filter(Boolean).sort();
+  }
   if (!Array.isArray(value)) return [];
   return value.map((item) => String(item ?? "").trim()).filter(Boolean).sort();
+}
+
+export function isAllowDuplicateOib(value: unknown): boolean {
+  if (value === true) return true;
+  const raw = String(value ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "on" || raw === "yes";
 }
 
 export function sameIdSet(a: string[], b: string[]): boolean {

@@ -31,7 +31,9 @@ export type RegistryLookupResult =
   | { kind: "not_found"; error: string }
   | { kind: "error"; code: string | null; error: string; retryable: boolean };
 
-export type CustomerLookupResult = RegistryLookupResult | { kind: "existing"; customer: CustomerDTO };
+export type CustomerLookupResult =
+  | RegistryLookupResult
+  | { kind: "existing"; customer: CustomerDTO; matches: CustomerDTO[] };
 
 /** Only a confirmed free OIB may proceed to the external registry. */
 export async function lookupCustomer(
@@ -48,9 +50,13 @@ export async function lookupCustomer(
     const res = await fetch(`/api/customers/oib-availability?oib=${oib}`, options);
     const body = await res.json().catch(() => null);
     signal.throwIfAborted();
-    const customer = body?.existingCustomer;
-    if (res.ok && body?.available === false && customer?.id && customer.oib === oib) {
-      return { kind: "existing", customer };
+    const matches = Array.isArray(body?.matches)
+      ? (body.matches as CustomerDTO[]).filter((item) => item?.id && item.oib === oib)
+      : [];
+    const customer = matches[0] ?? body?.existingCustomer;
+    if (res.ok && (matches.length > 0 || (body?.available === false && customer?.id && customer.oib === oib))) {
+      const list = matches.length > 0 ? matches : [customer as CustomerDTO];
+      return { kind: "existing", customer: list[0], matches: list };
     }
     if (!res.ok || body?.available !== true || customer) {
       return { kind: "error", code: null, error: body?.error || "Ne mogu provjeriti OIB.", retryable: true };

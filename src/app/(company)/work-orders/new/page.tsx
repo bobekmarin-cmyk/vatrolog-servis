@@ -13,6 +13,7 @@ import {
   WorkOrderCreateForm,
   WorkOrderCreateSaveButton,
 } from "@/components/WorkOrderCreateBlock";
+import WorkOrderDraftKeeper from "@/components/WorkOrderDraftKeeper";
 
 function toInputDate(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -55,7 +56,7 @@ export default async function NewWorkOrderPage({
 
   if (resolvedCustomerId) {
     const c = await prisma.customer.findFirst({
-      where: { id: resolvedCustomerId, companyId: session.companyId },
+      where: { id: resolvedCustomerId, companyId: session.companyId, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -103,6 +104,11 @@ export default async function NewWorkOrderPage({
 
   return (
     <WorkOrderCreateBlockProvider>
+    <WorkOrderDraftKeeper
+      formId={formId}
+      accountUserId={session.accountUserId}
+      companyId={session.companyId}
+    />
     <main className="max-w-none space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -143,6 +149,11 @@ export default async function NewWorkOrderPage({
 
             <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
               <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} buildingId={buildingId || null} />
+              <p className="mt-2 text-sm">
+                <Link className="underline" href="/customers/new?from=work-order-new">
+                  Novi kupac
+                </Link>
+              </p>
             </div>
           </div>
 

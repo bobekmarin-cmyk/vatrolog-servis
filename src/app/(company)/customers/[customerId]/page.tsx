@@ -8,7 +8,14 @@ import { findExistingPortalOwnerByOib } from "@/lib/ownerSharing";
 import { getCustomerPortalStatus } from "@/lib/customerPortalAccounts";
 import { companyPlanAllows, planUpgradeMessage } from "@/lib/subscriptionPlan";
 import { getCompanyFeatures, isFeatureEnabledForRole, FEATURE_KEYS } from "@/lib/companyFeatures";
-import { customerKindLabel, customerOibLabel } from "@/lib/customerIdentity";
+import { customerOibLabel } from "@/lib/customerIdentity";
+import {
+  customerCategoryBadgeClass,
+  customerCategoryLabel,
+  customerDataSourceLabel,
+} from "@/lib/customerCategory";
+import { formatDateTimeHr } from "@/lib/dateFormat";
+import { assessCustomerCompleteness } from "@/lib/customerCompleteness";
 
 export default async function CustomerEditPage({
   params,
@@ -26,7 +33,7 @@ export default async function CustomerEditPage({
   if (!customerId) notFound();
 
   const customer = await prisma.customer.findFirst({
-    where: { id: customerId, companyId: session.companyId },
+    where: { id: customerId, companyId: session.companyId, deletedAt: null },
     include: {
       departments: { orderBy: { name: "asc" } },
       ownerLink: { select: { status: true, invitedEmail: true, acceptedAt: true, invitedAt: true } },
@@ -57,8 +64,18 @@ export default async function CustomerEditPage({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold">{customer.shortName ?? customer.name}</h1>
-          <p className="mt-1 text-sm text-[#55565c]">
-            {customerKindLabel(customer.type)} · OIB: <span className="font-mono">{customerOibLabel(customer.oib)}</span>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[#55565c]">
+            <span className={customerCategoryBadgeClass(customer.category)}>
+              {customerCategoryLabel(customer.category, customer.categoryReviewRequired)}
+            </span>
+            <span>
+              OIB: <span className="font-mono">{customerOibLabel(customer.oib)}</span>
+            </span>
+          </p>
+          <p className="mt-1 text-xs text-[#55565c]">
+            Izvor: {customerDataSourceLabel(customer.dataSource)}
+            {" · "}
+            Provjera: {customer.lastVerifiedAt ? formatDateTimeHr(customer.lastVerifiedAt) : "Nepoznato"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -91,10 +108,35 @@ export default async function CustomerEditPage({
               Kupac uspješno spremljen.
             </div>
           ) : null}
+          {customer.categoryReviewRequired ? (
+            <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Kategorija ove kartice nije potvrđena. Odaberite kategoriju prije zaključavanja naloga.
+            </div>
+          ) : null}
+          {(() => {
+            const completeness = assessCustomerCompleteness({
+              customer: {
+                category: customer.category,
+                categoryReviewRequired: customer.categoryReviewRequired,
+                name: customer.name,
+                oib: customer.oib,
+                street: customer.street,
+                postalCode: customer.postalCode,
+                city: customer.city,
+              },
+            });
+            return completeness.complete ? null : (
+              <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Nepotpuni podaci: {completeness.missing.join(", ")}.
+              </div>
+            );
+          })()}
           <EditCustomerFormWithLookup
             customerId={customer.id}
             initial={{
               type: customer.type,
+              category: customer.category,
+              categoryReviewRequired: customer.categoryReviewRequired,
               name: customer.name,
               shortName: customer.shortName,
               oib: customer.oib,

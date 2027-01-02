@@ -3,7 +3,17 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirectRelative } from "@/lib/httpRedirect";
 import { CustomerIdentityError, parseCustomerKind } from "@/lib/customerIdentity";
-import { updateTenantCustomerIdentity } from "@/lib/customerWrite";
+import { parseCustomerCategory } from "@/lib/customerCategory";
+import {
+  customerWriteErrorBody,
+  customerWriteErrorStatus,
+  updateTenantCustomerIdentity,
+  writeOptionsFromForm,
+} from "@/lib/customerWrite";
+
+function wantsJson(req: Request) {
+  return (req.headers.get("accept") ?? "").includes("application/json");
+}
 
 function redirectWithError(customerId: string, msg: string) {
   return redirectRelative(`/customers/${customerId}?error=${encodeURIComponent(msg)}`, 303);
@@ -21,6 +31,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ custome
   if (!customerId) return NextResponse.json({ error: "Nedostaje customerId." }, { status: 400 });
 
   const form = await req.formData();
+  const json = wantsJson(req);
 
   const name = String(form.get("name") ?? "").trim();
   const shortNameRaw = String(form.get("shortName") ?? "").trim();
@@ -44,65 +55,77 @@ export async function POST(req: Request, { params }: { params: Promise<{ custome
   const discountLabelsPct = parsePct("discountLabelsPct");
   const discountPartsPct = parsePct("discountPartsPct");
   if (discountServicesPct === undefined || discountLabelsPct === undefined || discountPartsPct === undefined) {
+    if (json) return NextResponse.json({ error: "Rabat mora biti broj između 0 i 100." }, { status: 400 });
     return redirectWithError(customerId, "Rabat mora biti broj između 0 i 100.");
   }
 
   const existing = await prisma.customer.findFirst({
-    where: { id: customerId, companyId: session.companyId },
-    select: { id: true, type: true, oib: true },
+    where: { id: customerId, companyId: session.companyId, deletedAt: null },
+    select: { id: true, type: true, oib: true, category: true },
   });
-  if (!existing) return redirectWithError(customerId, "Kupac ne postoji.");
+  if (!existing) {
+    if (json) return NextResponse.json({ error: "Kupac ne postoji." }, { status: 404 });
+    return redirectWithError(customerId, "Kupac ne postoji.");
+  }
 
+  const category = parseCustomerCategory(String(form.get("category") ?? ""));
   const type = parseCustomerKind(String(form.get("type") ?? existing.type)) ?? existing.type;
 
   try {
-    const identity = await updateTenantCustomerIdentity(prisma, session.companyId, customerId, {
-      type,
-      name,
-      firstName: String(form.get("firstName") ?? ""),
-      lastName: String(form.get("lastName") ?? ""),
-      shortName: shortNameRaw,
-      oib: String(form.get("oib") ?? ""),
-      existingOib: existing.oib,
-      street,
-      postalCode,
-      city,
-      contactPerson,
-      phone,
-      email,
+    await prisma.$transaction(async (tx) => {
+      await updateTenantCustomerIdentity(
+        tx,
+        session.companyId,
+        customerId,
+        {
+          type,
+          category,
+          name,
+          firstName: String(form.get("firstName") ?? ""),
+          lastName: String(form.get("lastName") ?? ""),
+          shortName: shortNameRaw,
+          oib: String(form.get("oib") ?? ""),
+          existingOib: existing.oib,
+          existingCategory: existing.category,
+          street,
+          postalCode,
+          city,
+          contactPerson,
+          phone,
+          email,
+          allowIncomplete: String(form.get("allowIncomplete") ?? ""),
+        },
+        {
+          ...writeOptionsFromForm(form),
+          actorAccountUserId: session.accountUserId,
+          operation: "customers.update",
+        },
+      );
+
+      await tx.customer.update({
+        where: { id: customerId },
+        data: {
+          contactPerson: contactPerson || null,
+          phone: phone || null,
+          note: note || null,
+          autoNotify,
+          discountServicesPct,
+          discountLabelsPct,
+          discountPartsPct,
+        },
+      });
     });
 
-    await prisma.customer.update({
-      where: { id: customerId },
-      data: {
-        type: identity.type,
-        name: identity.name,
-        shortName: identity.shortName,
-        oib: identity.oib,
-        street: identity.street,
-        postalCode: identity.postalCode,
-        city: identity.city,
-        address: identity.address,
-        contactPerson: contactPerson || null,
-        phone: phone || null,
-        email: identity.email,
-        note: note || null,
-        autoNotify,
-        discountServicesPct,
-        discountLabelsPct,
-        discountPartsPct,
-      },
-    });
-
+    if (json) return NextResponse.json({ ok: true, redirectTo: `/customers/${customerId}?success=1` });
     return redirectWithSuccess(customerId);
   } catch (e: unknown) {
+    const body = customerWriteErrorBody(e);
+    const status = customerWriteErrorStatus(e);
+    if (json && body && status) return NextResponse.json(body, { status });
     if (e instanceof CustomerIdentityError) {
       return redirectWithError(customerId, e.message);
     }
-    if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
-      return redirectWithError(customerId, "Kupac s tim OIB-om već postoji.");
-    }
+    if (body) return redirectWithError(customerId, body.error);
     return redirectWithError(customerId, "Greška kod spremanja kupca.");
   }
 }
-

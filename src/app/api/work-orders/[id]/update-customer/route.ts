@@ -40,7 +40,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const customer = await prisma.customer.findFirst({
-    where: { id: customerId, companyId: session.companyId },
+    where: { id: customerId, companyId: session.companyId, deletedAt: null },
     select: { id: true },
   });
   if (!customer) {
