@@ -8,7 +8,6 @@ import CustomerIdentityForm from "@/components/CustomerIdentityForm";
 import { useDialog } from "@/components/ui/useDialog";
 import LoadingOverlay from "@/components/LoadingOverlay";
 import type { CustomerDTO } from "@/lib/registryLookupClient";
-import BuildingEntryForm from "@/components/BuildingEntryForm";
 
 export default function NewCustomerFromOibForm({
   from,
@@ -26,7 +25,7 @@ export default function NewCustomerFromOibForm({
   const [isDirty, setDirty] = useState(false);
   const [duplicateMatches, setDuplicateMatches] = useState<CustomerDTO[]>([]);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
-  const [buildingMode, setBuildingMode] = useState(false);
+  const [openNewToken] = useState(0);
 
   useEffect(() => {
     const beforeUnload = (e: BeforeUnloadEvent) => {
@@ -178,12 +177,10 @@ export default function NewCustomerFromOibForm({
             ) : null}
           </div>
         ) : null}
-        {buildingMode ? (
-          <BuildingEntryForm persist onCancel={() => setBuildingMode(false)} onBlockingChange={setBlocked} />
-        ) : (
         <CustomerIdentityForm
           duplicatesEnabled={duplicatesEnabled}
-          onBuilding={() => setBuildingMode(true)}
+          persistBuilding
+          openNewToken={openNewToken}
           onBlockingChange={setBlocked}
           onClear={() => setDirty(false)}
           onExisting={(customer) => {
@@ -214,14 +211,11 @@ export default function NewCustomerFromOibForm({
             <CustomerDepartmentsFields />
           </details>
         </CustomerIdentityForm>
-        )}
 
         <div className="flex gap-2 pt-2">
-          {!buildingMode ? (
           <button className="btn btn-primary px-4 disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={submitting || blocked}>
             Spremi kupca
           </button>
-          ) : null}
           <Link className="btn btn-outline px-4" href={cancelHref}>
             Odustani
           </Link>

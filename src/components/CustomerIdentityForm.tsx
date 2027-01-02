@@ -51,6 +51,9 @@ type Props = {
   onConfirm?: (value: CustomerIdentityFormValue) => void;
   onQuickCreate?: (value: CustomerIdentityFormValue) => void;
   onBuilding?: () => void;
+  onBuildingConfirm?: (draft: import("@/components/BuildingEntryForm").BuildingDraft) => void;
+  persistBuilding?: boolean;
+  openNewToken?: number;
   duplicatesEnabled?: boolean;
   children?: ReactNode;
 };
@@ -93,7 +96,9 @@ export default function CustomerIdentityForm(props: Props) {
         existingAction={props.existingAction}
         onConfirm={props.onConfirm}
         onQuickCreate={props.onQuickCreate}
-        onBuilding={props.onBuilding}
+        onBuildingConfirm={props.onBuildingConfirm}
+        persistBuilding={props.persistBuilding}
+        openNewToken={props.openNewToken}
         duplicatesEnabled={props.duplicatesEnabled}
       >
         {props.children}

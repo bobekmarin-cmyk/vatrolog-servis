@@ -14,7 +14,7 @@ registerHooks({
 const { searchPicker } = require("@/lib/customerSearch");
 const { canSearchRegistry } = require("@/lib/customerSearch");
 const { diffRefreshFields, applyRefreshProposal, knownRefreshSource } = require("@/lib/customerRegistryRefresh");
-const { NO_REGISTRY_RESULT_MESSAGE, clearManagerHit } = require("@/lib/customerPickerContract");
+const { NO_REGISTRY_RESULT_MESSAGE, CUSTOMER_NOT_FOUND_MESSAGE, clearManagerHit } = require("@/lib/customerPickerContract");
 
 test("picker client reads items and building groups, not the wide list search", async (t) => {
   const payload = {
@@ -61,6 +61,7 @@ test("registry name rules stay 3-100 with a letter and no exact local name", () 
   assert.equal(canSearchRegistry("Primjer", []), true);
   assert.equal(canSearchRegistry("Primjer", [{ name: "Primjer" }]), false);
   assert.match(NO_REGISTRY_RESULT_MESSAGE, /obrt/);
+  assert.equal(CUSTOMER_NOT_FOUND_MESSAGE, "Kupac nije pronađen");
 });
 
 test("refresh diff ignores empty source values and keeps current fields", () => {

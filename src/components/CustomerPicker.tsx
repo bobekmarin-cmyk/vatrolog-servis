@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import CustomerIdentityForm, { type CustomerIdentityFormValue } from "@/components/CustomerIdentityForm";
+import type { BuildingDraft } from "@/components/BuildingEntryForm";
 import { composeAddress, customerKindLabel, personDisplayName } from "@/lib/customerIdentity";
 import type { CustomerDTO } from "@/lib/registryLookupClient";
 
@@ -12,17 +13,20 @@ type Props = {
   inlineCreate: boolean;
   duplicatesEnabled?: boolean;
   onBuilding?: () => void;
+  onBuildingSelected?: (selected: boolean) => void;
 };
 
 type CustomerSummary = Omit<CustomerDTO, "id" | "kind"> & { kind?: string };
 
-export default function CustomerPicker({ defaultCustomer = null, onChange, onBlockingChange, inlineCreate, duplicatesEnabled = false, onBuilding }: Props) {
+export default function CustomerPicker({ defaultCustomer = null, onChange, onBlockingChange, inlineCreate, duplicatesEnabled = false, onBuildingSelected }: Props) {
   const [selected, setSelected] = useState(defaultCustomer);
   const [confirmed, setConfirmed] = useState<CustomerSummary | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateMatches, setDuplicateMatches] = useState<CustomerDTO[]>([]);
   const [pendingDraft, setPendingDraft] = useState<CustomerIdentityFormValue | null>(null);
+  const [buildingDraft, setBuildingDraft] = useState<BuildingDraft | null>(null);
+  const [openNewToken, setOpenNewToken] = useState(0);
 
   const blocked = inlineCreate ? !confirmed : !selected;
   useEffect(() => {
@@ -32,8 +36,10 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
   function select(customer: CustomerDTO | null) {
     setSelected(customer);
     setConfirmed(null);
+    setBuildingDraft(null);
     setError(null);
     onChange(customer);
+    onBuildingSelected?.(Boolean(customer?.buildingId || customer?.buildingName));
   }
 
   function confirmExisting() {
@@ -46,6 +52,7 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
   }
 
   function confirmDraft(value: CustomerIdentityFormValue) {
+    setBuildingDraft(null);
     setConfirmed({
       name: value.type === "PERSON" ? personDisplayName(value.firstName, value.lastName) : value.name.trim(),
       kind: customerKindLabel(value.type),
@@ -54,6 +61,34 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
       contactPerson: value.contactPerson,
       phone: value.phone,
     });
+  }
+
+  function confirmBuilding(draft: BuildingDraft) {
+    const managerAddress = composeAddress(draft.managerStreet, draft.managerPostalCode, draft.managerCity);
+    const next: CustomerDTO = {
+      id: draft.managerCustomerId,
+      name: draft.managerName,
+      oib: draft.managerOib || null,
+      address: managerAddress,
+      kind: "manager",
+      category: "MANAGER",
+      buildingName: draft.buildingName,
+      buildingAddress: composeAddress(draft.buildingStreet, draft.buildingPostalCode, draft.buildingCity),
+      buildingCity: draft.buildingCity,
+      buildingOib: draft.buildingOib || null,
+      invoiceTo: draft.invoiceTo === "BUILDING" || draft.invoiceTo === "MANAGER" ? draft.invoiceTo : null,
+    };
+    setBuildingDraft(draft);
+    setSelected(next);
+    setConfirmed({
+      name: draft.managerName,
+      kind: "Upravitelj",
+      oib: draft.managerOib,
+      address: managerAddress,
+    });
+    setError(null);
+    onChange(next);
+    onBuildingSelected?.(true);
   }
 
   async function quickCreate(value: CustomerIdentityFormValue, duplicate?: { allowDuplicateOib: string; confirmedMatchIds: string }) {
@@ -101,12 +136,12 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
           )}
         </div>
       )}
-      <input type="hidden" name="customerId" value={selected?.id ?? ""} />
+      {!buildingDraft && <input type="hidden" name="customerId" value={selected?.id ?? ""} />}
       <input type="hidden" name="buildingId" value={selected?.buildingId ?? ""} />
-      <input type="hidden" name="invoiceTo" value={selected?.invoiceTo ?? ""} />
+      {!buildingDraft && <input type="hidden" name="invoiceTo" value={selected?.invoiceTo ?? ""} />}
       {summary && (
         <div className="space-y-2 rounded-md bg-white p-3 text-sm">
-          {selected?.buildingId ? (
+          {selected?.buildingId || selected?.buildingName ? (
             <>
               <div>
                 <p className="text-xs font-semibold text-(--muted)">Zgrada</p>
@@ -153,7 +188,14 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
               </div>
             </>
           )}
-          <button type="button" className="mt-2 text-sm underline" onClick={() => confirmed ? setConfirmed(null) : select(null)}>
+          <button type="button" className="mt-2 text-sm underline" onClick={() => {
+            if (confirmed) {
+              setConfirmed(null);
+              if (buildingDraft) setOpenNewToken((n) => n + 1);
+              return;
+            }
+            select(null);
+          }}>
             {confirmed ? "Uredi" : "Promijeni kupca"}
           </button>
         </div>
@@ -163,14 +205,28 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
           Potvrdi kupca
         </button>
       )}
+      {selected && inlineCreate && !confirmed && (
+        <button
+          type="button"
+          className="btn btn-outline mt-2 w-full"
+          onClick={() => {
+            select(null);
+            setOpenNewToken((n) => n + 1);
+          }}
+        >
+          ＋ Novi kupac
+        </button>
+      )}
       {/* Keep confirmed controls mounted and enabled: FormData must include the entire draft. */}
-      {!selected && (
-        <fieldset hidden={Boolean(confirmed)} className="min-w-0" disabled={saving} onInput={() => setError(null)}>
-          {inlineCreate && <input type="hidden" name="createCustomer" value="1" />}
+      {(!selected || Boolean(buildingDraft)) && (
+        <fieldset hidden={Boolean(confirmed) || Boolean(selected && !buildingDraft)} className="min-w-0" disabled={saving} onInput={() => setError(null)}>
+          {inlineCreate && !buildingDraft && <input type="hidden" name="createCustomer" value="1" />}
           <CustomerIdentityForm
             namePrefix="newCustomer"
             duplicatesEnabled={duplicatesEnabled}
-            onBuilding={onBuilding}
+            persistBuilding={false}
+            openNewToken={openNewToken}
+            onBuildingConfirm={inlineCreate ? confirmBuilding : undefined}
             onExisting={select}
             onConfirm={inlineCreate ? confirmDraft : undefined}
             onQuickCreate={inlineCreate ? undefined : quickCreate}

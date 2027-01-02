@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Building2, UserRound } from "lucide-react";
 import CustomerDialog from "@/components/ui/CustomerDialog";
 import { ExistingCustomers } from "@/components/CustomerMatches";
 import {
@@ -16,6 +17,7 @@ import { searchOtherRegisters, searchPicker } from "@/lib/customerSearch";
 import {
   NO_REGISTRY_RESULT_MESSAGE,
   REGISTRY_UNAVAILABLE_MESSAGE,
+  type PickerSearchItem,
 } from "@/lib/customerPickerContract";
 import type { PublicRegisterHit, PublicRegisterSearchResponse } from "@/lib/publicRegisterContract";
 import {
@@ -25,22 +27,26 @@ import {
   type CustomerLookupResult,
 } from "@/lib/registryLookupClient";
 import type { CustomerIdentityFormValue } from "@/components/CustomerIdentityForm";
+import type { BuildingDraft } from "@/components/BuildingEntryForm";
 
 const MANUAL_CATEGORIES: CustomerCategoryValue[] = ["CRAFT", "COMPANY", "PUBLIC", "ASSOCIATION", "OTHER"];
 
 type KindChoice = "" | "PERSON" | "LEGAL";
+type Step = "kind" | "person" | "legal" | "building";
 
 type Props = {
   open: boolean;
   seedOib: string;
   seedName: string;
   duplicatesEnabled?: boolean;
+  persistBuilding?: boolean;
+  requireInvoiceTo?: boolean;
   onClose: () => void;
   onExisting?: (customer: CustomerDTO) => void;
   onConfirm?: (value: CustomerIdentityFormValue) => void;
   onQuickCreate?: (value: CustomerIdentityFormValue) => void;
   onDraftChange?: (value: CustomerIdentityFormValue, extras: DraftExtras) => void;
-  onBuilding?: () => void;
+  onBuildingConfirm?: (draft: BuildingDraft) => void;
   existingAction?: string;
 };
 
@@ -49,6 +55,35 @@ export type DraftExtras = {
   allowDuplicateOib: boolean;
   confirmedMatchIds: string;
 };
+
+export function emptyBuildingDraft(): BuildingDraft {
+  return {
+    buildingName: "",
+    buildingStreet: "",
+    buildingPostalCode: "",
+    buildingCity: "",
+    buildingOib: "",
+    invoiceTo: "",
+    managerCustomerId: "",
+    managerName: "",
+    managerOib: "",
+    managerStreet: "",
+    managerPostalCode: "",
+    managerCity: "",
+    createManager: false,
+  };
+}
+
+export function buildingDraftReady(draft: BuildingDraft, requireInvoiceTo: boolean) {
+  const managerReady = draft.managerCustomerId
+    ? true
+    : Boolean(draft.createManager && draft.managerName.trim() && draft.managerOib.trim() && draft.managerStreet.trim() && draft.managerCity.trim());
+  const buildingReady = Boolean(
+    draft.buildingName.trim() && draft.buildingStreet.trim() && draft.buildingPostalCode.trim() && draft.buildingCity.trim(),
+  );
+  const invoiceReady = !requireInvoiceTo || draft.invoiceTo === "BUILDING" || draft.invoiceTo === "MANAGER";
+  return managerReady && buildingReady && invoiceReady;
+}
 
 function emptyDraft(seedOib: string, seedName: string): CustomerIdentityFormValue {
   const person = splitPersonName(seedName);
@@ -79,34 +114,56 @@ export default function NewCustomerModal({
   seedOib,
   seedName,
   duplicatesEnabled = false,
+  persistBuilding = false,
+  requireInvoiceTo = true,
   onClose,
   onExisting,
   onConfirm,
   onQuickCreate,
   onDraftChange,
-  onBuilding,
+  onBuildingConfirm,
   existingAction = "Odaberi",
 }: Props) {
+  const [step, setStep] = useState<Step>("kind");
   const [kind, setKind] = useState<KindChoice>("");
   const [value, setValue] = useState(() => emptyDraft(seedOib, seedName));
+  const [building, setBuilding] = useState<BuildingDraft>(emptyBuildingDraft);
+  const [managerHits, setManagerHits] = useState<PickerSearchItem[]>([]);
+  const [managerNote, setManagerNote] = useState<string | null>(null);
   const [lookup, setLookup] = useState<CustomerLookupResult | { kind: "loading" } | null>(null);
   const [allowIncomplete, setAllowIncomplete] = useState(false);
   const [allowDuplicateOib, setAllowDuplicateOib] = useState(false);
   const [publicResult, setPublicResult] = useState<PublicRegisterSearchResponse | null>(null);
   const [publicError, setPublicError] = useState<string | null>(null);
   const [publicPending, setPublicPending] = useState(false);
+  const [buildingError, setBuildingError] = useState<string | null>(null);
+  const [buildingSaving, setBuildingSaving] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const seedKey = useRef<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    const nextKey = `${seedOib}|${seedName}`;
+    if (seedKey.current === nextKey) return;
+    seedKey.current = nextKey;
+    setStep("kind");
     setKind("");
     setValue(emptyDraft(seedOib, seedName));
+    setBuilding({
+      ...emptyBuildingDraft(),
+      buildingOib: seedOib,
+      buildingName: seedName,
+    });
+    setManagerHits([]);
+    setManagerNote(null);
     setLookup(null);
     setAllowIncomplete(false);
     setAllowDuplicateOib(false);
     setPublicResult(null);
     setPublicError(null);
     setPublicPending(false);
+    setBuildingError(null);
+    setBuildingSaving(false);
   }, [open, seedOib, seedName]);
 
   useEffect(() => () => request.current?.abort(), []);
@@ -134,8 +191,9 @@ export default function NewCustomerModal({
     : Boolean(value.name.trim()));
   const duplicatePending = lookup?.kind === "existing" && !allowDuplicateOib;
   const loading = lookup?.kind === "loading";
-  const ready = Boolean(kind) && identifiable && !loading && !duplicatePending
+  const customerReady = Boolean(kind) && identifiable && !loading && !duplicatePending
     && (completeness.complete || (allowIncomplete && !completeness.invalidOib));
+  const buildingReady = buildingDraftReady(building, requireInvoiceTo && !persistBuilding);
 
   async function runLookup(oib: string, person: boolean) {
     request.current?.abort();
@@ -175,6 +233,7 @@ export default function NewCustomerModal({
         lastName: prev.lastName || person.lastName,
         oib: seedOib || prev.oib,
       }));
+      setStep("person");
       const oib = (seedOib || value.oib).replace(/\s/g, "");
       if (/^\d{11}$/.test(oib) && isValidCroatianOib(oib)) void runLookup(oib, true);
       return;
@@ -186,6 +245,7 @@ export default function NewCustomerModal({
       name: prev.name || seedName,
       oib: seedOib || prev.oib,
     }));
+    setStep("legal");
     const oib = (seedOib || value.oib).replace(/\s/g, "");
     if (/^\d{11}$/.test(oib) && isValidCroatianOib(oib)) void runLookup(oib, false);
   }
@@ -210,6 +270,27 @@ export default function NewCustomerModal({
 
   function chooseCategory(category: CustomerCategoryValue) {
     setValue((prev) => ({ ...prev, category, type: typeFromCategory(category) }));
+  }
+
+  function openBuilding() {
+    setBuilding((prev) => ({
+      ...prev,
+      buildingOib: prev.buildingOib || value.oib || seedOib,
+      buildingName: prev.buildingName || value.name || seedName,
+    }));
+    setStep("building");
+  }
+
+  function goBack() {
+    if (step === "building") {
+      setStep("legal");
+      return;
+    }
+    if (step === "person" || step === "legal") {
+      setStep("kind");
+      setKind("");
+      setLookup(null);
+    }
   }
 
   async function requestPublicRegisters() {
@@ -294,8 +375,55 @@ export default function NewCustomerModal({
     );
   }
 
-  function finish() {
-    if (!ready) return;
+  function patchBuilding(next: Partial<BuildingDraft>) {
+    setBuilding((prev) => ({ ...prev, ...next }));
+  }
+
+  async function searchManagers(term: string) {
+    patchBuilding({ managerName: term, managerCustomerId: "", createManager: false });
+    if (term.trim().length < 2) {
+      setManagerHits([]);
+      return;
+    }
+    const result = await searchPicker({ q: term }, new AbortController().signal);
+    setManagerHits(result.items.filter((item) => item.kind === "manager" || item.category === "MANAGER" || item.category === "COMPANY" || item.category === "CRAFT"));
+  }
+
+  async function lookupManagerOib(oib: string) {
+    patchBuilding({ managerOib: oib, createManager: true, managerCustomerId: "" });
+    if (!/^\d{11}$/.test(oib)) return;
+    setManagerNote("Provjeravam OIB upravitelja…");
+    try {
+      const result = await lookupCustomer(oib, "create", new AbortController().signal);
+      if (result.kind === "existing") {
+        patchBuilding({
+          managerCustomerId: result.customer.id,
+          managerName: result.customer.name,
+          managerOib: result.customer.oib ?? oib,
+          createManager: false,
+        });
+        setManagerNote("Pronađen je postojeći upravitelj. Povezat ćemo taj zapis.");
+        return;
+      }
+      if (result.kind === "found") {
+        patchBuilding({
+          managerName: result.data.name || building.managerName,
+          managerStreet: result.data.street || building.managerStreet,
+          managerPostalCode: result.data.postalCode || building.managerPostalCode,
+          managerCity: result.data.city || building.managerCity,
+          createManager: true,
+        });
+        setManagerNote("Podaci iz Sudskog registra.");
+        return;
+      }
+      setManagerNote(result.kind === "not_found" ? "Nije pronađeno u Sudskom registru. Unesite upravitelja ručno." : result.error);
+    } catch {
+      setManagerNote("Provjera trenutačno nije moguća");
+    }
+  }
+
+  function finishCustomer() {
+    if (!customerReady) return;
     const draft = {
       ...value,
       name: isPerson ? personDisplayName(value.firstName, value.lastName) : value.name,
@@ -303,6 +431,47 @@ export default function NewCustomerModal({
     onDraftChange?.(draft, { allowIncomplete, allowDuplicateOib, confirmedMatchIds });
     if (onConfirm) onConfirm(draft);
     else if (onQuickCreate) onQuickCreate(draft);
+    onClose();
+  }
+
+  async function finishBuilding() {
+    if (!buildingReady || buildingSaving) return;
+    if (persistBuilding) {
+      setBuildingSaving(true);
+      setBuildingError(null);
+      const form = new FormData();
+      form.set("buildingName", building.buildingName);
+      form.set("buildingStreet", building.buildingStreet);
+      form.set("buildingPostalCode", building.buildingPostalCode);
+      form.set("buildingCity", building.buildingCity);
+      form.set("buildingOib", building.buildingOib);
+      if (building.managerCustomerId) form.set("managerCustomerId", building.managerCustomerId);
+      form.set("managerName", building.managerName);
+      form.set("managerOib", building.managerOib);
+      form.set("managerCategory", "MANAGER");
+      form.set("managerStreet", building.managerStreet);
+      form.set("managerPostalCode", building.managerPostalCode);
+      form.set("managerCity", building.managerCity);
+      try {
+        const res = await fetch("/api/buildings", {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: form,
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok) {
+          setBuildingError(json?.error ?? "Spremanje zgrade nije uspjelo.");
+          setBuildingSaving(false);
+          return;
+        }
+        window.location.href = "/customers?category=BUILDING";
+      } catch {
+        setBuildingError("Spremanje zgrade nije uspjelo.");
+        setBuildingSaving(false);
+      }
+      return;
+    }
+    onBuildingConfirm?.(building);
     onClose();
   }
 
@@ -316,43 +485,63 @@ export default function NewCustomerModal({
     || (!value.oib && Boolean(kind))
   );
 
+  const footer = step === "kind" ? (
+    <button type="button" className="btn btn-outline" onClick={onClose}>Odustani</button>
+  ) : (
+    <>
+      <button type="button" className="btn btn-outline" onClick={goBack}>Natrag</button>
+      <button type="button" className="btn btn-outline" onClick={onClose}>Odustani</button>
+      {step === "building" ? (
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={!buildingReady || buildingSaving}
+          onClick={() => void finishBuilding()}
+        >
+          {persistBuilding ? "Spremi zgradu" : "Potvrdi kupca"}
+        </button>
+      ) : (
+        <button type="button" className="btn btn-primary" disabled={!customerReady} onClick={finishCustomer}>
+          {onQuickCreate ? "Spremi kupca" : "Potvrdi kupca"}
+        </button>
+      )}
+    </>
+  );
+
   return (
     <CustomerDialog
       open={open}
       title="Novi kupac"
       onClose={onClose}
-      footer={kind ? (
-        <>
-          <button type="button" className="btn btn-outline" onClick={onClose}>Odustani</button>
-          <button type="button" className="btn btn-primary" disabled={!ready} onClick={finish}>
-            {onQuickCreate ? "Spremi kupca" : "Potvrdi kupca"}
-          </button>
-        </>
-      ) : (
-        <button type="button" className="btn btn-outline" onClick={onClose}>Odustani</button>
-      )}
+      size="xl"
+      footer={footer}
     >
-      {!kind && (
-        <div className="space-y-3">
+      {step === "kind" && (
+        <div className="space-y-4">
           <p>Odaberi vrstu kupca.</p>
-          {seedOib ? <p className="help">OIB {seedOib} prenesen je iz pretrage.</p> : null}
-          {seedName ? <p className="help">Naziv „{seedName}” ostaje u nacrtu.</p> : null}
-          <div className="grid gap-2">
-            <button type="button" className="btn btn-outline w-full" onClick={() => chooseKind("PERSON")}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-md border border-(--line) bg-white px-4 py-6 text-center text-base font-medium text-(--foreground) transition-colors hover:border-(--brand) hover:bg-(--brand-soft) focus-visible:border-(--brand) focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-(--brand)"
+              onClick={() => chooseKind("PERSON")}
+            >
+              <UserRound size={36} aria-hidden className="text-(--foreground)" />
               Fizička osoba
             </button>
-            <button type="button" className="btn btn-primary w-full" onClick={() => chooseKind("LEGAL")}>
+            <button
+              type="button"
+              className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-md border border-(--line) bg-white px-4 py-6 text-center text-base font-medium text-(--foreground) transition-colors hover:border-(--brand) hover:bg-(--brand-soft) focus-visible:border-(--brand) focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-(--brand)"
+              onClick={() => chooseKind("LEGAL")}
+            >
+              <Building2 size={36} aria-hidden className="text-(--foreground)" />
               Pravni subjekt
             </button>
           </div>
         </div>
       )}
 
-      {kind === "PERSON" && (
+      {step === "person" && (
         <div className="space-y-3">
-          <button type="button" className="text-sm underline" onClick={() => { setKind(""); setLookup(null); }}>
-            Natrag na vrstu kupca
-          </button>
           <div className="grid grid-cols-2 gap-3">
             {field("firstName", "Ime", true)}
             {field("lastName", "Prezime", true)}
@@ -380,11 +569,8 @@ export default function NewCustomerModal({
         </div>
       )}
 
-      {kind === "LEGAL" && (
+      {step === "legal" && (
         <div className="space-y-3">
-          <button type="button" className="text-sm underline" onClick={() => { setKind(""); setLookup(null); }}>
-            Natrag na vrstu kupca
-          </button>
           <div>
             <label className="label" htmlFor="modal-oib">OIB</label>
             <input
@@ -432,8 +618,8 @@ export default function NewCustomerModal({
                   {customerCategoryLabel(category)}
                 </button>
               ))}
-              {onBuilding ? (
-                <button type="button" className="btn btn-outline" onClick={() => { onClose(); onBuilding(); }}>
+              {onBuildingConfirm || persistBuilding ? (
+                <button type="button" className="btn btn-outline" onClick={openBuilding}>
                   Stambena zgrada
                 </button>
               ) : null}
@@ -475,7 +661,98 @@ export default function NewCustomerModal({
         </div>
       )}
 
-      {lookup?.kind === "existing" && onExisting && (
+      {step === "building" && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium">Stambena zgrada</p>
+          <p className="help">Naziv zgrade unosi se ručno. OIB zgrade je opcionalan i ne preuzima OIB upravitelja.</p>
+          <label className="label" htmlFor="modal-buildingName">Naziv zgrade</label>
+          <input id="modal-buildingName" className="input" value={building.buildingName} onChange={(e) => patchBuilding({ buildingName: e.target.value })} />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="label" htmlFor="modal-buildingStreet">Ulica i broj</label>
+              <input id="modal-buildingStreet" className="input" value={building.buildingStreet} onChange={(e) => patchBuilding({ buildingStreet: e.target.value })} />
+            </div>
+            <div>
+              <label className="label" htmlFor="modal-buildingPostalCode">Poštanski broj</label>
+              <input id="modal-buildingPostalCode" className="input" value={building.buildingPostalCode} onChange={(e) => patchBuilding({ buildingPostalCode: e.target.value })} />
+            </div>
+            <div>
+              <label className="label" htmlFor="modal-buildingCity">Grad</label>
+              <input id="modal-buildingCity" className="input" value={building.buildingCity} onChange={(e) => patchBuilding({ buildingCity: e.target.value })} />
+            </div>
+          </div>
+          <label className="label" htmlFor="modal-buildingOib">OIB zgrade (opcionalno)</label>
+          <input id="modal-buildingOib" className="input" value={building.buildingOib} onChange={(e) => patchBuilding({ buildingOib: e.target.value })} />
+
+          <label className="label" htmlFor="modal-managerSearch">Upravitelj</label>
+          <input
+            id="modal-managerSearch"
+            className="input"
+            placeholder="Naziv postojećeg upravitelja"
+            value={building.managerCustomerId ? building.managerName : building.createManager ? "" : building.managerName}
+            onChange={(e) => void searchManagers(e.target.value)}
+          />
+          {managerHits.length > 0 && !building.managerCustomerId && (
+            <ul className="space-y-1">
+              {managerHits.map((hit) => (
+                <li key={hit.id}>
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => {
+                      patchBuilding({
+                        managerCustomerId: hit.id,
+                        managerName: hit.name,
+                        managerOib: hit.oib ?? "",
+                        createManager: false,
+                      });
+                      setManagerHits([]);
+                    }}
+                  >
+                    Odaberi postojećeg: {hit.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" className="btn btn-outline" onClick={() => patchBuilding({ createManager: true, managerCustomerId: "", managerName: "" })}>
+            Novi upravitelj
+          </button>
+          {building.createManager && !building.managerCustomerId && (
+            <div className="space-y-2">
+              <label className="label" htmlFor="modal-managerOib">OIB upravitelja</label>
+              <input id="modal-managerOib" className="input" value={building.managerOib} onChange={(e) => void lookupManagerOib(e.target.value)} />
+              {managerNote ? <p className="help">{managerNote}</p> : null}
+              <label className="label" htmlFor="modal-managerName">Naziv upravitelja</label>
+              <input id="modal-managerName" className="input" value={building.managerName} onChange={(e) => patchBuilding({ managerName: e.target.value })} />
+              <label className="label" htmlFor="modal-managerStreet">Ulica upravitelja</label>
+              <input id="modal-managerStreet" className="input" value={building.managerStreet} onChange={(e) => patchBuilding({ managerStreet: e.target.value })} />
+              <label className="label" htmlFor="modal-managerPostalCode">Poštanski broj upravitelja</label>
+              <input id="modal-managerPostalCode" className="input" value={building.managerPostalCode} onChange={(e) => patchBuilding({ managerPostalCode: e.target.value })} />
+              <label className="label" htmlFor="modal-managerCity">Grad upravitelja</label>
+              <input id="modal-managerCity" className="input" value={building.managerCity} onChange={(e) => patchBuilding({ managerCity: e.target.value })} />
+            </div>
+          )}
+          {building.managerCustomerId ? <p className="help">Upravitelj: {building.managerName}</p> : null}
+
+          {!persistBuilding && (
+            <fieldset className="space-y-1">
+              <legend className="label">Na koga glasi račun</legend>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="radio" name="modal-invoiceTo" checked={building.invoiceTo === "BUILDING"} onChange={() => patchBuilding({ invoiceTo: "BUILDING" })} />
+                Stambena zgrada
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="radio" name="modal-invoiceTo" checked={building.invoiceTo === "MANAGER"} onChange={() => patchBuilding({ invoiceTo: "MANAGER" })} />
+                Upravitelj
+              </label>
+            </fieldset>
+          )}
+          {buildingError ? <p className="text-sm text-rose-700">{buildingError}</p> : null}
+        </div>
+      )}
+
+      {lookup?.kind === "existing" && onExisting && step !== "building" && step !== "kind" && (
         <div className="mt-3">
           <ExistingCustomers items={existingCustomers} onSelect={onExisting} action={existingAction} />
           {duplicatesEnabled && !allowDuplicateOib && (
@@ -485,10 +762,10 @@ export default function NewCustomerModal({
           )}
         </div>
       )}
-      {lookup?.kind === "error" && kind === "PERSON" && (
+      {lookup?.kind === "error" && step === "person" && (
         <p className="mt-2 text-rose-700">{lookup.error}</p>
       )}
-      {kind && identifiable && !completeness.complete && (
+      {step !== "kind" && step !== "building" && identifiable && !completeness.complete && (
         <label className="mt-3 flex items-start gap-2 text-sm">
           <input
             type="checkbox"

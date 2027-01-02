@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { ExistingCustomers, pickerItemToCustomer } from "@/components/CustomerMatches";
 import ManagerBuildingsModal from "@/components/ManagerBuildingsModal";
 import NewCustomerModal, { type DraftExtras } from "@/components/NewCustomerModal";
+import type { BuildingDraft } from "@/components/BuildingEntryForm";
 import type { CustomerIdentityFormValue } from "@/components/CustomerIdentityForm";
 import { customerCategoryBadgeClass, customerCategoryLabel } from "@/lib/customerCategory";
 import {
-  NAME_MODAL_DELAY_MS,
+  CUSTOMER_NOT_FOUND_MESSAGE,
   clearManagerHit,
   pickerQueryKey,
   type PickerBuilding,
@@ -20,14 +21,16 @@ import type { CustomerDTO } from "@/lib/registryLookupClient";
 
 type Props = {
   namePrefix?: string;
+  persistBuilding?: boolean;
   onBlockingChange?: (blocked: boolean) => void;
   onClear?: () => void;
   onExisting?: (customer: CustomerDTO) => void;
   existingAction?: string;
   onConfirm?: (value: CustomerIdentityFormValue) => void;
   onQuickCreate?: (value: CustomerIdentityFormValue) => void;
-  onBuilding?: () => void;
+  onBuildingConfirm?: (draft: BuildingDraft) => void;
   duplicatesEnabled?: boolean;
+  openNewToken?: number;
   children?: ReactNode;
 };
 
@@ -51,26 +54,29 @@ function emptyDraft(): CustomerIdentityFormValue {
 
 export default function CustomerCreateFlow({
   namePrefix = "",
+  persistBuilding = false,
   onBlockingChange,
   onClear,
   onExisting,
   existingAction = "Odaberi",
   onConfirm,
   onQuickCreate,
-  onBuilding,
+  onBuildingConfirm,
   duplicatesEnabled = false,
+  openNewToken = 0,
   children,
 }: Props) {
   const [oib, setOib] = useState("");
   const [name, setName] = useState("");
   const [draft, setDraft] = useState<CustomerIdentityFormValue>(emptyDraft);
+  const [buildingDraft, setBuildingDraft] = useState<BuildingDraft | null>(null);
   const [extras, setExtras] = useState<DraftExtras>({ allowIncomplete: false, allowDuplicateOib: false, confirmedMatchIds: "" });
   const [newOpen, setNewOpen] = useState(false);
   const [managerOpen, setManagerOpen] = useState<PickerSearchItem | null>(null);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
-  const [enterOpen, setEnterOpen] = useState(false);
   const [requestKey] = useState(() => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "new-customer"));
   const oibInput = useRef<HTMLInputElement>(null);
+  const [seenOpenToken, setSeenOpenToken] = useState(0);
   const search = useLocalPickerSearch(name, oib);
   const queryKey = pickerQueryKey(search.oibTerm, search.nameTerm);
   const managerHit = clearManagerHit(search.local, { oib: search.validOib ? search.oibTerm : "", name: search.nameTerm });
@@ -79,44 +85,26 @@ export default function CustomerCreateFlow({
     return namePrefix ? `${namePrefix}${key.charAt(0).toUpperCase()}${key.slice(1)}` : key;
   }
 
-  const draftReady = Boolean(draft.category) && (draft.category === "PERSON"
+  const customerDraftReady = Boolean(draft.category) && (draft.category === "PERSON"
     ? Boolean(draft.firstName.trim() && draft.lastName.trim())
     : Boolean(draft.name.trim()));
+  const draftReady = Boolean(buildingDraft) || customerDraftReady;
 
   useEffect(() => {
     onBlockingChange?.(!draftReady);
   }, [draftReady, onBlockingChange]);
 
-  const emptyConfirmed = search.done && !search.hits && !search.localError && !search.invalidOib && !search.pending;
-  const canAutoOpenOib = emptyConfirmed && search.validOib && dismissedKey !== queryKey && !newOpen && !managerOpen;
-  if (canAutoOpenOib) setNewOpen(true);
+  if (openNewToken > seenOpenToken) {
+    setSeenOpenToken(openNewToken);
+    setNewOpen(true);
+  }
 
+  const emptyConfirmed = search.done && !search.hits && !search.localError && !search.invalidOib && !search.pending;
   const managerDismissed = managerHit ? dismissedKey === `manager:${managerHit.id}:${queryKey}` : true;
   if (managerHit && !newOpen && !managerOpen && !managerDismissed) setManagerOpen(managerHit);
 
-  useEffect(() => {
-    if (newOpen || managerOpen) return;
-    if (!emptyConfirmed || search.validOib || search.oibTerm || search.nameTerm.length < 3) return;
-    if (dismissedKey === queryKey && !enterOpen) return;
-    const wait = enterOpen ? 0 : NAME_MODAL_DELAY_MS;
-    const timer = window.setTimeout(() => setNewOpen(true), wait);
-    return () => window.clearTimeout(timer);
-  }, [
-    dismissedKey,
-    emptyConfirmed,
-    enterOpen,
-    managerOpen,
-    newOpen,
-    queryKey,
-    search.nameTerm,
-    search.oibTerm,
-    search.validOib,
-  ]);
-
   function closeNew() {
     setNewOpen(false);
-    setEnterOpen(false);
-    setDismissedKey(queryKey);
   }
 
   function closeManager() {
@@ -165,27 +153,50 @@ export default function CustomerCreateFlow({
 
   const items = search.local?.items ?? [];
   const groups = search.local?.buildingGroups ?? [];
-  const similarHits = search.hits && !managerHit;
+  const searched = Boolean(search.oibTerm || search.nameTerm.length >= 2);
 
   return (
     <div className="@container space-y-3">
-      <input type="hidden" name={fieldName("type")} value={draft.type} />
-      <input type="hidden" name={fieldName("category")} value={draft.category} />
-      <input type="hidden" name={fieldName("oib")} value={draft.oib} />
-      <input type="hidden" name={fieldName("name")} value={draft.category === "PERSON" ? `${draft.firstName} ${draft.lastName}`.trim() : draft.name} />
-      <input type="hidden" name={fieldName("firstName")} value={draft.firstName} />
-      <input type="hidden" name={fieldName("lastName")} value={draft.lastName} />
-      <input type="hidden" name={fieldName("shortName")} value={draft.shortName} />
-      <input type="hidden" name={fieldName("street")} value={draft.street} />
-      <input type="hidden" name={fieldName("postalCode")} value={draft.postalCode} />
-      <input type="hidden" name={fieldName("city")} value={draft.city} />
-      <input type="hidden" name={fieldName("contactPerson")} value={draft.contactPerson} />
-      <input type="hidden" name={fieldName("phone")} value={draft.phone} />
-      <input type="hidden" name={fieldName("email")} value={draft.email} />
-      <input type="hidden" name={fieldName("allowIncomplete")} value={extras.allowIncomplete ? "1" : ""} />
-      <input type="hidden" name={fieldName("allowDuplicateOib")} value={extras.allowDuplicateOib ? "1" : ""} />
-      <input type="hidden" name={fieldName("confirmedMatchIds")} value={extras.confirmedMatchIds} />
-      <input type="hidden" name={fieldName("requestKey")} value={requestKey} />
+      {!buildingDraft && (
+        <>
+          <input type="hidden" name={fieldName("type")} value={draft.type} />
+          <input type="hidden" name={fieldName("category")} value={draft.category} />
+          <input type="hidden" name={fieldName("oib")} value={draft.oib} />
+          <input type="hidden" name={fieldName("name")} value={draft.category === "PERSON" ? `${draft.firstName} ${draft.lastName}`.trim() : draft.name} />
+          <input type="hidden" name={fieldName("firstName")} value={draft.firstName} />
+          <input type="hidden" name={fieldName("lastName")} value={draft.lastName} />
+          <input type="hidden" name={fieldName("shortName")} value={draft.shortName} />
+          <input type="hidden" name={fieldName("street")} value={draft.street} />
+          <input type="hidden" name={fieldName("postalCode")} value={draft.postalCode} />
+          <input type="hidden" name={fieldName("city")} value={draft.city} />
+          <input type="hidden" name={fieldName("contactPerson")} value={draft.contactPerson} />
+          <input type="hidden" name={fieldName("phone")} value={draft.phone} />
+          <input type="hidden" name={fieldName("email")} value={draft.email} />
+          <input type="hidden" name={fieldName("allowIncomplete")} value={extras.allowIncomplete ? "1" : ""} />
+          <input type="hidden" name={fieldName("allowDuplicateOib")} value={extras.allowDuplicateOib ? "1" : ""} />
+          <input type="hidden" name={fieldName("confirmedMatchIds")} value={extras.confirmedMatchIds} />
+          <input type="hidden" name={fieldName("requestKey")} value={requestKey} />
+        </>
+      )}
+      {buildingDraft && !persistBuilding && (
+        <>
+          <input type="hidden" name="createBuilding" value="1" />
+          <input type="hidden" name="createManager" value={buildingDraft.managerCustomerId ? "" : "1"} />
+          <input type="hidden" name="customerId" value={buildingDraft.managerCustomerId} />
+          <input type="hidden" name="invoiceTo" value={buildingDraft.invoiceTo} />
+          <input type="hidden" name="buildingName" value={buildingDraft.buildingName} />
+          <input type="hidden" name="buildingStreet" value={buildingDraft.buildingStreet} />
+          <input type="hidden" name="buildingPostalCode" value={buildingDraft.buildingPostalCode} />
+          <input type="hidden" name="buildingCity" value={buildingDraft.buildingCity} />
+          <input type="hidden" name="buildingOib" value={buildingDraft.buildingOib} />
+          <input type="hidden" name="newManagerName" value={buildingDraft.managerName} />
+          <input type="hidden" name="newManagerOib" value={buildingDraft.managerOib} />
+          <input type="hidden" name="newManagerStreet" value={buildingDraft.managerStreet} />
+          <input type="hidden" name="newManagerPostalCode" value={buildingDraft.managerPostalCode} />
+          <input type="hidden" name="newManagerCity" value={buildingDraft.managerCity} />
+          <input type="hidden" name="newManagerCategory" value="MANAGER" />
+        </>
+      )}
 
       <div className="grid gap-3 @min-[28rem]:grid-cols-[2fr_3fr]">
         <div>
@@ -198,7 +209,6 @@ export default function CustomerCreateFlow({
               value={oib}
               onChange={(e) => {
                 const next = e.target.value.replace(/\s/g, "");
-                setEnterOpen(false);
                 setOib(next);
                 if (!next && !name) onClear?.();
               }}
@@ -231,7 +241,6 @@ export default function CustomerCreateFlow({
             autoComplete="off"
             value={name}
             onChange={(e) => {
-              setEnterOpen(false);
               const next = e.target.value;
               setName(next);
               if (!next && !oib) onClear?.();
@@ -239,7 +248,6 @@ export default function CustomerCreateFlow({
             onKeyDown={(event) => {
               if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
               event.preventDefault();
-              if (!event.repeat) setEnterOpen(true);
             }}
           />
         </div>
@@ -288,12 +296,24 @@ export default function CustomerCreateFlow({
             ))}
           </div>
         )}
-        {(similarHits || (emptyConfirmed && dismissedKey === queryKey)) && (
-          <button type="button" className="btn btn-outline w-full" onClick={() => setNewOpen(true)}>
-            Novi kupac
-          </button>
+        {emptyConfirmed && searched && (
+          <p>{CUSTOMER_NOT_FOUND_MESSAGE}</p>
         )}
-        {draftReady && (
+        {buildingDraft && (
+          <div className="rounded-md bg-white p-3">
+            <p className="font-medium">{buildingDraft.buildingName}</p>
+            <p className="text-xs text-(--muted)">
+              Stambena zgrada
+              {buildingDraft.managerName ? ` · ${buildingDraft.managerName}` : ""}
+              {buildingDraft.invoiceTo === "BUILDING" ? " · račun na zgradu" : ""}
+              {buildingDraft.invoiceTo === "MANAGER" ? " · račun na upravitelja" : ""}
+            </p>
+            <button type="button" className="mt-2 text-sm underline" onClick={() => setNewOpen(true)}>
+              Uredi novog kupca
+            </button>
+          </div>
+        )}
+        {!buildingDraft && customerDraftReady && (
           <div className="rounded-md bg-white p-3">
             <p className="font-medium">{draft.category === "PERSON" ? `${draft.firstName} ${draft.lastName}`.trim() : draft.name}</p>
             <p className="text-xs text-(--muted)">
@@ -314,7 +334,10 @@ export default function CustomerCreateFlow({
           type="button"
           className="btn btn-primary w-full disabled:opacity-50"
           disabled={!draftReady}
-          onClick={() => onConfirm(draft)}
+          onClick={() => {
+            if (buildingDraft) return;
+            onConfirm(draft);
+          }}
         >
           Potvrdi kupca
         </button>
@@ -329,12 +352,18 @@ export default function CustomerCreateFlow({
           Spremi kupca
         </button>
       )}
+      <button type="button" className="btn btn-outline w-full" onClick={() => setNewOpen(true)}>
+        <Plus size={16} aria-hidden />
+        Novi kupac
+      </button>
 
       <NewCustomerModal
         open={newOpen}
         seedOib={oib}
         seedName={name.trim()}
         duplicatesEnabled={duplicatesEnabled}
+        persistBuilding={persistBuilding}
+        requireInvoiceTo={!persistBuilding}
         existingAction={existingAction}
         onClose={closeNew}
         onExisting={(customer) => {
@@ -342,15 +371,22 @@ export default function CustomerCreateFlow({
           selectItem(customer);
         }}
         onConfirm={onConfirm ? (value) => {
+          setBuildingDraft(null);
           setDraft(value);
           onConfirm(value);
-        } : (value) => setDraft(value)}
+        } : (value) => {
+          setBuildingDraft(null);
+          setDraft(value);
+        }}
         onQuickCreate={onQuickCreate}
         onDraftChange={(value, next) => {
           setDraft(value);
           setExtras(next);
         }}
-        onBuilding={onBuilding}
+        onBuildingConfirm={(next) => {
+          setBuildingDraft(next);
+          onBuildingConfirm?.(next);
+        }}
       />
 
       {managerOpen && (

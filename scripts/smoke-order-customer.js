@@ -111,11 +111,20 @@ async function run(page, viewportName) {
   const name = input("Name");
   const save = page.locator('button[form="work-order-form"]');
   const confirm = button("Potvrdi kupca");
+  const newCustomer = button("Novi kupac");
+  const openNew = async () => {
+    await newCustomer.click();
+    await dialog().waitFor();
+    assert.equal(await dialog().getByText("prenesen je iz pretrage").count(), 0);
+    assert.equal(await dialog().getByText("ostaje u nacrtu").count(), 0);
+  };
   const open = async () => {
     await page.goto(`${base}/work-orders/new`);
     await name.waitFor();
     assert.equal(await button("Fizička osoba").count(), 0);
     assert.equal(await page.locator("#newCustomerStreet").count(), 0);
+    await newCustomer.waitFor();
+    await confirm.waitFor();
   };
   const submit = async (expected) => {
     const before = posted.length;
@@ -165,15 +174,15 @@ async function run(page, viewportName) {
   await open();
   const lookupsBeforeUnknown = lookupQueries;
   await name.fill("Nepoznati kupac");
-  await dialog().waitFor();
-  assert.equal(lookupQueries, lookupsBeforeUnknown);
-  assert.equal(registryQueries, 0);
-  await button("Zatvori").click();
+  await page.getByText("Kupac nije pronađen", { exact: true }).waitFor();
   await page.waitForTimeout(1000);
   assert.equal(await dialog().count(), 0);
-  await button("Novi kupac").waitFor({ state: "hidden" }).catch(() => {});
+  assert.equal(lookupQueries, lookupsBeforeUnknown);
+  assert.equal(registryQueries, 0);
   await name.press("Enter");
-  await dialog().waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(await dialog().count(), 0);
+  await openNew();
   await dialog().getByRole("button", { name: "Fizička osoba", exact: true }).click();
   await page.locator("#modal-firstName").fill("Ivan");
   await page.locator("#modal-lastName").fill("Horvat");
@@ -192,8 +201,11 @@ async function run(page, viewportName) {
 
   await open();
   await input("Oib").fill(company.oib);
-  await dialog().waitFor();
+  await page.getByText("Kupac nije pronađen", { exact: true }).waitFor();
+  assert.equal(await dialog().count(), 0);
+  await openNew();
   assert.equal(await page.locator("#modal-oib").count(), 0);
+  assert.equal(lookupQueries, lookupsBeforeUnknown);
   await dialog().getByRole("button", { name: "Pravni subjekt", exact: true }).click();
   await page.getByText("Podaci iz Sudskog registra.").waitFor();
   assert.equal(await page.locator("#modal-oib").inputValue(), company.oib);
@@ -206,7 +218,9 @@ async function run(page, viewportName) {
 
   await open();
   await input("Oib").fill(missing);
-  await dialog().waitFor();
+  await page.getByText("Kupac nije pronađen", { exact: true }).waitFor();
+  assert.equal(await dialog().count(), 0);
+  await openNew();
   await dialog().getByRole("button", { name: "Pravni subjekt", exact: true }).click();
   await page.getByText(/obrtu ili zgradi/).waitFor();
   const publicBefore = publicQueries;
@@ -251,9 +265,39 @@ async function run(page, viewportName) {
   await page.locator("#name").waitFor();
   assert.equal(await page.getByRole("button", { name: "Fizička osoba", exact: true }).count(), 0);
   await page.locator("#name").fill("Nova");
-  await dialog().waitFor();
-  await page.keyboard.press("Escape");
+  await page.getByText("Kupac nije pronađen", { exact: true }).waitFor();
   assert.equal(await dialog().count(), 0);
+  await page.locator("#name").press("Enter");
+  await page.waitForTimeout(400);
+  assert.equal(await dialog().count(), 0);
+  await button("Novi kupac").click();
+  await dialog().waitFor();
+  await dialog().getByRole("button", { name: "Zatvori", exact: true }).click();
+  assert.equal(await dialog().count(), 0);
+
+  await open();
+  await name.fill("Zgrada nacrt");
+  await page.getByText("Kupac nije pronađen", { exact: true }).waitFor();
+  await openNew();
+  await dialog().getByRole("button", { name: "Pravni subjekt", exact: true }).click();
+  await dialog().getByRole("button", { name: "Obrt", exact: true }).waitFor();
+  await dialog().getByRole("button", { name: "Stambena zgrada", exact: true }).click();
+  await dialog().waitFor();
+  await page.locator("#modal-buildingName").fill("Zgrada nacrt");
+  await page.locator("#modal-buildingStreet").fill("Ilica 10");
+  await page.locator("#modal-buildingPostalCode").fill("10000");
+  await page.locator("#modal-buildingCity").fill("Zagreb");
+  await dialog().getByRole("button", { name: "Novi upravitelj", exact: true }).click();
+  await page.locator("#modal-managerName").fill("Novi upravitelj d.o.o.");
+  await page.locator("#modal-managerOib").fill(company.oib);
+  await page.locator("#modal-managerStreet").fill("Savska 2");
+  await page.locator("#modal-managerCity").fill("Zagreb");
+  await dialog().getByRole("radio", { name: "Stambena zgrada" }).check();
+  await dialog().getByRole("button", { name: "Potvrdi kupca", exact: true }).click();
+  await page.getByText("Potvrđeno", { exact: true }).waitFor();
+  await page.getByText("Zgrada", { exact: true }).waitFor();
+  assert.equal(await dialog().count(), 0);
+  await submit({ createBuilding: "1", createManager: "1", invoiceTo: "BUILDING", buildingName: "Zgrada nacrt" });
 
   console.log(`OK: ${viewportName} picker local search, modals, buildings, request counts`);
   return { pickerQueries, lookupQueries, registryQueries, publicQueries };

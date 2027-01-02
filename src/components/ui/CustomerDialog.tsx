@@ -25,7 +25,7 @@ type Props = {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
 };
 
 export default function CustomerDialog({
@@ -110,7 +110,7 @@ export default function CustomerDialog({
         onKeyDown={onKeyDown}
         onClick={(event) => event.stopPropagation()}
         className={`flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-t-md border border-[#dadadd] bg-white outline-none sm:max-h-[90vh] sm:rounded-md ${
-          size === "lg" ? "sm:max-w-lg" : "sm:max-w-md"
+          size === "xl" ? "sm:max-w-2xl" : size === "lg" ? "sm:max-w-lg" : "sm:max-w-md"
         }`}
       >
         <div className="flex items-center gap-2 border-b border-[#dadadd] bg-[#f6f6f5] px-4 py-3 text-base font-semibold text-[#1d1d1f]">
