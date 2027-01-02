@@ -52,9 +52,11 @@ test("contract fallback keeps RNO disabled", () => {
 
 test("CTS parser keeps active associations and drops personal or deleted rows", () => {
   const dump = parseCtsCsv(readFileSync(fixture("cts.csv")));
-  assert.equal(dump.records.length, 2);
+  assert.equal(dump.records.length, 3);
   assert.equal(dump.records[0]?.key, "1001");
   assert.equal(dump.records[0]?.name, "Udruga, Primjer");
+  assert.equal(dump.records[2]?.name, "Udruga s novim retkom");
+  assert.equal(dump.records[2]?.key, "1004");
   assert.equal(dump.records[0]?.oib, "12345678903");
   assert.equal(dump.records[0]?.postalCode, null);
   assert.equal(dump.records[0]?.city, null);
@@ -135,7 +137,7 @@ test("sync imports fixtures, search works, RNO stays disabled, failed import kee
      JOIN register_source s ON s.published_version_id = r.version_id
      WHERE s.source = 'CTS'`,
   );
-  assert.equal(ctsCount[0]?.count, "2");
+  assert.equal(ctsCount[0]?.count, "3");
 
   const failed = await syncPublicRegisterSource("CTS", {
     files: { CTS: fixture("cts-corrupt.csv") },

@@ -125,6 +125,8 @@ const cts = `OIB,MAIL,NAZIV,STATUS,UDR_ID,CILJEVI,SJEDISTE,ZUPANIJA,DATUM_UPISA,
 12345678903,tajnik@example.test,"Udruga, Primjer",AKTIVAN,1001,Cilj,"Ilica 1, Zagreb",Grad Zagreb,1/1/2015,https://example.test,1/1/2015,UP,,Opis,21000001,UDRUGA,,,1/1/2015,
 ,mail2@example.test,Udruga bez OIB-a,AKTIVAN,1002,Cilj,Vukovarska 2,Grad Zagreb,1/1/2016,,1/1/2016,UBO,,Opis,21000002,UDRUGA,,,1/1/2016,
 20000000009,x@example.test,Brisana udruga,BRISAN,1003,Cilj,Savska 3,Grad Zagreb,1/1/2010,,1/1/2020,BU,,Opis,21000003,UDRUGA,,,1/1/2010,
+30000000008,quoted@example.test,"Udruga s
+novim retkom",AKTIVAN,1004,"Cilj, s navodnikom","Ilica 3, Zagreb",Grad Zagreb,1/1/2017,,1/1/2017,URN,,"Opis ""navodnika""",21000004,UDRUGA,,,1/1/2017,
 `;
 
 const tjv = `\uFEFFRb.;Naziv tijela;OIB;Adresa;Br. pošte;Grad;Telefon;Fax;Www;E-mail;Ime i prezime službenika;Tel. službenika;E-mail. službenika;Osnivač;Pravni status;Djelatnost;Zadnja izmjena

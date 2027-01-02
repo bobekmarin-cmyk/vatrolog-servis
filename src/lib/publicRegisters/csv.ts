@@ -7,65 +7,67 @@ function stripBom(text: string): string {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
-export function parseCsv(text: string, delimiter: string): CsvTable {
+export function* iterateCsvRows(text: string, delimiter: string): Generator<string[]> {
   const source = stripBom(text);
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let inQuotes = false;
+  const length = source.length;
+  let index = 0;
 
-  for (let i = 0; i < source.length; i += 1) {
-    const char = source[i];
-    if (inQuotes) {
-      if (char === '"') {
-        if (source[i + 1] === '"') {
-          field += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
+  while (index < length) {
+    const row: string[] = [];
+    while (index <= length) {
+      let value = "";
+      if (source[index] === '"') {
+        index += 1;
+        const start = index;
+        let escaped = false;
+        while (index < length) {
+          if (source[index] === '"') {
+            if (source[index + 1] === '"') {
+              escaped = true;
+              index += 2;
+              continue;
+            }
+            break;
+          }
+          index += 1;
         }
+        if (index >= length && source[length - 1] !== '"') {
+          throw new Error("CSV završava unutar navodnika.");
+        }
+        value = escaped ? source.slice(start, index).replace(/""/g, '"') : source.slice(start, index);
+        if (source[index] === '"') index += 1;
       } else {
-        field += char;
+        const start = index;
+        while (
+          index < length &&
+          source[index] !== delimiter &&
+          source[index] !== "\n" &&
+          source[index] !== "\r"
+        ) {
+          index += 1;
+        }
+        value = source.slice(start, index);
       }
-      continue;
+      row.push(value);
+      if (source[index] === delimiter) {
+        index += 1;
+        continue;
+      }
+      if (source[index] === "\r") index += 1;
+      if (source[index] === "\n") index += 1;
+      break;
     }
-
-    if (char === '"') {
-      inQuotes = true;
-      continue;
-    }
-    if (char === delimiter) {
-      row.push(field);
-      field = "";
-      continue;
-    }
-    if (char === "\n") {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-      continue;
-    }
-    if (char === "\r") {
-      continue;
-    }
-    field += char;
+    if (row.some((cell) => cell.trim().length > 0)) yield row;
   }
+}
 
-  if (inQuotes) {
-    throw new Error("CSV završava unutar navodnika.");
-  }
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-
-  const nonEmpty = rows.filter((item) => item.some((cell) => cell.trim().length > 0));
-  if (nonEmpty.length === 0) {
+export function parseCsv(text: string, delimiter: string): CsvTable {
+  const rows = [...iterateCsvRows(text, delimiter)];
+  if (rows.length === 0) {
     throw new Error("CSV nema zaglavlje.");
   }
-  const headers = nonEmpty[0].map((header) => header.trim());
-  return { headers, rows: nonEmpty.slice(1) };
+  const headers = rows[0].map((header) => header.trim());
+  return { headers, rows: rows.slice(1) };
 }
 
 /** Split on delimiter without CSV quoting. Needed for RNO `$` files where quotes are data. */
