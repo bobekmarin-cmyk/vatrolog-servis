@@ -44,6 +44,8 @@ type Props = {
   mode?: "create" | "edit";
   initial?: Partial<CustomerIdentityFormValue>;
   lockOib?: boolean;
+  /** Stara adresa u jednom polju. Ne razdvajati automatski. */
+  legacyAddress?: string | null;
   onBlockingChange?: (blocked: boolean) => void;
   onClear?: () => void;
   onExisting?: (customer: CustomerDTO) => void;
@@ -59,6 +61,7 @@ type Props = {
 };
 
 const MANUAL_CATEGORIES: CustomerCategoryValue[] = ["CRAFT", "COMPANY", "PUBLIC", "ASSOCIATION", "OTHER"];
+const EDIT_CONFIRM_CATEGORIES: CustomerCategoryValue[] = ["CRAFT", "COMPANY", "PUBLIC", "ASSOCIATION", "PERSON", "OTHER"];
 
 function emptyValue(initial?: Props["initial"]): CustomerIdentityFormValue {
   const person = initial?.type === "PERSON" ? splitPersonName(initial.name ?? "") : null;
@@ -113,6 +116,7 @@ function CustomerIdentityEditForm({
   mode = "create",
   initial,
   lockOib = false,
+  legacyAddress = null,
   onBlockingChange,
   onClear,
   onExisting,
@@ -126,6 +130,8 @@ function CustomerIdentityEditForm({
   const [value, setValue] = useState(() => emptyValue(initial));
   const [lookup, setLookup] = useState<CustomerLookupResult | { kind: "loading" } | null>(null);
   const [allowIncomplete, setAllowIncomplete] = useState(false);
+  const needsCategoryConfirm = mode !== "create" && (Boolean(initial?.categoryReviewRequired) || !initial?.category);
+  const [categoryConfirmed, setCategoryConfirmed] = useState(() => mode === "create" || !needsCategoryConfirm);
   const [allowDuplicateOib, setAllowDuplicateOib] = useState(false);
   const [requestKey] = useState(() => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
   const businessDraft = useRef<{ value: CustomerIdentityFormValue; lookup: typeof lookup } | null>(null);
@@ -160,7 +166,10 @@ function CustomerIdentityEditForm({
     || (allowDuplicateOib && lookup?.kind === "existing")
     || (Boolean(value.category) && search.showManual);
   const blocked = loading || duplicatePending || (creating && (!eligible || !hasRequiredFields || (search.blocked && !allowIncomplete)));
-  const showDetails = Boolean(value.category) || search.showManual || lookup?.kind === "found";
+  // Uređivanje uvijek prikazuje identifikacijska polja. Prazna kategorija, zaključani OIB
+  // ili neaktivan lookup ne smiju sakriti ostatak obrasca.
+  const showDetails = !creating || Boolean(value.category) || search.showManual || lookup?.kind === "found";
+  const submittedCategory = creating || !needsCategoryConfirm || categoryConfirmed ? value.category : "";
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -238,7 +247,16 @@ function CustomerIdentityEditForm({
   }
 
   function chooseCategory(category: CustomerCategoryValue) {
-    setValue((prev) => ({ ...prev, category, type: typeFromCategory(category) }));
+    setCategoryConfirmed(true);
+    setValue((prev) => {
+      const next = { ...prev, category, type: typeFromCategory(category) };
+      if (category === "PERSON") {
+        const split = splitPersonName(prev.name || personDisplayName(prev.firstName, prev.lastName));
+        next.firstName = prev.firstName || split.firstName;
+        next.lastName = prev.lastName || split.lastName;
+      }
+      return next;
+    });
   }
 
   async function applyPublicHit(hit: PublicRegisterHit) {
@@ -333,10 +351,10 @@ function CustomerIdentityEditForm({
 
   const extraFields = (
     <div className="space-y-3">
-      {field("street", "Ulica i broj", !isPerson)}
+      {field("street", "Ulica i broj", creating && !isPerson)}
       <div className="grid grid-cols-[2fr_3fr] gap-3">
-        {field("postalCode", "Poštanski broj", value.type === "CRAFT")}
-        {field("city", "Grad", !isPerson)}
+        {field("postalCode", "Poštanski broj", creating && value.type === "CRAFT")}
+        {field("city", "Grad", creating && !isPerson)}
       </div>
       <div className="grid gap-3 @min-[28rem]:grid-cols-2">
         {field("contactPerson", "Kontakt osoba (opcionalno)")}
@@ -354,8 +372,9 @@ function CustomerIdentityEditForm({
   return (
     <div ref={fields} className="@container space-y-3">
       <input type="hidden" name={fieldName("type")} value={value.type} />
-      <input type="hidden" name={fieldName("category")} value={value.category} />
-      <input type="hidden" name={fieldName("allowIncomplete")} value={allowIncomplete ? "1" : ""} />
+      <input type="hidden" name={fieldName("category")} value={submittedCategory} />
+      <input type="hidden" name={fieldName("categoryConfirmed")} value={!creating && categoryConfirmed && needsCategoryConfirm ? "1" : ""} />
+      <input type="hidden" name={fieldName("allowIncomplete")} value={!creating || allowIncomplete ? "1" : ""} />
       <input type="hidden" name={fieldName("allowDuplicateOib")} value={allowDuplicateOib ? "1" : ""} />
       <input
         type="hidden"
@@ -463,6 +482,27 @@ function CustomerIdentityEditForm({
           </div>
         </div>
       )}
+      {!creating && needsCategoryConfirm && (
+        <div className="space-y-2">
+          <p className="help">
+            Odaberite kategoriju. Stara kartica se ne razvrstava automatski.
+            {initial?.category ? ` Trenutačno: ${customerCategoryLabel(initial.category)} (nije potvrđeno).` : ""}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {EDIT_CONFIRM_CATEGORIES.map((category) => (
+              <button
+                key={category}
+                type="button"
+                aria-pressed={categoryConfirmed && value.category === category}
+                className={`btn ${categoryConfirmed && value.category === category ? "btn-primary" : "btn-outline"}`}
+                onClick={() => chooseCategory(category)}
+              >
+                {customerCategoryLabel(category)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div aria-live="polite" className="text-sm empty:hidden">
         {loading && <p className="help">{isPerson ? "Provjeravam OIB lokalno…" : "Provjeravam OIB…"}</p>}
@@ -527,13 +567,18 @@ function CustomerIdentityEditForm({
       )}
       {showDetails && (
         <>
-          {!value.type && !isPerson && <p className="help">Odaberi kategoriju. Obrt je prvi izbor za ručni unos.</p>}
+          {!value.type && !isPerson && creating && <p className="help">Odaberi kategoriju. Obrt je prvi izbor za ručni unos.</p>}
           {!isPerson && (
             <div className={creating ? "" : "grid gap-3 @min-[30rem]:grid-cols-2"}>
               {!creating && field("name", value.type === "CRAFT" ? "Puni naziv obrta" : "Naziv", true)}
               {field("shortName", "Skraćeni naziv (opcionalno)")}
             </div>
           )}
+          {!creating && legacyAddress && !value.street.trim() && !value.postalCode.trim() && !value.city.trim() ? (
+            <p className="help">
+              Spremljena adresa: {legacyAddress}. Ulica, poštanski broj i grad nisu razdvojeni; unesite ih ručno, bez nagađanja.
+            </p>
+          ) : null}
           {creating && isPerson ? (
             <details className="space-y-3">
               <summary className="cursor-pointer text-sm font-medium">Dodatni podaci</summary>

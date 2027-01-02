@@ -30,6 +30,7 @@ type Props = {
     discountLabelsPct: string;
     discountPartsPct: string;
     dataSource?: string | null;
+    address?: string | null;
   };
 };
 
@@ -182,6 +183,7 @@ export default function EditCustomerFormWithLookup({ customerId, initial }: Prop
       <CustomerIdentityForm
         mode="edit"
         lockOib={Boolean(initial.oib)}
+        legacyAddress={initial.address}
         initial={{
           type: parseCustomerKind(initial.type) ?? "",
           category: parseCustomerCategory(initial.category) ?? "",

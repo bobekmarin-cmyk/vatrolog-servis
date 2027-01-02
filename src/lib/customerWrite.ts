@@ -38,6 +38,7 @@ export type CustomerWriteOptions = {
   sourceRecordKey?: string | null;
   lastVerifiedAt?: Date | null;
   categoryManuallySet?: boolean;
+  categoryConfirmed?: boolean;
 };
 
 export type CustomerWriteResult = {
@@ -131,6 +132,7 @@ export function writeOptionsFromForm(form: FormData, prefix = ""): CustomerWrite
     requestKey: get("requestKey") || null,
     dataSource: get("dataSource") || null,
     sourceRecordKey: get("sourceRecordKey") || null,
+    categoryConfirmed: isAllowIncomplete(get("categoryConfirmed")),
   };
 }
 
@@ -143,6 +145,7 @@ export function writeOptionsFromBody(body: Record<string, unknown> | null | unde
     requestKey: String(src.requestKey ?? "").trim() || null,
     dataSource: String(src.dataSource ?? "").trim() || null,
     sourceRecordKey: String(src.sourceRecordKey ?? "").trim() || null,
+    categoryConfirmed: isAllowIncomplete(src.categoryConfirmed),
   };
 }
 
@@ -348,7 +351,17 @@ export async function updateTenantCustomerIdentity(
   return withWriteTx(db, async (tx) => {
     const existing = await tx.customer.findFirst({
       where: { id: customerId, companyId, deletedAt: null },
-      select: { id: true, oib: true, category: true, type: true, categoryReviewRequired: true },
+      select: {
+        id: true,
+        oib: true,
+        category: true,
+        type: true,
+        categoryReviewRequired: true,
+        address: true,
+        street: true,
+        postalCode: true,
+        city: true,
+      },
     });
     if (!existing) throw new CustomerIdentityError("Kupac ne postoji.");
 
@@ -393,7 +406,14 @@ export async function updateTenantCustomerIdentity(
       });
     }
 
-    const categoryConfirmed = Boolean(requestedCategory);
+    const reviewWasRequired = existing.categoryReviewRequired || !existing.category;
+    const categoryConfirmed = Boolean(requestedCategory) && (!reviewWasRequired || options.categoryConfirmed !== false);
+    const structuredEmpty = !data.street && !data.postalCode && !data.city;
+    const keepLegacyAddress = structuredEmpty
+      && Boolean(existing.address)
+      && !existing.street
+      && !existing.postalCode
+      && !existing.city;
     try {
       await tx.customer.update({
         where: { id: customerId },
@@ -401,14 +421,14 @@ export async function updateTenantCustomerIdentity(
           type: data.type,
           category: data.category,
           categoryReviewRequired: categoryConfirmed ? false : existing.categoryReviewRequired,
-          categoryManuallySet: requestedCategory ? true : undefined,
+          categoryManuallySet: categoryConfirmed ? true : undefined,
           name: data.name,
           shortName: data.shortName,
           oib: data.oib,
           street: data.street,
           postalCode: data.postalCode,
           city: data.city,
-          address: data.address,
+          address: keepLegacyAddress ? existing.address : data.address,
           contactPerson: data.contactPerson,
           phone: data.phone,
           email: data.email,

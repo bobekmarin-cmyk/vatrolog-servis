@@ -33,43 +33,72 @@ export async function POST(req: Request, { params }: { params: Promise<{ custome
   const form = await req.formData();
   const json = wantsJson(req);
 
-  const name = String(form.get("name") ?? "").trim();
-  const shortNameRaw = String(form.get("shortName") ?? "").trim();
-  const street = String(form.get("street") ?? "").trim();
-  const postalCode = String(form.get("postalCode") ?? "").trim();
-  const city = String(form.get("city") ?? "").trim();
-  const contactPerson = String(form.get("contactPerson") ?? "").trim();
-  const phone = String(form.get("phone") ?? "").trim();
-  const email = String(form.get("email") ?? "").trim();
-  const note = String(form.get("note") ?? "").trim();
-  const autoNotify = form.get("autoNotify") === "on" || form.get("autoNotify") === "true";
-
-  function parsePct(field: string): number | null | undefined {
-    const raw = String(form.get(field) ?? "").trim().replace(",", ".");
-    if (raw === "") return null;
-    const n = Number(raw);
-    if (!Number.isFinite(n) || n < 0 || n > 100) return undefined;
-    return n;
-  }
-  const discountServicesPct = parsePct("discountServicesPct");
-  const discountLabelsPct = parsePct("discountLabelsPct");
-  const discountPartsPct = parsePct("discountPartsPct");
-  if (discountServicesPct === undefined || discountLabelsPct === undefined || discountPartsPct === undefined) {
-    if (json) return NextResponse.json({ error: "Rabat mora biti broj između 0 i 100." }, { status: 400 });
-    return redirectWithError(customerId, "Rabat mora biti broj između 0 i 100.");
-  }
-
   const existing = await prisma.customer.findFirst({
     where: { id: customerId, companyId: session.companyId, deletedAt: null },
-    select: { id: true, type: true, oib: true, category: true },
+    select: {
+      id: true,
+      type: true,
+      oib: true,
+      category: true,
+      name: true,
+      shortName: true,
+      street: true,
+      postalCode: true,
+      city: true,
+      contactPerson: true,
+      phone: true,
+      email: true,
+      note: true,
+      autoNotify: true,
+      discountServicesPct: true,
+      discountLabelsPct: true,
+      discountPartsPct: true,
+    },
   });
   if (!existing) {
     if (json) return NextResponse.json({ error: "Kupac ne postoji." }, { status: 404 });
     return redirectWithError(customerId, "Kupac ne postoji.");
   }
 
+  const readOrKeep = (field: string, fallback: string | null | undefined) =>
+    form.has(field) ? String(form.get(field) ?? "").trim() : String(fallback ?? "").trim();
+
+  const name = readOrKeep("name", existing.name);
+  const shortNameRaw = readOrKeep("shortName", existing.shortName);
+  const street = readOrKeep("street", existing.street);
+  const postalCode = readOrKeep("postalCode", existing.postalCode);
+  const city = readOrKeep("city", existing.city);
+  const contactPerson = readOrKeep("contactPerson", existing.contactPerson);
+  const phone = readOrKeep("phone", existing.phone);
+  const email = readOrKeep("email", existing.email);
+  const note = readOrKeep("note", existing.note);
+  const autoNotify = form.has("autoNotify") || form.has("note")
+    ? form.get("autoNotify") === "on" || form.get("autoNotify") === "true"
+    : existing.autoNotify;
+
+  function parsePct(field: string, fallback: unknown): number | null | undefined {
+    if (!form.has(field)) {
+      if (fallback == null || fallback === "") return null;
+      const kept = Number(fallback);
+      return Number.isFinite(kept) ? kept : null;
+    }
+    const raw = String(form.get(field) ?? "").trim().replace(",", ".");
+    if (raw === "") return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0 || n > 100) return undefined;
+    return n;
+  }
+  const discountServicesPct = parsePct("discountServicesPct", existing.discountServicesPct);
+  const discountLabelsPct = parsePct("discountLabelsPct", existing.discountLabelsPct);
+  const discountPartsPct = parsePct("discountPartsPct", existing.discountPartsPct);
+  if (discountServicesPct === undefined || discountLabelsPct === undefined || discountPartsPct === undefined) {
+    if (json) return NextResponse.json({ error: "Rabat mora biti broj između 0 i 100." }, { status: 400 });
+    return redirectWithError(customerId, "Rabat mora biti broj između 0 i 100.");
+  }
+
   const category = parseCustomerCategory(String(form.get("category") ?? ""));
   const type = parseCustomerKind(String(form.get("type") ?? existing.type)) ?? existing.type;
+  const categoryConfirmed = String(form.get("categoryConfirmed") ?? "") === "1" || Boolean(category);
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -93,10 +122,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ custome
           contactPerson,
           phone,
           email,
-          allowIncomplete: String(form.get("allowIncomplete") ?? ""),
+          allowIncomplete: String(form.get("allowIncomplete") ?? "1"),
         },
         {
           ...writeOptionsFromForm(form),
+          allowIncomplete: true,
+          categoryConfirmed,
           actorAccountUserId: session.accountUserId,
           operation: "customers.update",
         },
