@@ -25,7 +25,7 @@ import {
   WorkOrderItemRow,
   WorkOrderRowHighlightProvider,
 } from "@/components/WorkOrderRowHighlight";
-import { Lock } from "lucide-react";
+import { Lock, Wrench } from "lucide-react";
 import {
   WorkOrderServiceDrawerButton,
   WorkOrderServiceDrawerProvider,
@@ -657,7 +657,7 @@ export default async function ServiceViewPage({
                 <th className="p-3">Pregledi</th>
                 <th className="p-3">Vrijedi do</th>
                 <th className="p-3">UP vrijedi do</th>
-                <th className="w-14 p-3 text-center">Akcije</th>
+                <th className="p-3">Akcije</th>
               </tr>
             </thead>
 
@@ -744,21 +744,30 @@ export default async function ServiceViewPage({
                       />
                     </td>
 
-                    <td className="w-14 p-3 align-top">
+                    <td className="p-3">
                       {!canAct ? (
                         <span className="text-[#55565c]">Zaključano</span>
                       ) : (
-                        <div className="mx-auto flex w-9 flex-col items-center gap-2">
+                        <div className="grid w-[7.75rem] grid-cols-3 gap-2">
+                          <WorkOrderExtinguisherDrawerButton
+                            itemId={item.id}
+                            mode={item.isPlaceholder ? "fill" : "edit"}
+                          />
                           {item.isPlaceholder ? (
-                            <WorkOrderExtinguisherDrawerButton itemId={item.id} mode="fill" />
+                            <button
+                              type="button"
+                              disabled
+                              aria-disabled="true"
+                              title="Servisiraj"
+                              aria-label="Servisiraj"
+                              className="inline-flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-lg border border-[#dadadd] text-[#dadadd]"
+                            >
+                              <Wrench size={18} strokeWidth={1.75} aria-hidden />
+                            </button>
                           ) : (
-                            <>
-                              <WorkOrderExtinguisherDrawerButton itemId={item.id} mode="edit" />
-                              <WorkOrderServiceDrawerButton itemId={item.id} serviced={isServiced} />
-                            </>
+                            <WorkOrderServiceDrawerButton itemId={item.id} serviced={isServiced} />
                           )}
-
-                          {canShowWorkOrderItemDelete(session.role, isServiced) && (
+                          {canShowWorkOrderItemDelete(session.role, isServiced) ? (
                             <DeleteItemForm
                               action={`/api/work-orders/${order.id}/items/${item.id}/delete`}
                               disabled={false}
@@ -773,6 +782,8 @@ export default async function ServiceViewPage({
                                       : "Obrisati ovu stavku iz naloga?"
                               }
                             />
+                          ) : (
+                            <span className="inline-flex h-9 w-9" aria-hidden />
                           )}
                         </div>
                       )}
