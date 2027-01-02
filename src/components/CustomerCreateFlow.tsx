@@ -125,8 +125,8 @@ export default function CustomerCreateFlow({
         oib: dto.oib,
         city: dto.city ?? null,
         address: dto.address,
-        category: "MANAGER",
-        categoryReviewRequired: false,
+        category: dto.category ?? null,
+        categoryReviewRequired: Boolean(dto.categoryReviewRequired),
         kind: "manager",
       });
       return;
@@ -142,7 +142,9 @@ export default function CustomerCreateFlow({
       oib: group.managerOib,
       address: null,
       kind: "manager",
-      category: "MANAGER",
+      category: group.managerId
+        ? (search.local?.items.find((item) => item.id === group.managerId)?.category ?? null)
+        : null,
       buildingId: building.id,
       buildingName: building.name,
       buildingAddress: building.address,
@@ -194,7 +196,7 @@ export default function CustomerCreateFlow({
           <input type="hidden" name="newManagerStreet" value={buildingDraft.managerStreet} />
           <input type="hidden" name="newManagerPostalCode" value={buildingDraft.managerPostalCode} />
           <input type="hidden" name="newManagerCity" value={buildingDraft.managerCity} />
-          <input type="hidden" name="newManagerCategory" value="MANAGER" />
+          <input type="hidden" name="newManagerCategory" value={buildingDraft.managerCategory} />
         </>
       )}
 

@@ -330,6 +330,10 @@ model Company {
   /// Prvi segment broja otpremnice (npr. 10 u 10-260001). Null = automatski iz serviceCode.
   deliveryNoteNumberPrefix String? @db.VarChar(4)
 
+  /// Uobičajeni rok željenog završetka novog naloga, u radnim danima od primitka.
+  /// Dan primitka se ne broji. Ne mijenja već spremljene datume na postojećim nalozima.
+  desiredCompletionWorkingDays Int @default(2)
+
   /// Strategija unosa šifri naljepnica (na razini cijele tvrtke).
   ///   SHARED           = jedan set od 3 šifre za sve proizvođače
   ///   PER_MANUFACTURER = svaki proizvođač ima vlastiti set
@@ -1147,8 +1151,8 @@ model WorkOrder {
   /// datum primitka (prije bio na Receipt)
   receivedAt DateTime
 
-  /// Način dostave aparata na servis. Obavezno samo kad se servis odvija u STATIONARY lokaciji
-  /// (kupac/serviser); za VEHICLE je null jer se servis radi na lokaciji kupca u vozilu.
+  /// Način dostave aparata na servis. Neobavezno i za STATIONARY (kupac/serviser);
+  /// prazno znači da način nije odabran. Za VEHICLE je null jer se servis radi na lokaciji kupca.
   deliveryMode ReceiptDeliveryMode?
 
   /// Servisna lokacija na kojoj se nalog izvršava (snapshot u trenutku kreiranja).

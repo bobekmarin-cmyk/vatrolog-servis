@@ -14,6 +14,7 @@ import { assessCustomerCompleteness } from "@/lib/customerCompleteness";
 import { personDisplayName, splitPersonName } from "@/lib/customerIdentity";
 import { isValidCroatianOib } from "@/lib/oib";
 import { searchOtherRegisters, searchPicker } from "@/lib/customerSearch";
+import { isManagerSearchCandidate, MANAGER_CREATE_CATEGORIES } from "@/lib/managerCandidates";
 import {
   NO_REGISTRY_RESULT_MESSAGE,
   REGISTRY_UNAVAILABLE_MESSAGE,
@@ -70,6 +71,7 @@ export function emptyBuildingDraft(): BuildingDraft {
     managerStreet: "",
     managerPostalCode: "",
     managerCity: "",
+    managerCategory: "",
     createManager: false,
   };
 }
@@ -77,7 +79,14 @@ export function emptyBuildingDraft(): BuildingDraft {
 export function buildingDraftReady(draft: BuildingDraft, requireInvoiceTo: boolean) {
   const managerReady = draft.managerCustomerId
     ? true
-    : Boolean(draft.createManager && draft.managerName.trim() && draft.managerOib.trim() && draft.managerStreet.trim() && draft.managerCity.trim());
+    : Boolean(
+      draft.createManager
+      && draft.managerName.trim()
+      && draft.managerOib.trim()
+      && draft.managerStreet.trim()
+      && draft.managerCity.trim()
+      && draft.managerCategory,
+    );
   const buildingReady = Boolean(
     draft.buildingName.trim() && draft.buildingStreet.trim() && draft.buildingPostalCode.trim() && draft.buildingCity.trim(),
   );
@@ -129,7 +138,12 @@ export default function NewCustomerModal({
   const [value, setValue] = useState(() => emptyDraft(seedOib, seedName));
   const [building, setBuilding] = useState<BuildingDraft>(emptyBuildingDraft);
   const [managerHits, setManagerHits] = useState<PickerSearchItem[]>([]);
+  const [managerOibMatches, setManagerOibMatches] = useState<Array<{ id: string; name: string; oib: string | null; category?: string | null }>>([]);
   const [managerNote, setManagerNote] = useState<string | null>(null);
+  const [managerCategoryManual, setManagerCategoryManual] = useState(false);
+  const [managerPublicResult, setManagerPublicResult] = useState<PublicRegisterSearchResponse | null>(null);
+  const [managerPublicError, setManagerPublicError] = useState<string | null>(null);
+  const [managerPublicPending, setManagerPublicPending] = useState(false);
   const [lookup, setLookup] = useState<CustomerLookupResult | { kind: "loading" } | null>(null);
   const [allowIncomplete, setAllowIncomplete] = useState(false);
   const [allowDuplicateOib, setAllowDuplicateOib] = useState(false);
@@ -155,7 +169,12 @@ export default function NewCustomerModal({
       buildingName: seedName,
     });
     setManagerHits([]);
+    setManagerOibMatches([]);
     setManagerNote(null);
+    setManagerCategoryManual(false);
+    setManagerPublicResult(null);
+    setManagerPublicError(null);
+    setManagerPublicPending(false);
     setLookup(null);
     setAllowIncomplete(false);
     setAllowDuplicateOib(false);
@@ -385,41 +404,119 @@ export default function NewCustomerModal({
       setManagerHits([]);
       return;
     }
-    const result = await searchPicker({ q: term }, new AbortController().signal);
-    setManagerHits(result.items.filter((item) => item.kind === "manager" || item.category === "MANAGER" || item.category === "COMPANY" || item.category === "CRAFT"));
+    const digits = term.replace(/\s/g, "");
+    const result = await searchPicker(
+      /^\d{11}$/.test(digits) ? { oib: digits } : { q: term },
+      new AbortController().signal,
+    );
+    setManagerHits(result.items.filter(isManagerSearchCandidate));
+  }
+
+  function chooseExistingManager(item: { id: string; name: string; oib?: string | null; category?: string | null }) {
+    patchBuilding({
+      managerCustomerId: item.id,
+      managerName: item.name,
+      managerOib: item.oib ?? "",
+      managerCategory: item.category ?? "",
+      createManager: false,
+    });
+    setManagerHits([]);
+    setManagerOibMatches([]);
+    setManagerNote("Pronađen je postojeći kupac. Povezat ćemo taj zapis i zadržati njegovu kategoriju.");
+  }
+
+  function chooseManagerCategory(category: CustomerCategoryValue) {
+    setManagerCategoryManual(true);
+    patchBuilding({ managerCategory: category });
   }
 
   async function lookupManagerOib(oib: string) {
     patchBuilding({ managerOib: oib, createManager: true, managerCustomerId: "" });
+    setManagerOibMatches([]);
+    setManagerPublicResult(null);
+    setManagerPublicError(null);
     if (!/^\d{11}$/.test(oib)) return;
     setManagerNote("Provjeravam OIB upravitelja…");
     try {
       const result = await lookupCustomer(oib, "create", new AbortController().signal);
       if (result.kind === "existing") {
-        patchBuilding({
-          managerCustomerId: result.customer.id,
-          managerName: result.customer.name,
-          managerOib: result.customer.oib ?? oib,
-          createManager: false,
-        });
-        setManagerNote("Pronađen je postojeći upravitelj. Povezat ćemo taj zapis.");
+        const matches = (result.customers.length ? result.customers : [result.customer]).filter(isManagerSearchCandidate);
+        if (matches.length > 1) {
+          setManagerOibMatches(matches);
+          setManagerNote("Više kupaca ima taj OIB. Odaberite točan zapis.");
+          return;
+        }
+        if (matches.length === 1) {
+          chooseExistingManager(matches[0]);
+          return;
+        }
+        setManagerNote("Nema jednoznačnog kupca s tim OIB-om. Unesite upravitelja ručno.");
         return;
       }
       if (result.kind === "found") {
+        const suggested = managerCategoryManual
+          ? building.managerCategory
+          : (suggestCategoryFromLegalForm(result.data.name) ?? building.managerCategory);
         patchBuilding({
           managerName: result.data.name || building.managerName,
           managerStreet: result.data.street || building.managerStreet,
           managerPostalCode: result.data.postalCode || building.managerPostalCode,
           managerCity: result.data.city || building.managerCity,
+          managerCategory: suggested,
           createManager: true,
         });
-        setManagerNote("Podaci iz Sudskog registra.");
+        setManagerNote("Podaci iz Sudskog registra. Kategoriju potvrdite ili odaberite ručno.");
         return;
       }
-      setManagerNote(result.kind === "not_found" ? "Nije pronađeno u Sudskom registru. Unesite upravitelja ručno." : result.error);
+      setManagerNote(result.kind === "not_found" ? "Nije pronađeno u Sudskom registru. Unesite upravitelja ručno ili pretražite ostale registre." : result.error);
     } catch {
       setManagerNote("Provjera trenutačno nije moguća");
     }
+  }
+
+  async function requestManagerPublicRegisters() {
+    const q = building.managerOib.trim() || building.managerName.trim();
+    if (q.length < 2) return;
+    setManagerPublicPending(true);
+    setManagerPublicError(null);
+    try {
+      const result = await searchOtherRegisters(q, new AbortController().signal);
+      setManagerPublicResult(result);
+    } catch (error) {
+      setManagerPublicError(error instanceof Error ? error.message : "Ostali registri trenutačno nisu dostupni.");
+    } finally {
+      setManagerPublicPending(false);
+    }
+  }
+
+  async function applyManagerPublicHit(hit: PublicRegisterHit) {
+    try {
+      const local = await searchPicker(hit.oib ? { oib: hit.oib } : { q: hit.name }, new AbortController().signal);
+      const matches = local.items.filter(isManagerSearchCandidate);
+      if (matches.length > 1) {
+        setManagerOibMatches(matches);
+        setManagerNote("Više kupaca odgovara javnom zapisu. Odaberite točan zapis.");
+        return;
+      }
+      if (matches.length === 1) {
+        chooseExistingManager(matches[0]);
+        return;
+      }
+    } catch {
+      // Lokalna ponovna provjera nije uspjela; nacrt i dalje smije krenuti iz javnog zapisa.
+    }
+    const suggested = managerCategoryManual ? building.managerCategory : (suggestCategoryFromLegalForm(hit.legalForm) ?? "");
+    patchBuilding({
+      managerName: hit.name || building.managerName,
+      managerOib: hit.oib ?? building.managerOib,
+      managerStreet: hit.address ?? building.managerStreet,
+      managerPostalCode: hit.postalCode ?? building.managerPostalCode,
+      managerCity: hit.city ?? building.managerCity,
+      managerCategory: suggested,
+      createManager: true,
+      managerCustomerId: "",
+    });
+    setManagerNote("Javni zapis je odabran. Provjerite podatke i kategoriju prije spremanja.");
   }
 
   function finishCustomer() {
@@ -448,7 +545,7 @@ export default function NewCustomerModal({
       if (building.managerCustomerId) form.set("managerCustomerId", building.managerCustomerId);
       form.set("managerName", building.managerName);
       form.set("managerOib", building.managerOib);
-      form.set("managerCategory", "MANAGER");
+      form.set("managerCategory", building.managerCategory);
       form.set("managerStreet", building.managerStreet);
       form.set("managerPostalCode", building.managerPostalCode);
       form.set("managerCity", building.managerCity);
@@ -688,7 +785,7 @@ export default function NewCustomerModal({
           <input
             id="modal-managerSearch"
             className="input"
-            placeholder="Naziv postojećeg upravitelja"
+            placeholder="Naziv ili OIB postojećeg kupca"
             value={building.managerCustomerId ? building.managerName : building.createManager ? "" : building.managerName}
             onChange={(e) => void searchManagers(e.target.value)}
           />
@@ -700,22 +797,22 @@ export default function NewCustomerModal({
                     type="button"
                     className="underline"
                     onClick={() => {
-                      patchBuilding({
-                        managerCustomerId: hit.id,
-                        managerName: hit.name,
-                        managerOib: hit.oib ?? "",
-                        createManager: false,
-                      });
-                      setManagerHits([]);
+                      chooseExistingManager(hit);
                     }}
                   >
                     Odaberi postojećeg: {hit.name}
+                    {hit.category ? ` · ${customerCategoryLabel(hit.category)}` : ""}
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <button type="button" className="btn btn-outline" onClick={() => patchBuilding({ createManager: true, managerCustomerId: "", managerName: "" })}>
+          <button type="button" className="btn btn-outline" onClick={() => {
+            setManagerCategoryManual(false);
+            setManagerOibMatches([]);
+            setManagerPublicResult(null);
+            patchBuilding({ createManager: true, managerCustomerId: "", managerName: "", managerCategory: "" });
+          }}>
             Novi upravitelj
           </button>
           {building.createManager && !building.managerCustomerId && (
@@ -723,8 +820,56 @@ export default function NewCustomerModal({
               <label className="label" htmlFor="modal-managerOib">OIB upravitelja</label>
               <input id="modal-managerOib" className="input" value={building.managerOib} onChange={(e) => void lookupManagerOib(e.target.value)} />
               {managerNote ? <p className="help">{managerNote}</p> : null}
+              {managerOibMatches.length > 0 && (
+                <ul className="space-y-1">
+                  {managerOibMatches.map((hit) => (
+                    <li key={hit.id}>
+                      <button type="button" className="underline" onClick={() => chooseExistingManager(hit)}>
+                        Odaberi postojećeg: {hit.name}
+                        {hit.category ? ` · ${customerCategoryLabel(hit.category)}` : ""}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <label className="label" htmlFor="modal-managerName">Naziv upravitelja</label>
               <input id="modal-managerName" className="input" value={building.managerName} onChange={(e) => patchBuilding({ managerName: e.target.value })} />
+              <p className="label">Kategorija upravitelja</p>
+              <div className="flex flex-wrap gap-2">
+                {MANAGER_CREATE_CATEGORIES.map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    aria-pressed={building.managerCategory === category}
+                    className={`btn ${building.managerCategory === category ? "btn-primary" : "btn-outline"}`}
+                    onClick={() => chooseManagerCategory(category)}
+                  >
+                    {customerCategoryLabel(category)}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="btn btn-outline w-full" onClick={() => void requestManagerPublicRegisters()}>
+                Pretraži ostale registre
+              </button>
+              {managerPublicPending && <p className="help">Pretražujem ostale registre…</p>}
+              {managerPublicError && <p className="text-rose-700">{managerPublicError}</p>}
+              {managerPublicResult && (
+                <div className="space-y-2">
+                  {managerPublicResult.results.map((hit) => (
+                    <button
+                      type="button"
+                      key={`${hit.source}:${hit.key}`}
+                      className="block w-full rounded-md border border-(--line) bg-white p-3 text-left hover:bg-(--background)"
+                      onClick={() => void applyManagerPublicHit(hit)}
+                    >
+                      <span className="block font-medium">{hit.name}</span>
+                      <span className="text-xs text-(--muted)">
+                        {[hit.source, hit.oib ? `OIB ${hit.oib}` : null, hit.city, hit.address].filter(Boolean).join(" · ")}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <label className="label" htmlFor="modal-managerStreet">Ulica upravitelja</label>
               <input id="modal-managerStreet" className="input" value={building.managerStreet} onChange={(e) => patchBuilding({ managerStreet: e.target.value })} />
               <label className="label" htmlFor="modal-managerPostalCode">Poštanski broj upravitelja</label>

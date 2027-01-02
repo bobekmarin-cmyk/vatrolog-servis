@@ -8,9 +8,11 @@ const max = 500;
 export default function ReceiptQuantityField({
   defaultValue = 1,
   min = 1,
+  prominent = false,
 }: {
   defaultValue?: number;
   min?: number;
+  prominent?: boolean;
 }) {
   function clamp(value: number) {
     return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.floor(value))) : min;
@@ -41,7 +43,7 @@ export default function ReceiptQuantityField({
         type="button"
         aria-label={delta === 1 ? "Povećaj količinu" : "Smanji količinu"}
         aria-disabled={atLimit}
-        className="btn btn-outline relative size-10 touch-manipulation rounded-none p-0 first:rounded-l-md last:rounded-r-md focus-visible:z-10 aria-disabled:cursor-not-allowed aria-disabled:text-gray-400"
+        className={`btn btn-outline relative ${prominent ? "size-11" : "size-10"} touch-manipulation rounded-none p-0 first:rounded-l-md last:rounded-r-md focus-visible:z-10 aria-disabled:cursor-not-allowed aria-disabled:text-gray-400`}
         onPointerDown={(event) => {
           if (atLimit || !event.isPrimary || event.button !== 0) return;
           clearHold();
@@ -62,16 +64,21 @@ export default function ReceiptQuantityField({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-1 @min-[32rem]:block">
-      <label htmlFor="baseReceivedQty" className="label">Količina aparata</label>
-      <div className="flex w-40 @min-[32rem]:mt-1">
+    <div className={prominent ? "min-w-0" : "flex flex-wrap items-center justify-between gap-1 @min-[32rem]:block"}>
+      <label
+        htmlFor="baseReceivedQty"
+        className={prominent ? "mb-1 block text-sm font-semibold text-[#1d1d1f]" : "label"}
+      >
+        Količina aparata
+      </label>
+      <div className={`flex ${prominent ? "w-full max-w-[11.5rem]" : "w-40 @min-[32rem]:mt-1"}`}>
         {stepButton(-1)}
         <input
           id="baseReceivedQty"
           type="number"
           inputMode="numeric"
           name="baseReceivedQty"
-          className="input relative mt-0 h-10 min-w-0 flex-1 rounded-none border-x-0 px-1 text-center text-base font-semibold [appearance:textfield] focus-visible:z-10 [&::-webkit-inner-spin-button]:appearance-none"
+          className={`input relative mt-0 ${prominent ? "h-11 text-lg" : "h-10 text-base"} min-w-0 flex-1 rounded-none border-x-0 px-1 text-center font-semibold [appearance:textfield] focus-visible:z-10 [&::-webkit-inner-spin-button]:appearance-none`}
           min={min}
           max={max}
           step={1}

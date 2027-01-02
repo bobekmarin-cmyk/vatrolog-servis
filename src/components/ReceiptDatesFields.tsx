@@ -1,7 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import DatePickerInput from "@/components/DatePickerInput";
+import {
+  DEFAULT_DESIRED_COMPLETION_WORKING_DAYS,
+  formatWorkingDaysOffsetLabel,
+  normalizeDesiredCompletionWorkingDays,
+  suggestedDueDotDate,
+} from "@/lib/desiredCompletionDue";
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
@@ -37,43 +43,43 @@ function normalizeDotDate(value: string): string {
   return d ? toDotDate(d) : value;
 }
 
-function addDays(value: string, days: number): string {
-  const d = parseFlexibleDate(value);
-  if (!d || Number.isNaN(d.getTime())) return "";
-  d.setDate(d.getDate() + days);
-  return toDotDate(d);
-}
-
 export default function ReceiptDatesFields({
   defaultReceivedAt,
+  workingDays = DEFAULT_DESIRED_COMPLETION_WORKING_DAYS,
 }: {
   defaultReceivedAt: string;
+  workingDays?: number;
 }) {
+  const days = normalizeDesiredCompletionWorkingDays(workingDays);
   const initialReceivedAt = normalizeDotDate(defaultReceivedAt) || toDotDate(new Date());
   const [receivedDate, setReceivedDate] = useState(initialReceivedAt);
   const [manualDueDate, setManualDueDate] = useState<string | null>(null);
-  const suggestedDueDate = addDays(receivedDate, 5);
+  const suggestedDueDate = suggestedDueDotDate(receivedDate, days);
   const dueDate = manualDueDate ?? suggestedDueDate;
+  const showingSuggestion = Boolean(suggestedDueDate) && normalizeDotDate(dueDate) === suggestedDueDate;
 
-  const dueError = useMemo(() => {
-    const r = parseFlexibleDate(receivedDate);
-    const d = parseFlexibleDate(dueDate);
-    if (!r || !d) return null;
-    const rDay = new Date(r.getFullYear(), r.getMonth(), r.getDate()).getTime();
-    const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    if (dDay < rDay) return "Datum završetka ne može biti prije datuma primitka.";
-    return null;
-  }, [receivedDate, dueDate]);
+  const receivedParsed = parseFlexibleDate(receivedDate);
+  const dueParsed = parseFlexibleDate(dueDate);
+  let dueError: string | null = null;
+  if (receivedParsed && dueParsed) {
+    const rDay = new Date(
+      receivedParsed.getFullYear(),
+      receivedParsed.getMonth(),
+      receivedParsed.getDate(),
+    ).getTime();
+    const dDay = new Date(dueParsed.getFullYear(), dueParsed.getMonth(), dueParsed.getDate()).getTime();
+    if (dDay < rDay) dueError = "Datum završetka ne može biti prije datuma primitka.";
+  }
 
   return (
-    <div className="grid gap-4 @min-[26rem]:grid-cols-2">
+    <>
       <div>
-        <label htmlFor="receivedAt" className="label leading-5">Datum primitka</label>
+        <label htmlFor="receivedAt" className="mb-1 block text-sm font-semibold text-[#1d1d1f]">Datum primitka</label>
         <DatePickerInput
           id="receivedAt"
           calendarLabel="Odaberi datum primitka"
           fitViewport
-          className="input h-10"
+          className="input h-11 text-base font-semibold"
           name="receivedAt"
           value={receivedDate}
           onChange={setReceivedDate}
@@ -82,17 +88,28 @@ export default function ReceiptDatesFields({
       </div>
 
       <div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="dueAt" className="label leading-5">Željeni datum završetka</label>
-          {suggestedDueDate && normalizeDotDate(dueDate) === suggestedDueDate ? (
-            <span className="badge badge-tight badge-neutral whitespace-nowrap">+5 dana</span>
+        <div className="mb-1 flex flex-wrap items-center gap-2">
+          <label htmlFor="dueAt" className="text-sm font-semibold text-[#1d1d1f]">Željeni datum završetka</label>
+          {showingSuggestion ? (
+            <span className="badge badge-tight badge-neutral whitespace-nowrap">
+              {formatWorkingDaysOffsetLabel(days)}
+            </span>
+          ) : null}
+          {manualDueDate !== null ? (
+            <button
+              type="button"
+              className="text-xs font-medium text-(--brand) hover:underline"
+              onClick={() => setManualDueDate(null)}
+            >
+              Vrati zadani rok
+            </button>
           ) : null}
         </div>
         <DatePickerInput
           id="dueAt"
           calendarLabel="Odaberi željeni datum završetka"
           fitViewport
-          className="input h-10"
+          className="input h-11 text-base font-semibold"
           name="dueAt"
           value={dueDate}
           onChange={(next) => {
@@ -103,7 +120,6 @@ export default function ReceiptDatesFields({
         />
         {dueError ? <p role="alert" className="mt-1 text-xs text-red-600">{dueError}</p> : null}
       </div>
-    </div>
+    </>
   );
 }
-

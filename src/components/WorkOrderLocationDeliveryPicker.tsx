@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { UserRound, Wrench } from "lucide-react";
 
 export type WoLocationOption = {
@@ -16,12 +16,17 @@ const deliveryOptions = [
 
 type DeliveryChoice = (typeof deliveryOptions)[number]["value"];
 
+function normalizeDeliveryMode(value: string | null | undefined): DeliveryChoice | null {
+  if (value === "SERVISER" || value === "CUSTOMER") return value;
+  return null;
+}
+
 export default function WorkOrderLocationDeliveryPicker({
   locations,
   sessionLocationId,
   isAdmin,
   initialLocationId,
-  initialDeliveryMode = "CUSTOMER",
+  initialDeliveryMode = null,
 }: {
   locations: WoLocationOption[];
   /** Workshop: lokacija vezana uz račun; admin: uvijek null u smislu zaključavanja gumba */
@@ -29,23 +34,46 @@ export default function WorkOrderLocationDeliveryPicker({
   isAdmin: boolean;
   /** Već izračunat na serveru (izbjegava hydration mismatch). */
   initialLocationId: string;
-  initialDeliveryMode?: DeliveryChoice;
+  initialDeliveryMode?: DeliveryChoice | null;
 }) {
   const byId = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
+  const hiddenRef = useRef<HTMLInputElement | null>(null);
 
   const [locationId, setLocationId] = useState(initialLocationId);
   const selected = byId.get(locationId);
   const isStationary = selected?.kind === "STATIONARY";
 
-  const [deliveryMode, setDeliveryMode] = useState<DeliveryChoice>(
-    initialDeliveryMode === "SERVISER" ? "SERVISER" : "CUSTOMER",
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryChoice | null>(
+    normalizeDeliveryMode(initialDeliveryMode),
   );
   const showLocationSelector = locations.length > 1;
+
+  useEffect(() => {
+    const input = hiddenRef.current;
+    if (!input) return;
+
+    const syncFromField = () => {
+      setDeliveryMode(normalizeDeliveryMode(input.value));
+    };
+
+    // Nacrt se može vratiti prije ili poslije ovog efekta.
+    syncFromField();
+    input.addEventListener("input", syncFromField);
+    input.addEventListener("change", syncFromField);
+    return () => {
+      input.removeEventListener("input", syncFromField);
+      input.removeEventListener("change", syncFromField);
+    };
+  }, []);
 
   function lockedForAccount(locId: string): boolean {
     if (isAdmin) return false;
     if (!sessionLocationId) return false;
     return locId !== sessionLocationId;
+  }
+
+  function chooseDeliveryMode(value: DeliveryChoice) {
+    setDeliveryMode((current) => (current === value ? null : value));
   }
 
   if (locations.length === 0) {
@@ -69,9 +97,10 @@ export default function WorkOrderLocationDeliveryPicker({
     <>
       <input type="hidden" name="serviceLocationId" value={locationId} />
       <input
+        ref={hiddenRef}
         type="hidden"
         name="deliveryMode"
-        value={isStationary ? deliveryMode : ""}
+        value={isStationary ? deliveryMode ?? "" : ""}
       />
 
       {showLocationSelector ? (
@@ -118,27 +147,35 @@ export default function WorkOrderLocationDeliveryPicker({
 
       {isStationary ? (
         <fieldset className="min-w-0">
-          <legend className="label mb-1">Način isporuke</legend>
-          <div className="grid grid-cols-2">
-            {deliveryOptions.map(({ value, label, Icon }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={deliveryMode === value}
-                className={[
-                  "btn relative min-h-10 gap-1.5 rounded-none border px-2 text-[13px] leading-tight @min-[22rem]:text-sm",
-                  "first:rounded-l-md last:-ml-px last:rounded-r-md focus-visible:z-10",
-                  deliveryMode === value
-                    ? "z-1 border-(--brand) bg-(--brand-soft) font-semibold text-(--brand)"
-                    : "border-(--line) hover:bg-(--background)",
-                ].join(" ")}
-                onClick={() => setDeliveryMode(value)}
-              >
-                <Icon size={16} aria-hidden className="shrink-0" />
-                {label}
-              </button>
-            ))}
+          <legend className="mb-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-[11px] font-medium text-(--muted)">Način isporuke</span>
+            <span className="text-[11px] text-(--muted)">nije obavezno</span>
+          </legend>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Način isporuke, nije obavezno">
+            {deliveryOptions.map(({ value, label, Icon }) => {
+              const active = deliveryMode === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  className={[
+                    "btn h-9 min-h-9 gap-1 rounded-md border px-2.5 text-xs leading-tight touch-manipulation",
+                    active
+                      ? "border-(--brand) bg-(--brand-soft) font-semibold text-(--brand)"
+                      : "border-(--line) bg-white text-[#55565c] hover:bg-(--background)",
+                  ].join(" ")}
+                  onClick={() => chooseDeliveryMode(value)}
+                >
+                  <Icon size={13} aria-hidden className="shrink-0" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
+          <p className="mt-1 text-[11px] text-(--muted)" aria-live="polite">
+            {deliveryMode ? "Ponovni klik poništava odabir." : "Nijedan način nije odabran."}
+          </p>
         </fieldset>
       ) : (
         <p className="help self-center text-sm">

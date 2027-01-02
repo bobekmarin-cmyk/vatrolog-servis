@@ -32,6 +32,7 @@ export default async function AdminSettingsPage({
       email: true,
       phone: true,
       deliveryNoteNumberPrefix: true,
+      desiredCompletionWorkingDays: true,
     },
   });
   if (!company) redirect("/");
@@ -60,6 +61,7 @@ export default async function AdminSettingsPage({
         email={company.email ?? ""}
         phone={company.phone ?? ""}
         deliveryNoteNumberPrefix={company.deliveryNoteNumberPrefix}
+        desiredCompletionWorkingDays={company.desiredCompletionWorkingDays}
       />
     </div>
   );

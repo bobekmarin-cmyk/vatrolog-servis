@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { makeOrderNumber, ymKey } from "@/lib/numbers";
 import { ReceiptDeliveryMode } from "@prisma/client";
+import { parseOptionalReceiptDeliveryMode } from "@/lib/workOrderDeliveryMode";
 import { apiErrorMessage } from "@/lib/apiErrors";
 import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { CustomerIdentityError, presentOib } from "@/lib/customerIdentity";
@@ -26,6 +27,8 @@ import {
   parseWorkOrderOptionalHeaderFields,
   WorkOrderHeaderFieldError,
 } from "@/lib/workOrderHeaderFields";
+import { resolveDesiredDueAt } from "@/lib/desiredCompletionDue";
+import { readCompanyDesiredCompletionWorkingDays } from "@/lib/companyDesiredCompletionSettings";
 
 import { redirectRelative } from "@/lib/httpRedirect";
 function parseDate(value: string | null) {
@@ -97,7 +100,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Datum primitka je obavezan." }, { status: 400 });
   }
 
-  const dueAt = parseDate(dueAtStr) ?? new Date(receivedAt.getTime() + 5 * 24 * 60 * 60 * 1000);
+  const dueAt = resolveDesiredDueAt(
+    receivedAt,
+    dueAtStr,
+    await readCompanyDesiredCompletionWorkingDays(session.companyId),
+    parseDate,
+  );
   if (dueAt.getTime() < receivedAt.getTime()) {
     return NextResponse.json(
       { error: "Datum završetka ne može biti prije datuma primitka." },
@@ -145,13 +153,11 @@ export async function POST(req: Request) {
 
       let deliveryModePersist: ReceiptDeliveryMode | null = null;
       if (location.kind === "STATIONARY") {
-        if (deliveryModeStr !== "SERVISER" && deliveryModeStr !== "CUSTOMER") {
-          throw new Error("DELIVERY_MODE_REQUIRED");
+        const parsedMode = parseOptionalReceiptDeliveryMode(deliveryModeStr);
+        if (!parsedMode.ok) {
+          throw new Error("DELIVERY_MODE_INVALID");
         }
-        deliveryModePersist =
-          deliveryModeStr === "SERVISER"
-            ? ReceiptDeliveryMode.SERVISER
-            : ReceiptDeliveryMode.CUSTOMER;
+        deliveryModePersist = parsedMode.value;
       } else {
         deliveryModePersist = null;
       }
@@ -352,9 +358,9 @@ export async function POST(req: Request) {
         { status: 403 },
       );
     }
-    if (msg === "DELIVERY_MODE_REQUIRED") {
+    if (msg === "DELIVERY_MODE_INVALID") {
       return NextResponse.json(
-        { error: "Za stacionarni servis odaberi način isporuke (kupac / serviser)." },
+        { error: "Način isporuke nije valjan." },
         { status: 400 },
       );
     }
