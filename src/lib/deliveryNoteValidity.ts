@@ -91,6 +91,11 @@ export async function matchingRegister(db: Db, order: WorkOrder, opts?: MailOpti
     if (order.lastUnlockedAt && order.lastUnlockedAt > issue.issuedAt) return null;
     comparable = { ...snapshot, order: undefined };
   }
+  if (issue.snapshot && typeof issue.snapshot === "object" && !("party" in issue.snapshot) &&
+      comparable && typeof comparable === "object" && "party" in comparable) {
+    const { party: _party, ...rest } = comparable as { party?: unknown };
+    comparable = rest;
+  }
   return matchesSnapshot(issue.snapshot, issue.contentHash, comparable, opts) ? issue : null;
 }
 

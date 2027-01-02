@@ -138,10 +138,13 @@ export async function ensureOwnerOrgForOib(oib: string, name?: string | null): P
   if (!present) {
     throw new Error("OWNER_ORG_OIB_REQUIRED");
   }
-  const org = await prisma.ownerOrg.upsert({
+  const existing = await prisma.ownerOrg.findUnique({
     where: { oib: present },
-    create: { oib: present, name: name ?? null },
-    update: name ? { name } : {},
+    select: { id: true, oib: true },
+  });
+  if (existing) return existing.id;
+  const org = await prisma.ownerOrg.create({
+    data: { oib: present, name: name ?? null },
     select: { id: true },
   });
   return org.id;

@@ -79,8 +79,9 @@ export async function buildMonthData(
     include: {
       workOrder: {
         include: {
-          customer: true,
+          customer: { include: { managerProfile: { select: { deliveryEmails: true } } } },
           department: { select: { id: true, name: true, email: true } },
+          building: { select: { id: true, name: true } },
         },
       },
     },
@@ -130,8 +131,9 @@ export async function buildMonthData(
           include: {
             workOrder: {
               include: {
-                customer: true,
+                customer: { include: { managerProfile: { select: { deliveryEmails: true } } } },
                 department: { select: { id: true, name: true, email: true } },
+                building: { select: { id: true, name: true } },
               },
             },
           },
@@ -152,6 +154,7 @@ export async function buildMonthData(
   const currentCustomers = currentCustomerIds.length
     ? await prisma.customer.findMany({
         where: { companyId, id: { in: currentCustomerIds }, deletedAt: null },
+        include: { managerProfile: { select: { deliveryEmails: true } } },
       })
     : [];
   const currentCustomerById = new Map(currentCustomers.map((row) => [row.id, row]));
@@ -210,10 +213,14 @@ export async function buildMonthData(
       const owner = currentOwner(w.extinguisherId, w.workOrder.customer);
       const c = owner.customer;
       const dept = owner.buildingId ? null : w.workOrder.department;
-      const displayName = dept
+      const displayName = owner.buildingId && w.workOrder.building
+        ? `${customerDisplayName(c)} / ${w.workOrder.building.name}`
+        : dept
         ? `${customerDisplayName(c)} / ${dept.name}`
         : customerDisplayName(c);
-      const email = dept?.email || c.email;
+      const email = owner.buildingId
+        ? (c.managerProfile?.deliveryEmails || c.email)
+        : (dept?.email || c.email);
       const isServiced = !!w.servicedAt;
       const isPickedUp =
         !isServiced &&
@@ -234,10 +241,14 @@ export async function buildMonthData(
     const owner = currentOwner(w.extinguisherId, w.workOrder.customer);
     const c = owner.customer;
     const dept = owner.buildingId ? null : w.workOrder.department;
-    const displayName = dept
+    const displayName = owner.buildingId && w.workOrder.building
+      ? `${customerDisplayName(c)} / ${w.workOrder.building.name}`
+      : dept
       ? `${customerDisplayName(c)} / ${dept.name}`
       : customerDisplayName(c);
-    const email = dept?.email || c.email;
+    const email = owner.buildingId
+        ? (c.managerProfile?.deliveryEmails || c.email)
+        : (dept?.email || c.email);
     upsert({
       customerId: c.id,
       customerName: displayName,

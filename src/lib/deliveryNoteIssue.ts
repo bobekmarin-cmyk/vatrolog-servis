@@ -16,6 +16,7 @@ import { enqueueDeliveryMail, processDeliveryMail } from "@/lib/documentMail";
 import { customerDisplayName } from "@/lib/customerDisplay";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
 import { hashDocumentContent } from "@/lib/documentContentHash";
+import { capturePartySnapshot, parsePartySnapshot, snapshotJson, PARTY_SNAPSHOT_VERSION } from "@/lib/partySnapshot";
 import { FEATURE_KEYS, isFeatureEnabledForRole } from "@/lib/companyFeatures";
 
 export { assertCurrentDeliveryNote, assertCurrentRegister } from "@/lib/deliveryNoteValidity";
@@ -263,6 +264,10 @@ export async function issueDeliveryNoteForWorkOrder(options: IssueOptions): Prom
         customerId: order.customerId, departmentId: order.departmentId, replacesNumber: active?.number,
         contentSnapshot: built.snapshot, contentHash: built.contentHash, registerIssueId: built.register?.id,
         pdfStoragePath, originalPdfHash: pdfDigest(original),
+        partySnapshot: snapshotJson(
+          parsePartySnapshot(order.partySnapshot) ?? await capturePartySnapshot(tx, workOrderId, issuedAt),
+        ),
+        partySnapshotVersion: PARTY_SNAPSHOT_VERSION,
       },
     });
     const issued = signature && built.register

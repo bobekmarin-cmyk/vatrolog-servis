@@ -78,9 +78,9 @@ export function firstValidEmail(value: string | null | undefined): string | null
 /**
  * Portal invite must stay a single owner address.
  * An explicit invite email cannot be a comma-separated list.
- * When falling back to the customer field, use the first valid address.
+ * Pozivnica nije obična adresa dostave: bez izričite adrese se ne šalje.
  */
-export function portalInviteEmail(explicit: string | null | undefined, customerEmail: string | null | undefined): string {
+export function portalInviteEmail(explicit: string | null | undefined, _customerEmail?: string | null): string {
   const typed = String(explicit ?? "").trim();
   if (typed) {
     if (/[,;]/.test(typed) || !isValidAddress(typed)) {
@@ -88,11 +88,7 @@ export function portalInviteEmail(explicit: string | null | undefined, customerE
     }
     return typed.toLowerCase();
   }
-  const fallback = firstValidEmail(customerEmail);
-  if (!fallback) {
-    throw new EmailListError("Unesite ispravnu e-mail adresu vlasnika.");
-  }
-  return fallback.toLowerCase();
+  throw new EmailListError("Pozivnica za portal zahtijeva izričitu adresu vlasnika, ne adresu dostave.");
 }
 
 /** Recipients for mail: every address from the given customer/department fields. */

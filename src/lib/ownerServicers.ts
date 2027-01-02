@@ -18,19 +18,11 @@ export type OwnerServicer = {
   requestCustomerId: string | null;
 };
 
-/** OIB-i vlasnika — OIB OwnerOrg-a + OIB-i kupaca s ACTIVE vezom u tom orgu. */
+/** OIB ostaje identifikator organizacije, ali pristup ide preko konkretnog Customer.id. */
 export async function getOwnerOibs(ownerOrgId: string | null): Promise<string[]> {
   if (!ownerOrgId) return [];
-  const [org, links] = await Promise.all([
-    prisma.ownerOrg.findUnique({ where: { id: ownerOrgId }, select: { oib: true } }),
-    prisma.ownerCustomerLink.findMany({
-      where: { ownerOrgId, status: "ACTIVE" },
-      select: { customer: { select: { oib: true } } },
-    }),
-  ]);
-  const oibs = links.map((l) => l.customer.oib).filter((o): o is string => !!o);
-  if (org?.oib) oibs.push(org.oib);
-  return [...new Set(oibs)];
+  const org = await prisma.ownerOrg.findUnique({ where: { id: ownerOrgId }, select: { oib: true } });
+  return org?.oib ? [org.oib] : [];
 }
 
 async function distinctExtinguisherCount(customerId: string): Promise<number> {
@@ -51,18 +43,23 @@ const STATUS_RANK: Record<OwnerServicerStatus, number> = {
 };
 
 export async function getOwnerServicers(ownerOrgId: string | null): Promise<OwnerServicer[]> {
-  const oibs = await getOwnerOibs(ownerOrgId);
-  if (!ownerOrgId || oibs.length === 0) return [];
+  if (!ownerOrgId) return [];
 
-  const customers = await prisma.customer.findMany({
-    where: { oib: { in: oibs }, deletedAt: null },
+  const links = await prisma.ownerCustomerLink.findMany({
+    where: { ownerOrgId, customer: { deletedAt: null } },
     select: {
-      id: true,
-      companyId: true,
-      company: { select: { name: true } },
-      ownerLink: { select: { ownerOrgId: true, status: true } },
+      status: true,
+      customer: {
+        select: {
+          id: true,
+          companyId: true,
+          company: { select: { name: true } },
+          ownerLink: { select: { ownerOrgId: true, status: true } },
+        },
+      },
     },
   });
+  const customers = links.map((link) => link.customer);
 
   type Agg = {
     companyId: string;
@@ -138,8 +135,14 @@ export async function ownerCanRequestCustomer(
     return { error: "Ovaj servis ne koristi korisnički portal." };
   }
 
-  const oibs = await getOwnerOibs(ownerOrgId);
-  if (!ownerOrgId || !oibs.includes(customer.oib)) {
+  if (!ownerOrgId) {
+    return { error: "Nemate pravo zatražiti pristup ovom servisu." };
+  }
+  const authorized = await prisma.ownerCustomerLink.findFirst({
+    where: { ownerOrgId, customerId: customer.id, status: { in: ["ACTIVE", "REQUESTED", "PENDING_INVITE"] } },
+    select: { id: true },
+  });
+  if (!authorized) {
     return { error: "Nemate pravo zatražiti pristup ovom servisu." };
   }
 

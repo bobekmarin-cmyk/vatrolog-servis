@@ -70,6 +70,7 @@ export async function loadRegistry(companyId: string, { filters, page }: ReturnT
     JOIN "WorkOrder" w ON w.id = n."workOrderId" AND w."companyId" = n."companyId"
     LEFT JOIN "Customer" c ON c.id = n."customerId" AND c."companyId" = n."companyId"
     LEFT JOIN "CustomerDepartment" d ON d.id = n."departmentId" AND d."companyId" = n."companyId"
+    LEFT JOIN "BuildingManager" bm ON bm."customerId" = c.id AND bm."companyId" = n."companyId"
     LEFT JOIN "WorkOrderRegisterIssue" r ON r.id = n."registerIssueId"
       AND r."companyId" = n."companyId" AND r."workOrderId" = w.id
       AND r.snapshot #>> '{customer,id}' = n."customerId"
@@ -82,7 +83,9 @@ export async function loadRegistry(companyId: string, { filters, page }: ReturnT
     WITH page AS (
       SELECT n.id, n.number, n."issuedAt", n."signedAt", n."supersededAt", n."workOrderId",
         n."issuedByAccountUserId", n."companyId", w."orderNumber", ${name} AS "customerName",
-        c.email AS "customerEmail", d.email AS "departmentEmail", w.status = 'LOCKED' AS locked, n."pdfStoragePath" IS NOT NULL AS ready,
+        CASE WHEN w."buildingId" IS NOT NULL THEN COALESCE(bm."deliveryEmails", c.email) ELSE c.email END AS "customerEmail",
+        CASE WHEN w."buildingId" IS NOT NULL THEN NULL ELSE d.email END AS "departmentEmail",
+        w.status = 'LOCKED' AS locked, n."pdfStoragePath" IS NOT NULL AS ready,
         n."contentHash" IS NOT NULL AND n."contentSnapshot" IS NOT NULL AS "hasSnapshot",
         c.id IS NOT NULL AND c."deletedAt" IS NULL AND c.id = w."customerId"
           AND n."departmentId" IS NOT DISTINCT FROM w."departmentId"

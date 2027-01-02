@@ -23,6 +23,7 @@ import { APP_VERSION } from "@/lib/appVersion";
 import { describeWorkOrderServiceContext } from "@/lib/workOrderDeliveryDisplay";
 import { WORK_ORDER_ITEM_ORDER_BY } from "@/lib/workOrderItemOrder";
 import { isScrappedExtinguisher } from "@/lib/workOrderLockGuard";
+import { overlayPartyDisplay, parsePartySnapshot } from "@/lib/partySnapshot";
 
 type AgentLite = { code: string; label: string; symbol: string | null } | null;
 type ConstructionLite = {
@@ -185,6 +186,7 @@ export async function buildDeliveryNotePdfData(
       company: true,
       customer: true,
       department: true,
+      building: true,
       serviceLocation: { select: { kind: true, label: true } },
       items: {
         orderBy: WORK_ORDER_ITEM_ORDER_BY,
@@ -476,19 +478,22 @@ export async function buildDeliveryNotePdfData(
       email: order.company.email ?? null,
     },
     orderNumber: order.orderNumber,
-    customer: {
-      displayName: customerDisplayName(cust),
-      fullName: cust.name,
-      oib: cust.oib,
-      address: cust.address,
-      street: cust.street,
-      postalCode: cust.postalCode,
-      city: cust.city,
-      contactPerson: dep?.contactPerson ?? cust.contactPerson ?? null,
-      phone: dep?.phone ?? cust.phone ?? null,
-      email: dep?.email ?? cust.email ?? null,
-      department: dep?.name ?? null,
-    },
+    customer: overlayPartyDisplay(
+      {
+        displayName: customerDisplayName(cust),
+        fullName: cust.name,
+        oib: cust.oib,
+        address: cust.address,
+        street: cust.street,
+        postalCode: cust.postalCode,
+        city: cust.city,
+        contactPerson: dep?.contactPerson ?? cust.contactPerson ?? null,
+        phone: dep?.phone ?? cust.phone ?? null,
+        email: dep?.email ?? cust.email ?? null,
+        department: dep?.name ?? null,
+      },
+      parsePartySnapshot(order.partySnapshot),
+    ),
     dates: {
       receiptDate: formatDateDdMmYyyy(order.receivedAt ?? null),
       orderDate: formatDateDdMmYyyy(order.receivedAt ?? order.createdAt),

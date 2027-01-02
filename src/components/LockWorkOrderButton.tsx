@@ -1,11 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDialog } from "@/components/ui/useDialog";
 import LoadingOverlay from "@/components/LoadingOverlay";
 
-export default function LockWorkOrderButton({ orderId }: { orderId: string }) {
+export default function LockWorkOrderButton({
+  orderId,
+  customerId,
+  incomplete,
+}: {
+  orderId: string;
+  customerId: string;
+  incomplete?: boolean;
+}) {
   const router = useRouter();
   const dialog = useDialog();
   const [pending, setPending] = useState(false);
@@ -23,10 +32,16 @@ export default function LockWorkOrderButton({ orderId }: { orderId: string }) {
         router.refresh();
         return;
       }
-      const data = (await res.json().catch(() => null)) as null | { error?: string };
+      const data = (await res.json().catch(() => null)) as null | {
+        error?: string;
+        reason?: string;
+        missing?: string[];
+        customerId?: string;
+      };
+      const missing = data?.missing?.length ? `\n\nNedostaje: ${data.missing.join(", ")}.` : "";
       await dialog.alert({
-        title: "Zaključavanje nije moguće",
-        message: data?.error ?? "Nalog se nije mogao zaključati.",
+        title: data?.reason === "incomplete_customer" ? "Nepotpuni podaci" : "Zaključavanje nije moguće",
+        message: `${data?.error ?? "Nalog se nije mogao zaključati."}${missing}`,
         variant: "warning",
       });
     } catch {
@@ -47,6 +62,14 @@ export default function LockWorkOrderButton({ orderId }: { orderId: string }) {
           title="Zaključavam nalog..."
           message="Molimo pričekajte, pripremaju se završni podaci naloga."
         />
+      ) : null}
+      {incomplete ? (
+        <Link
+          className="btn btn-outline px-4"
+          href={`/customers/${customerId}?returnTo=${encodeURIComponent(`/work-orders/${orderId}`)}`}
+        >
+          Dopuni podatke
+        </Link>
       ) : null}
       <button className="btn btn-primary px-4" type="button" onClick={lockOrder} disabled={pending}>
         Zaključi nalog

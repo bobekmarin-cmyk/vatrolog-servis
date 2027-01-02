@@ -16,6 +16,7 @@ import {
   ensureInitialReceiptBatch,
 } from "@/lib/workOrderReceiptBatches";
 import { formatDateDdMmYyyy } from "@/lib/dateFormat";
+import { capturePartySnapshot, snapshotJson, PARTY_SNAPSHOT_VERSION } from "@/lib/partySnapshot";
 
 export type PrimkaIssueSummary = {
   id: string;
@@ -163,6 +164,7 @@ export async function issuePrimka(
     fileBase,
   });
 
+  const partySnapshot = await capturePartySnapshot(prisma, order.id);
   const issue = await prisma.workOrderPrimkaIssue.create({
     data: {
       companyId: order.companyId,
@@ -171,6 +173,8 @@ export async function issuePrimka(
       contentKey: status.contentKey,
       pdfStoragePath: storagePath,
       filename,
+      partySnapshot: snapshotJson(partySnapshot),
+      partySnapshotVersion: PARTY_SNAPSHOT_VERSION,
     },
     select: { id: true, version: true },
   });

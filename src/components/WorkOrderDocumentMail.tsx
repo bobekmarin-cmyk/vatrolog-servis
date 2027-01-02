@@ -114,6 +114,7 @@ export function DocumentMailDialog({
   const [email, setEmail] = useState(customerEmail ?? "");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [needsHistoricalConfirm, setNeedsHistoricalConfirm] = useState(false);
   const retryJobId = state === "FAILED" && record?.retryJobId;
   const canSend = !disabled && !sending && !["PENDING", "LOADING", "UNKNOWN"].includes(state);
 
@@ -136,12 +137,16 @@ export function DocumentMailDialog({
       const res = await fetch(retryJobId ? mailUrl(workOrderId) : "/api/gmail/send-work-order-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(retryJobId ? { retryJobId } : {
+        body: JSON.stringify(retryJobId ? { retryJobId, confirmHistorical: needsHistoricalConfirm } : {
           workOrderId, kind: doc.kind, toEmail: email.trim(), [idKey]: doc.documentId,
+          confirmHistorical: needsHistoricalConfirm,
         }),
       });
       const result = await res.json();
       if (!res.ok || result.error) {
+        if (typeof result.error === "string" && result.error.includes("potvrdu")) {
+          setNeedsHistoricalConfirm(true);
+        }
         setError(result.error || "Slanje nije uspjelo.");
       } else {
         router.refresh();
@@ -189,7 +194,7 @@ export function DocumentMailDialog({
         <button type="button" className="btn btn-outline" disabled={sending} onClick={onClose}>Zatvori</button>
         {!disabled && <button type="button" className="btn btn-primary disabled:opacity-50"
           disabled={!canSend} onClick={() => void send()}>
-          {sending ? "Šaljem…" : state === "SENT" || state === "FAILED" ? "Pošalji ponovno" : "Pošalji"}
+          {sending ? "Šaljem…" : needsHistoricalConfirm ? "Potvrdi slanje" : state === "SENT" || state === "FAILED" ? "Pošalji ponovno" : "Pošalji"}
         </button>}
       </div>
     </dialog>

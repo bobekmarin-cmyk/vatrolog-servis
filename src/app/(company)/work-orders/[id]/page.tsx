@@ -46,6 +46,9 @@ import {
 } from "@/lib/extinguisherFormCatalog";
 import { WORK_ORDER_ITEM_ORDER_BY } from "@/lib/workOrderItemOrder";
 import { formatEmailList, mailRecipientList } from "@/lib/emailAddresses";
+import { assessWorkOrderCompleteness, loadWorkOrderParty } from "@/lib/workOrderParty";
+import { parsePartySnapshot } from "@/lib/partySnapshot";
+import { resolveDocumentRecipients, asDeliveryOrder, loadDeliveryOrder } from "@/lib/documentDeliveryRule";
 
 function fmtMonthYear(d: Date | null): string {
   return formatValidityMonthYear(d);
@@ -166,6 +169,8 @@ export default async function ServiceViewPage({
     include: {
       customer: true,
       department: { select: { id: true, name: true, email: true } },
+      building: true,
+      management: { include: { manager: true } },
       serviceLocation: { select: { id: true, kind: true, label: true } },
       createdByAccountUser: { select: { username: true } },
       items: {
@@ -232,6 +237,14 @@ export default async function ServiceViewPage({
           select: { id: true, kind: true, label: true },
         }),
   ]);
+
+  const partyOrder = await loadWorkOrderParty(prisma, session.companyId, order.id);
+  const completeness = partyOrder ? assessWorkOrderCompleteness(partyOrder, true) : null;
+  const incomplete = !!completeness && !completeness.complete;
+  const lockSnapshot = isLocked ? parsePartySnapshot(order.partySnapshot) : null;
+  const deliveryOrder = await loadDeliveryOrder(prisma, session.companyId, order.id);
+  const delivery = deliveryOrder ? resolveDocumentRecipients(asDeliveryOrder(deliveryOrder)) : null;
+  const mailRecipientEmail = delivery?.ok ? formatEmailList(delivery.recipients) || null : null;
 
   const headerLocationOptions = [...headerLocations];
   if (
@@ -373,7 +386,7 @@ export default async function ServiceViewPage({
             workOrderId={order.id}
             orderNumber={order.orderNumber}
             customerName={customerDisplayName(order.customer)}
-            customerEmail={formatEmailList(mailRecipientList(order.customer.email, order.department?.email)) || null}
+            customerEmail={mailRecipientEmail}
             mailConnected={mailConnected}
             mailDisabledTitle={!mailPlanAllowed ? planUpgradeMessage("MAIL_SENDING") : undefined}
             isLocked={isLocked}
@@ -430,7 +443,7 @@ export default async function ServiceViewPage({
             </a>
           ) : null}
           {!isLocked ? (
-            <LockWorkOrderButton orderId={order.id} />
+            <LockWorkOrderButton orderId={order.id} customerId={order.customerId} incomplete={incomplete} />
           ) : unlockBlocked ? (
             <span
               className="btn btn-outline inline-flex cursor-not-allowed items-center gap-1.5 px-4 text-[#55565c]"
@@ -533,8 +546,13 @@ export default async function ServiceViewPage({
         <div className="rounded-md border border-[#dadadd] bg-[#f6f6f5] p-3 text-sm">
           <div className="flex items-start justify-between gap-2">
             <div className="text-base font-bold text-[#1d1d1f] clamp-2">
-              {customerDisplayName(order.customer)}
+              {lockSnapshot?.manager
+                ? customerDisplayName(lockSnapshot.manager)
+                : customerDisplayName(order.customer)}
             </div>
+            {incomplete ? (
+              <span className="badge badge-warning">Nepotpuni podaci</span>
+            ) : null}
             {!isLocked ? (
               <EditWorkOrderCustomerButton
                 orderId={order.id}
@@ -557,6 +575,19 @@ export default async function ServiceViewPage({
             {order.customer.email ? <div>{order.customer.email}</div> : null}
             {order.customer.phone ? <div>{order.customer.phone}</div> : null}
             {order.department?.name ? <div className="text-[#55565c]">{order.department.name}</div> : null}
+            {order.building ? (
+              <div className="mt-1 border-t border-[#dadadd] pt-1">
+                <div><span className="font-medium">Zgrada:</span> {lockSnapshot?.building?.name ?? order.building.name}</div>
+                <div>{lockSnapshot?.building?.address ?? order.building.address ?? "—"}</div>
+                {(lockSnapshot?.building?.oib ?? order.building.oib) ? (
+                  <div>OIB zgrade: {lockSnapshot?.building?.oib ?? order.building.oib}</div>
+                ) : null}
+                <div><span className="font-medium">Upravitelj:</span> {lockSnapshot?.manager?.name ?? order.customer.name}</div>
+              </div>
+            ) : null}
+            {incomplete && completeness?.missing.length ? (
+              <div className="mt-1 text-amber-800">Nedostaje: {completeness.missing.join(", ")}</div>
+            ) : null}
             {order.note ? (
               <div className="mt-1 border-t border-[#dadadd] pt-1 text-[#55565c]">
                 <span className="font-medium text-[#55565c]">Napomena:</span> {order.note}

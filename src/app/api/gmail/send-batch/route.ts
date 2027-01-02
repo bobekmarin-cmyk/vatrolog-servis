@@ -17,6 +17,7 @@ import {
 import { customerDisplayName } from "@/lib/customerDisplay";
 import { formatEmailList, mailRecipientList } from "@/lib/emailAddresses";
 import { z } from "zod";
+import { MANAGER_EMAIL_REQUIRED, managerDeliveryEmails } from "@/lib/documentDeliveryRule";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -67,7 +68,10 @@ export async function POST(req: NextRequest) {
   for (const entry of customers) {
     const customer = await prisma.customer.findFirst({
       where: { id: entry.customerId, companyId: session.companyId },
-      select: { id: true, name: true, shortName: true, email: true },
+      select: {
+        id: true, name: true, shortName: true, email: true, category: true,
+        managerProfile: { select: { deliveryEmails: true } },
+      },
     });
 
     const department = entry.departmentId
@@ -81,10 +85,20 @@ export async function POST(req: NextRequest) {
         })
       : null;
 
-    const recipients = mailRecipientList(department?.email || customer?.email);
+    const managerOnly = !!customer && (customer.category === "MANAGER" || !!customer.managerProfile);
+    const recipients = managerOnly && customer
+      ? managerDeliveryEmails({
+          id: customer.id, companyId: session.companyId, customerId: customer.id, departmentId: null,
+          buildingId: "manager", customer: { email: customer.email, companyId: session.companyId, deletedAt: null },
+          department: null, managerProfile: customer.managerProfile,
+        })
+      : mailRecipientList(department?.email || customer?.email);
     const to = formatEmailList(recipients);
     if (!customer || !to) {
-      results.push({ id: entry.customerId, ok: false, error: `Kupac ${entry.customerId} nema email` });
+      results.push({
+        id: entry.customerId, ok: false,
+        error: managerOnly ? MANAGER_EMAIL_REQUIRED : `Kupac ${entry.customerId} nema email`,
+      });
       continue;
     }
     if (!recipients.every((address) => z.email().safeParse(address).success)) {

@@ -15,13 +15,14 @@ export default async function CustomerEditPage({
   searchParams,
 }: {
   params: Promise<{ customerId: string }>;
-  searchParams: Promise<{ error?: string; success?: string }>;
+  searchParams: Promise<{ error?: string; success?: string; returnTo?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
 
   const { customerId } = await params;
-  const { error, success } = await searchParams;
+  const { error, success, returnTo } = await searchParams;
+  const backToOrder = returnTo && /^\/work-orders\/[A-Za-z0-9_-]+$/.test(returnTo) ? returnTo : null;
   if (!customerId) notFound();
 
   const customer = await prisma.customer.findFirst({
@@ -64,9 +65,15 @@ export default async function CustomerEditPage({
           <Link className="btn btn-outline px-4" href={`/customers/${customerId}/analytics`}>
             Analitika
           </Link>
-          <Link className="btn btn-outline px-4" href="/customers">
-            ← Kupci
-          </Link>
+          {backToOrder ? (
+            <Link className="btn btn-outline px-4" href={backToOrder}>
+              Natrag na nalog
+            </Link>
+          ) : (
+            <Link className="btn btn-outline px-4" href="/customers">
+              ← Kupci
+            </Link>
+          )}
         </div>
       </div>
 

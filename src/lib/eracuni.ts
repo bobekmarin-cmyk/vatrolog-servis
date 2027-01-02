@@ -188,7 +188,14 @@ function readString(rec: JsonRecord, keys: string[]): string | null {
   return null;
 }
 
-/** Nađi partnera po OIB-u. Vraća null ako ne postoji. */
+export class PartnerResolutionError extends ERacuniError {
+  constructor(message = "Više partnera dijeli isti OIB. Razriješite vezu prije izrade računa.") {
+    super(message);
+    this.name = "PartnerResolutionError";
+  }
+}
+
+/** Nađi partnera po OIB-u. Više pogodaka traži razrješenje; OIB sam nije pouzdana veza. */
 export async function findPartnerByOib(
   creds: ERacuniCredentials,
   oib: string,
@@ -197,18 +204,20 @@ export async function findPartnerByOib(
   const arr = firstArrayDeep(body);
   if (!arr || arr.length === 0) return null;
 
+  const matches: ERacuniPartner[] = [];
   for (const entry of arr) {
     if (!isRecord(entry)) continue;
     const pid = readString(entry, ["personalID", "taxNumber", "oib"]);
-    // Ako lista vraća više zapisa, uzmi onaj s točnim OIB-om; ako polja nema, uzmi prvi.
-    if (pid === null || pid === oib) {
-      return {
+    const normalized = pid?.replace(/^HR/i, "") ?? null;
+    if (normalized === null || normalized === oib) {
+      matches.push({
         code: readString(entry, ["code", "partnerCode"]),
         name: readString(entry, ["name", "companyName"]),
-      };
+      });
     }
   }
-  return null;
+  if (matches.length > 1) throw new PartnerResolutionError();
+  return matches[0] ?? null;
 }
 
 export type PartnerCreateInput = {

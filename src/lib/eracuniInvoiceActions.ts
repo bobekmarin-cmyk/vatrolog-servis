@@ -11,6 +11,8 @@ import { buildEracuniInvoice } from "@/lib/eracuniInvoice";
 import { savePdf } from "@/lib/pdfStorage";
 import { logAudit } from "@/lib/auditLog";
 import { companyPlanAllows } from "@/lib/subscriptionPlan";
+import { capturePartySnapshot, parsePartySnapshot } from "@/lib/partySnapshot";
+import type { Prisma } from "@prisma/client";
 
 /**
  * Orkestracija kreiranja i osvježavanja e-računi računa za radni nalog.
@@ -114,6 +116,13 @@ export async function createEracuniInvoiceForWorkOrder(options: {
         eracuniDocumentId: created.documentId,
         number: created.number,
         errorMessage: build.warnings.length > 0 ? `Upozorenja:\n${build.warnings.join("\n")}` : null,
+        invoiceTo: (await prisma.workOrder.findUnique({ where: { id: workOrderId }, select: { invoiceTo: true } }))?.invoiceTo ?? undefined,
+        invoicePartySnapshot: {
+          ...(parsePartySnapshot(
+            (await prisma.workOrder.findUnique({ where: { id: workOrderId }, select: { partySnapshot: true } }))?.partySnapshot,
+          ) ?? await capturePartySnapshot(prisma, workOrderId)),
+          sentBuyer: build.buyer,
+        } as Prisma.InputJsonValue,
       },
     });
 

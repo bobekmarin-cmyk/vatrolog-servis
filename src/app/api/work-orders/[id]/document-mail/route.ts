@@ -87,7 +87,7 @@ export async function POST(req: Request, { params }: Context) {
     return Response.json({ error: "Nedostaje oznaka slanja." }, { status: 400 });
   }
   try {
-    await retryDocumentMail(session.companyId, id, body.retryJobId);
+    await retryDocumentMail(session.companyId, id, body.retryJobId, body.confirmHistorical === true, session.accountUserId);
     return Response.json({ ok: true });
   } catch (err) {
     if (err instanceof DocumentMailError) return Response.json({ error: err.message }, { status: err.status });
