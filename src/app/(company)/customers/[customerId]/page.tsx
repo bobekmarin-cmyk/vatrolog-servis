@@ -114,11 +114,6 @@ export default async function CustomerEditPage({
               Kupac uspješno spremljen.
             </div>
           ) : null}
-          {customer.categoryReviewRequired ? (
-            <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              Kategorija ove kartice nije potvrđena. Odaberite kategoriju prije zaključavanja naloga.
-            </div>
-          ) : null}
           {(() => {
             const completeness = assessCustomerCompleteness({
               customer: {
@@ -131,9 +126,13 @@ export default async function CustomerEditPage({
                 city: customer.city,
               },
             });
-            return completeness.complete ? null : (
+            if (completeness.complete) return null;
+            const categoryHint = customer.categoryReviewRequired || !customer.category
+              ? " Odaberite kategoriju prije zaključavanja naloga."
+              : "";
+            return (
               <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                Nepotpuni podaci: {completeness.missing.join(", ")}.
+                Nepotpuni podaci: {completeness.missing.join(", ")}.{categoryHint}
               </div>
             );
           })()}
@@ -152,6 +151,7 @@ export default async function CustomerEditPage({
               contactPerson: customer.contactPerson,
               phone: customer.phone,
               email: customer.email,
+              address: customer.address,
               note: customer.note,
               autoNotify: customer.autoNotify,
               discountServicesPct:

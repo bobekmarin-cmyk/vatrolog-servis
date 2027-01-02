@@ -15,6 +15,7 @@ import EditWorkOrderHeaderButton from "@/components/EditWorkOrderHeaderButton";
 import ApparatusQtyPanel from "@/components/ApparatusQtyPanel";
 import AddPlaceholderButton from "@/components/AddPlaceholderButton";
 import LockWorkOrderButton from "@/components/LockWorkOrderButton";
+import CompleteWorkOrderPartyModal from "@/components/CompleteWorkOrderPartyModal";
 import ScanExtinguisherModal from "@/components/ScanExtinguisherModal";
 import {
   WorkOrderExtinguisherDrawerButton,
@@ -448,12 +449,7 @@ export default async function ServiceViewPage({
             </a>
           ) : null}
           {!isLocked ? (
-            <LockWorkOrderButton
-              orderId={order.id}
-              customerId={order.customerId}
-              incomplete={incomplete}
-              buildingId={order.buildingId}
-            />
+            <LockWorkOrderButton orderId={order.id} />
           ) : unlockBlocked ? (
             <span
               className="btn btn-outline inline-flex cursor-not-allowed items-center gap-1.5 px-4 text-[#55565c]"
@@ -595,8 +591,42 @@ export default async function ServiceViewPage({
                 <div><span className="font-medium">Upravitelj:</span> {lockSnapshot?.manager?.name ?? order.customer.name}</div>
               </div>
             ) : null}
-            {incomplete && completeness?.missing.length ? (
-              <div className="mt-1 text-amber-800">Nedostaje: {completeness.missing.join(", ")}</div>
+            {incomplete ? (
+              <div className="mt-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                {completeness?.missing.length ? (
+                  <div className="text-amber-800">Nedostaje: {completeness.missing.join(", ")}</div>
+                ) : (
+                  <div className="text-amber-800">Nepotpuni podaci</div>
+                )}
+                {!isLocked ? (
+                  <CompleteWorkOrderPartyModal
+                    orderId={order.id}
+                    missing={completeness?.missing ?? []}
+                    customer={{
+                      name: (order.management?.manager ?? order.customer).name,
+                      category: (order.management?.manager ?? order.customer).category,
+                      categoryReviewRequired: (order.management?.manager ?? order.customer).categoryReviewRequired,
+                      oib: (order.management?.manager ?? order.customer).oib,
+                      street: (order.management?.manager ?? order.customer).street,
+                      postalCode: (order.management?.manager ?? order.customer).postalCode,
+                      city: (order.management?.manager ?? order.customer).city,
+                      address: (order.management?.manager ?? order.customer).address,
+                    }}
+                    building={
+                      order.building
+                        ? {
+                            name: order.building.name,
+                            street: order.building.street,
+                            postalCode: order.building.postalCode,
+                            city: order.building.city,
+                            oib: order.building.oib,
+                          }
+                        : null
+                    }
+                    invoiceTo={order.invoiceTo}
+                  />
+                ) : null}
+              </div>
             ) : null}
             {order.note ? (
               <div className="mt-1 border-t border-[#dadadd] pt-1 text-[#55565c]">

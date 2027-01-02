@@ -1,21 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDialog } from "@/components/ui/useDialog";
 import LoadingOverlay from "@/components/LoadingOverlay";
 
 export default function LockWorkOrderButton({
   orderId,
-  customerId,
-  incomplete,
-  buildingId,
 }: {
   orderId: string;
-  customerId: string;
-  incomplete?: boolean;
-  buildingId?: string | null;
 }) {
   const router = useRouter();
   const dialog = useDialog();
@@ -64,18 +57,6 @@ export default function LockWorkOrderButton({
           title="Zaključavam nalog..."
           message="Molimo pričekajte, pripremaju se završni podaci naloga."
         />
-      ) : null}
-      {incomplete ? (
-        <Link
-          className="btn btn-outline px-4"
-          href={
-            buildingId
-              ? `/work-orders/${orderId}/complete`
-              : `/customers/${customerId}?returnTo=${encodeURIComponent(`/work-orders/${orderId}`)}`
-          }
-        >
-          Dopuni podatke
-        </Link>
       ) : null}
       <button className="btn btn-primary px-4" type="button" onClick={lockOrder} disabled={pending}>
         Zaključi nalog
