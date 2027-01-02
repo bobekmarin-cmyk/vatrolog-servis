@@ -15,6 +15,8 @@ import {
   type TemplateFields,
 } from "@/lib/emailTemplates";
 import { customerDisplayName } from "@/lib/customerDisplay";
+import { formatEmailList, mailRecipientList } from "@/lib/emailAddresses";
+import { z } from "zod";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
   const payload = await req.json();
   const { month, customers } = payload as {
     month: string;
-    customers: { customerId: string; itemCount: number; templateType: string }[];
+    customers: { customerId: string; departmentId?: string; itemCount: number; templateType: string }[];
   };
 
   if (!month || !customers?.length) {
@@ -68,8 +70,25 @@ export async function POST(req: NextRequest) {
       select: { id: true, name: true, shortName: true, email: true },
     });
 
-    if (!customer || !customer.email) {
+    const department = entry.departmentId
+      ? await prisma.customerDepartment.findFirst({
+          where: {
+            id: entry.departmentId,
+            customerId: entry.customerId,
+            companyId: session.companyId,
+          },
+          select: { email: true },
+        })
+      : null;
+
+    const recipients = mailRecipientList(department?.email || customer?.email);
+    const to = formatEmailList(recipients);
+    if (!customer || !to) {
       results.push({ id: entry.customerId, ok: false, error: `Kupac ${entry.customerId} nema email` });
+      continue;
+    }
+    if (!recipients.every((address) => z.email().safeParse(address).success)) {
+      results.push({ id: customer.id, ok: false, error: `Kupac ${customerDisplayName(customer)} ima neispravnu email adresu` });
       continue;
     }
 
@@ -87,7 +106,7 @@ export async function POST(req: NextRequest) {
     try {
       await sendTenantMail({
         companyId: session.companyId,
-        to: customer.email,
+        to,
         subject,
         html,
       });
@@ -96,7 +115,7 @@ export async function POST(req: NextRequest) {
         data: {
           companyId: session.companyId,
           customerId: customer.id,
-          toEmail: customer.email,
+          toEmail: to,
           subject,
           htmlBody: html,
           month,
@@ -118,7 +137,7 @@ export async function POST(req: NextRequest) {
         data: {
           companyId: session.companyId,
           customerId: customer.id,
-          toEmail: customer.email,
+          toEmail: to,
           subject,
           htmlBody: html,
           month,

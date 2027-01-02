@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { firstValidEmail } from "@/lib/emailAddresses";
 
 type Status = "PENDING_INVITE" | "REQUESTED" | "ACTIVE" | "DECLINED" | "REVOKED" | null;
 
@@ -31,7 +32,8 @@ export default function CustomerPortalAccountsCard({
   hasPendingInvite: boolean;
 }) {
   const router = useRouter();
-  const [email, setEmail] = useState(invitedEmail ?? customerEmail ?? "");
+  const inviteDefault = invitedEmail ?? firstValidEmail(customerEmail) ?? "";
+  const [email, setEmail] = useState(inviteDefault);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +160,7 @@ export default function CustomerPortalAccountsCard({
                 className="input"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={customerEmail ?? "npr. vlasnik@tvrtka.hr"}
+                placeholder={inviteDefault || "npr. vlasnik@tvrtka.hr"}
                 disabled={busy !== null}
               />
             </div>

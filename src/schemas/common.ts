@@ -18,6 +18,23 @@ export const emailSchema = z
   .max(200, "Email je predug.")
   .email("Neispravna email adresa.");
 
+/** Customer/department contact lists: one or more addresses separated by comma or semicolon. */
+export const emailListSchema = z
+  .string()
+  .trim()
+  .max(2000, "Popis email adresa je predug.")
+  .superRefine((value, ctx) => {
+    if (!value) return;
+    for (const part of value.split(/[,;]/)) {
+      const address = part.trim();
+      if (!address) continue;
+      if (!emailSchema.safeParse(address).success) {
+        ctx.addIssue({ code: "custom", message: `Neispravna email adresa: ${address}` });
+        return;
+      }
+    }
+  });
+
 export const phoneSchema = z
   .string()
   .trim()

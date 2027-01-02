@@ -136,7 +136,8 @@ export default async function CustomerEditPage({
               </div>
               <div>
                 <label className="label">Kontakt email</label>
-                <input name="email" type="email" className="input" placeholder="npr. vozni.park@colas.hr" />
+                <input name="email" type="text" inputMode="email" autoComplete="off" className="input" placeholder="npr. vozni.park@colas.hr, ured@colas.hr" />
+                <p className="help">Više adresa odvojite zarezom.</p>
               </div>
               <div className="sm:col-span-4">
                 <button className="btn btn-primary px-4" type="submit">
@@ -187,10 +188,12 @@ export default async function CustomerEditPage({
                         <input
                           form={`dept-${d.id}`}
                           name="email"
-                          type="email"
+                          type="text"
+                          inputMode="email"
+                          autoComplete="off"
                           className="input"
                           defaultValue={d.email ?? ""}
-                          placeholder="Email"
+                          placeholder="Email, više adresa odvojite zarezom"
                         />
                       </td>
                       <td className="p-3 text-right text-[#55565c]">

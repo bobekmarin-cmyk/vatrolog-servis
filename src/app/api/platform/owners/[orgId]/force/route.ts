@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getPlatformSession } from "@/lib/platformAuth";
+import { firstValidEmail } from "@/lib/emailAddresses";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export async function POST(
       customerId,
       ownerOrgId: orgId,
       ownerId: primaryOwner?.id ?? null,
-      invitedEmail: primaryOwner?.email ?? customer.email ?? "",
+      invitedEmail: primaryOwner?.email ?? firstValidEmail(customer.email) ?? "",
       status: "ACTIVE",
       acceptedAt: new Date(),
       forcedByVendorAt: new Date(),

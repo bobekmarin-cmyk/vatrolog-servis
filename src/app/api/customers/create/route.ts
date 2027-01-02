@@ -6,6 +6,7 @@ import { logAudit, extractAuditMeta } from "@/lib/auditLog";
 import { redirectRelative } from "@/lib/httpRedirect";
 import { CustomerIdentityError } from "@/lib/customerIdentity";
 import { createTenantCustomer, identityFromForm } from "@/lib/customerWrite";
+import { EmailListError, normalizeEmailList } from "@/lib/emailAddresses";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
             name: r.name,
             contactPerson: r.contactPerson.trim() ? r.contactPerson.trim() : null,
             phone: r.phone.trim() ? r.phone.trim() : null,
-            email: r.email.trim() ? r.email.trim() : null,
+            email: normalizeEmailList(r.email),
           })),
           skipDuplicates: true,
         });
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
 
     return redirectRelative("/customers?created=1", 303);
   } catch (e: unknown) {
-    if (e instanceof CustomerIdentityError) {
+    if (e instanceof CustomerIdentityError || e instanceof EmailListError) {
       return NextResponse.json({ error: e.message }, { status: e.message.includes("već postoji") ? 409 : 400 });
     }
     if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {

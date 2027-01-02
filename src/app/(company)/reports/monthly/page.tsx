@@ -149,6 +149,7 @@ export default async function MonthlyReportPage({
               month={month}
               customers={batchEligible.map((c) => ({
                 id: c.id,
+                departmentId: c.departmentId,
                 name: c.name,
                 email: c.email!,
                 count: Math.max(0, c.totalDue - c.alreadyServiced),

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 interface CustomerItem {
   id: string;
+  departmentId?: string;
   name: string;
   email: string;
   count: number;
@@ -33,6 +34,7 @@ export default function BatchSendButton({ month, customers }: Props) {
           month,
           customers: customers.map((c) => ({
             customerId: c.id,
+            departmentId: c.departmentId,
             itemCount: c.count,
             templateType: c.type === "overdue" ? "AFTER_EXPIRY" : "BEGINNING",
           })),
@@ -82,7 +84,7 @@ export default function BatchSendButton({ month, customers }: Props) {
                     </thead>
                     <tbody className="divide-y">
                       {customers.map((c) => (
-                        <tr key={c.id + c.type}>
+                        <tr key={`${c.id}::${c.departmentId ?? ""}::${c.type}`}>
                           <td className="px-3 py-1.5 font-medium">{c.name}</td>
                           <td className="px-3 py-1.5 text-xs text-[#55565c]">{c.email}</td>
                           <td className="px-3 py-1.5 text-right tabular-nums">{c.count}</td>

@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { formatEmailList, mailRecipientList } from "@/lib/emailAddresses";
 import { deliverySendStatuses, pageSize, registryMidnight, type registryFilters } from "./registry";
 
 type RegistryRow = {
@@ -13,6 +14,7 @@ type RegistryRow = {
   orderNumber: string;
   customerName: string | null;
   customerEmail: string | null;
+  departmentEmail?: string | null;
   locked: boolean;
   ready: boolean;
   sameRecipient: boolean;
@@ -67,6 +69,7 @@ export async function loadRegistry(companyId: string, { filters, page }: ReturnT
     FROM "DeliveryNote" n
     JOIN "WorkOrder" w ON w.id = n."workOrderId" AND w."companyId" = n."companyId"
     LEFT JOIN "Customer" c ON c.id = n."customerId" AND c."companyId" = n."companyId"
+    LEFT JOIN "CustomerDepartment" d ON d.id = n."departmentId" AND d."companyId" = n."companyId"
     LEFT JOIN "WorkOrderRegisterIssue" r ON r.id = n."registerIssueId"
       AND r."companyId" = n."companyId" AND r."workOrderId" = w.id
       AND r.snapshot #>> '{customer,id}' = n."customerId"
@@ -79,7 +82,7 @@ export async function loadRegistry(companyId: string, { filters, page }: ReturnT
     WITH page AS (
       SELECT n.id, n.number, n."issuedAt", n."signedAt", n."supersededAt", n."workOrderId",
         n."issuedByAccountUserId", n."companyId", w."orderNumber", ${name} AS "customerName",
-        c.email AS "customerEmail", w.status = 'LOCKED' AS locked, n."pdfStoragePath" IS NOT NULL AS ready,
+        c.email AS "customerEmail", d.email AS "departmentEmail", w.status = 'LOCKED' AS locked, n."pdfStoragePath" IS NOT NULL AS ready,
         n."contentHash" IS NOT NULL AND n."contentSnapshot" IS NOT NULL AS "hasSnapshot",
         c.id IS NOT NULL AND c."deletedAt" IS NULL AND c.id = w."customerId"
           AND n."departmentId" IS NOT DISTINCT FROM w."departmentId"
@@ -97,6 +100,9 @@ export async function loadRegistry(companyId: string, { filters, page }: ReturnT
     FROM page p
     LEFT JOIN "AccountUser" u ON u.id = p."issuedByAccountUserId" AND u."companyId" = p."companyId"
     ORDER BY p."issuedAt" DESC, p.id DESC`;
+  for (const note of notes) {
+    note.customerEmail = formatEmailList(mailRecipientList(note.customerEmail, note.departmentEmail)) || null;
+  }
   const statuses = await mailStatuses(companyId, notes);
   return { total, current, notes, statuses };
 }

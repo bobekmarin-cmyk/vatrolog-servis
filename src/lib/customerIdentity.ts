@@ -1,3 +1,4 @@
+import { EmailListError, normalizeEmailList } from "@/lib/emailAddresses";
 import { isValidCroatianOib } from "@/lib/oib";
 
 export type CustomerKind = "LEGAL" | "CRAFT" | "PERSON";
@@ -86,7 +87,13 @@ export function normalizeCustomerIdentity(input: CustomerIdentityInput): Normali
   const shortName = String(input.shortName ?? "").trim() || null;
   const contactPerson = String(input.contactPerson ?? "").trim() || null;
   const phone = String(input.phone ?? "").trim() || null;
-  const email = String(input.email ?? "").trim() || null;
+  let email: string | null;
+  try {
+    email = normalizeEmailList(input.email);
+  } catch (error) {
+    if (error instanceof EmailListError) throw new CustomerIdentityError(error.message);
+    throw error;
+  }
 
   let name = String(input.name ?? "").trim();
   if (type === "PERSON") {

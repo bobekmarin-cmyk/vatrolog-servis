@@ -180,13 +180,18 @@ export default function CustomerIdentityForm({
         <input
           id={name}
           name={name}
-          type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
-          inputMode={key === "postalCode" ? "numeric" : undefined}
+          type={key === "phone" ? "tel" : "text"}
+          inputMode={key === "postalCode" ? "numeric" : key === "email" ? "email" : undefined}
           className="input"
           required={required}
           value={value[key]}
           onChange={(e) => setValue({ ...value, [key]: e.target.value })}
+          placeholder={key === "email" ? "npr. ana@tvrtka.hr, ured@tvrtka.hr" : undefined}
+          autoComplete={key === "email" ? "off" : undefined}
         />
+        {key === "email" ? (
+          <p className="help">Više adresa odvojite zarezom.</p>
+        ) : null}
       </div>
     );
   }
