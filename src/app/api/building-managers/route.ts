@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     );
     const wantsJson = (req.headers.get("accept") ?? "").includes("application/json");
     if (!wantsJson && !contentType.includes("application/json")) {
-      return redirectRelative(`/customers/managers/${result.customer.id}`, 303);
+      return redirectRelative(`/customers?managerSettings=${encodeURIComponent(result.customer.id)}`, 303);
     }
     return NextResponse.json({ ok: true, customerId: result.customer.id, created: result.created });
   } catch (error) {

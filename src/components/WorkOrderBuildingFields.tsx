@@ -6,6 +6,7 @@ type BuildingPayload = {
   building: { id: string; name: string; address: string | null; oib: string | null };
   manager: { id: string; name: string; shortName: string | null; oib: string | null };
   suggestedInvoiceTo: "BUILDING" | "MANAGER" | null;
+  suggestedInvoiceSource?: "BUILDING" | "MANAGER" | null;
 };
 
 export default function WorkOrderBuildingFields({
@@ -40,9 +41,7 @@ export default function WorkOrderBuildingFields({
     };
   }, [id]);
 
-  if (!id) {
-    return <input type="hidden" name="buildingId" value="" />;
-  }
+  if (!id) return null;
 
   return (
     <div className="space-y-3 rounded-md border border-[#dadadd] bg-white p-3">
@@ -69,7 +68,9 @@ export default function WorkOrderBuildingFields({
             <legend className="label">Na koga glasi račun</legend>
             {data.suggestedInvoiceTo ? (
               <p className="help">
-                Prijedlog upravitelja: {data.suggestedInvoiceTo === "BUILDING" ? "zgrada" : "upravitelj"}. Potvrdite izbor.
+                {data.suggestedInvoiceSource === "BUILDING"
+                  ? `Postavka zgrade: ${data.suggestedInvoiceTo === "BUILDING" ? "zgrada" : "upravitelj"}. Potvrdite izbor.`
+                  : `Prijedlog upravitelja: ${data.suggestedInvoiceTo === "BUILDING" ? "zgrada" : "upravitelj"}. Potvrdite izbor.`}
               </p>
             ) : (
               <p className="help">Nema prijedloga. Izbor možete spremiti sada ili prije zaključavanja.</p>

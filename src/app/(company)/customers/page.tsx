@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import Pagination from "@/components/Pagination";
 import EmptyState from "@/components/EmptyState";
 import { Building2, Search, X } from "lucide-react";
+import { Suspense } from "react";
+import CustomersManagerHost, { ManagerSettingsButton } from "@/components/CustomersManagerHost";
 import { customerAddressLabel, customerOibLabel, presentOib } from "@/lib/customerIdentity";
 import {
   CUSTOMER_CATEGORIES,
@@ -78,9 +80,9 @@ export default async function CustomersPage({
       <main className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold text-[#1d1d1f]">Kupci</h1>
-          <Link className="btn btn-outline px-4" href="/customers/managers">
-            Upravitelji zgrada
-          </Link>
+          <Suspense fallback={null}>
+            <CustomersManagerHost />
+          </Suspense>
         </div>
         <form className="flex flex-wrap items-center justify-end gap-2" method="get">
           <input type="hidden" name="category" value="BUILDING" />
@@ -126,7 +128,10 @@ export default async function CustomersPage({
                       <td className="px-2 py-2">{customerAddressLabel(building.address)}</td>
                       <td className="px-2 py-2">
                         {manager ? (
-                          <Link className="text-[#b41238] hover:underline" href={`/customers/managers/${manager.id}`}>
+                          <Link
+                            className="text-[#b41238] hover:underline"
+                            href={`/customers?managerSettings=${encodeURIComponent(manager.id)}`}
+                          >
                             {manager.shortName ?? manager.name}
                           </Link>
                         ) : (
@@ -192,7 +197,11 @@ export default async function CustomersPage({
     prisma.customer.findMany({
       where,
       orderBy: { name: "asc" },
-      include: { _count: { select: { departments: true } }, ownerLink: { select: { status: true } } },
+      include: {
+        _count: { select: { departments: true } },
+        ownerLink: { select: { status: true } },
+        managerProfile: { select: { id: true } },
+      },
       skip: (pageNum - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
@@ -222,10 +231,13 @@ export default async function CustomersPage({
     <main className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-[#1d1d1f]">Kupci</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link className="btn btn-outline px-4" href="/customers?category=BUILDING">
             Stambena zgrada
           </Link>
+          <Suspense fallback={null}>
+            <CustomersManagerHost />
+          </Suspense>
           <Link className="btn btn-primary px-4" href="/customers/new">
             + Novi kupac
           </Link>
@@ -355,6 +367,11 @@ export default async function CustomersPage({
                         <rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                       </svg>
                     </Link>
+                    {c.managerProfile ? (
+                      <Suspense fallback={null}>
+                        <ManagerSettingsButton customerId={c.id} name={c.shortName ?? c.name} />
+                      </Suspense>
+                    ) : null}
                     <Link
                       className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dadadd] text-[#55565c] transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                       href={`/customers/${c.id}`}

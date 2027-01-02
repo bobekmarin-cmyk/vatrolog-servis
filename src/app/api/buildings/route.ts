@@ -67,7 +67,10 @@ export async function POST(req: Request) {
     const wantsJson = (req.headers.get("accept") ?? "").includes("application/json");
     const managerId = String(form.get("managerCustomerId") ?? form.get("customerId") ?? "").trim();
     if (!wantsJson) {
-      return redirectRelative(`/customers/managers/${managerId || created.management.managerCustomerId}`, 303);
+      return redirectRelative(
+        `/customers?managerSettings=${encodeURIComponent(managerId || created.management.managerCustomerId)}`,
+        303,
+      );
     }
     return NextResponse.json({ ok: true, buildingId: created.building.id, managementId: created.management.id });
   } catch (error) {

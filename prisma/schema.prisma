@@ -624,6 +624,8 @@ model Building {
   representativeName  String?
   representativePhone String?
   representativeEmail String?
+  /// Trajni izbor kupca računa za ovu zgradu. Null = nema postavke; vrijedi prijedlog upravitelja.
+  invoiceTo  InvoiceTo?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

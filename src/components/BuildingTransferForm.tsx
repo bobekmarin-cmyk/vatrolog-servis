@@ -8,6 +8,9 @@ type Preview = {
   scheduledMailCount: number;
   fromManagerName: string;
   buildingName: string;
+  buildingInvoiceTo: "BUILDING" | "MANAGER" | null;
+  fromManagerInvoiceSuggestion: string | null;
+  fromManagerDeliveryEmails: string | null;
 };
 
 export default function BuildingTransferForm({
@@ -17,6 +20,7 @@ export default function BuildingTransferForm({
   buildingId: string;
   managers: Array<{ customerId: string; name: string }>;
 }) {
+  const [open, setOpen] = useState(false);
   const [toCustomerId, setToCustomerId] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +61,16 @@ export default function BuildingTransferForm({
     window.location.reload();
   }
 
+  if (!open) {
+    return (
+      <button type="button" className="btn btn-outline h-8 px-2 text-xs" onClick={() => setOpen(true)}>
+        Prijenos
+      </button>
+    );
+  }
+
   return (
-    <div className="space-y-2">
+    <div className="min-w-[14rem] space-y-2 rounded-md border border-[#dadadd] bg-white p-2">
       <label className="label">Novi upravitelj</label>
       <select
         className="select"
@@ -75,23 +87,46 @@ export default function BuildingTransferForm({
           </option>
         ))}
       </select>
-      <button type="button" className="btn btn-outline" onClick={loadPreview} disabled={!toCustomerId}>
-        Prikaži brojke prije potvrde
-      </button>
+      <div className="flex flex-wrap gap-1">
+        <button type="button" className="btn btn-outline h-8 px-2 text-xs" onClick={loadPreview} disabled={!toCustomerId}>
+          Prikaži posljedice
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline h-8 px-2 text-xs"
+          onClick={() => {
+            setOpen(false);
+            setPreview(null);
+            setError(null);
+          }}
+        >
+          Odustani
+        </button>
+      </div>
       {preview ? (
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-2 py-2 text-xs text-amber-950">
           <p>
             Zgrada <b>{preview.buildingName}</b> prelazi s {preview.fromManagerName}.
           </p>
           <p>Aktivni aparati: {preview.extinguisherCount}</p>
           <p>Otvoreni nalozi: {preview.openWorkOrderCount}</p>
           <p>Zakazana slanja: {preview.scheduledMailCount}</p>
-          <button type="button" className="btn btn-primary mt-2" onClick={confirmTransfer} disabled={busy}>
+          <p>
+            Izbor računa na zgradi ostaje
+            {preview.buildingInvoiceTo === "BUILDING"
+              ? " (zgrada)"
+              : preview.buildingInvoiceTo === "MANAGER"
+                ? " (upravitelj)"
+                : " (nije postavljen)"}
+            .
+          </p>
+          <p>Ugovorne postavke prethodnog upravitelja se ne prenose na novoga.</p>
+          <button type="button" className="btn btn-primary mt-2 h-8 px-2 text-xs" onClick={confirmTransfer} disabled={busy}>
             Potvrdi prijenos
           </button>
         </div>
       ) : null}
-      {error ? <p className="text-sm text-rose-700">{error}</p> : null}
+      {error ? <p className="text-xs text-rose-700">{error}</p> : null}
     </div>
   );
 }
