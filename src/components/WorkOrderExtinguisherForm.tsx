@@ -55,7 +55,7 @@ function CodePreview({ code, typeId }: { code: string; typeId: string }) {
   );
 }
 
-function TypeBubbles({
+function TypePicker({
   types,
   value,
   disabled,
@@ -66,47 +66,60 @@ function TypeBubbles({
   disabled: boolean;
   onChange: (id: string) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const limit = Math.max(8, types.filter((t) => t.favorite).length);
-  const collapse = types.length > limit + 2 && !expanded && !types.slice(limit).some((t) => t.id === value);
+  const favorites = types.filter((type) => type.favorite);
+  const others = types.filter((type) => !type.favorite);
+  const hasFavorites = favorites.length > 0;
   return (
-    <div className="mt-1.5 flex flex-wrap gap-2">
-      {(collapse ? types.slice(0, limit) : types).map((type) => {
-        const selected = type.id === value;
-        const { main, meta } = formatTypeChoice(type);
-        return (
-          <button
-            key={type.id}
-            type="button"
-            aria-pressed={selected}
-            disabled={disabled}
-            onClick={() => onChange(type.id)}
-            className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b41238] ${
-              selected
-                ? "border-[#b41238] bg-[#b41238] text-white"
-                : "border-[#dadadd] bg-white text-[#1d1d1f] enabled:hover:border-[#b41238] enabled:hover:bg-[#fff2f4]"
-            }`}
-          >
-            {selected ? (
-              <Check size={15} strokeWidth={3} aria-hidden />
-            ) : type.favorite ? (
-              <Star size={13} className="text-[#b41238]" fill="currentColor" aria-hidden />
-            ) : null}
-            <span className="break-all font-semibold">{main}</span>
-            {meta && <span className={`text-xs ${selected ? "" : "text-[#55565c]"}`}>{meta}</span>}
-          </button>
-        );
-      })}
-      {collapse && !disabled && (
-        <button
-          type="button"
-          className="min-h-9 px-2 text-xs font-medium text-[#b41238] hover:underline"
-          onClick={() => setExpanded(true)}
-        >
-          Ostali tipovi ({types.length - limit})
-        </button>
+    <>
+      {hasFavorites && (
+        <div className="mt-1.5 mb-1 flex flex-wrap gap-2">
+          {favorites.map((type) => {
+            const selected = type.id === value;
+            const { main, meta } = formatTypeChoice(type);
+            return (
+              <button
+                key={type.id}
+                type="button"
+                aria-pressed={selected}
+                disabled={disabled}
+                onClick={() => onChange(type.id)}
+                className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b41238] ${
+                  selected
+                    ? "border-[#b41238] bg-[#b41238] text-white"
+                    : "border-[#dadadd] bg-white text-[#1d1d1f] enabled:hover:border-[#b41238] enabled:hover:bg-[#fff2f4]"
+                }`}
+              >
+                {selected ? (
+                  <Check size={15} strokeWidth={3} aria-hidden />
+                ) : (
+                  <Star size={13} className="text-[#b41238]" fill="currentColor" aria-hidden />
+                )}
+                <span className="break-all font-semibold">{main}</span>
+                {meta && <span className={`text-xs ${selected ? "" : "text-[#55565c]"}`}>{meta}</span>}
+              </button>
+            );
+          })}
+        </div>
       )}
-    </div>
+      {others.length > 0 && (
+        <select
+          className="select"
+          aria-label={hasFavorites ? "Ostali tipovi aparata" : "Tip aparata"}
+          disabled={disabled}
+          value={others.some((type) => type.id === value) ? value : ""}
+          onChange={(event) => onChange(event.target.value)}
+        >
+          <option value="" disabled>
+            {hasFavorites ? "Ostali tipovi aparata" : "Odaberi tip aparata"}
+          </option>
+          {others.map((type) => (
+            <option key={type.id} value={type.id}>
+              {formatTypeChoice(type).label}
+            </option>
+          ))}
+        </select>
+      )}
+    </>
   );
 }
 
@@ -291,13 +304,7 @@ export default function WorkOrderExtinguisherForm({
         ) : !types.length ? (
           <p className="help">Ovaj proizvođač nema unesene tipove aparata.</p>
         ) : (
-          <TypeBubbles
-            key={selected.id}
-            types={types}
-            value={selectedTypeId}
-            disabled={!!lookup}
-            onChange={setTypeId}
-          />
+          <TypePicker types={types} value={selectedTypeId} disabled={!!lookup} onChange={setTypeId} />
         )}
         {originalPair && !supportedPair && (
           <p className="help">Postojeći tip više nije u ponudi. Možeš ga zadržati.</p>

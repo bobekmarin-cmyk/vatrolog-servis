@@ -41,8 +41,9 @@ export default function PlatformTypeOrder({ types }: { types: ExtinguisherFormTy
   return (
     <section className="space-y-4" aria-busy={busy}>
       <p className="text-sm text-[#55565c]">
-        Zvjezdicom označi favorite koji se prikazuju prvi. Strelicama mijenjaš redoslijed unutar skupine.
-        Promjene se automatski spremaju za sve proizvođače i servise.
+        Zvjezdicom označi najčešće tipove. Na nalogu se favoriti biraju gumbom, a ostali tipovi iz padajućeg
+        popisa. Strelicama mijenjaš redoslijed unutar skupine. Promjene se automatski spremaju za sve
+        proizvođače i servise.
       </p>
       {error && (
         <p role="alert" className="text-sm text-rose-800">
