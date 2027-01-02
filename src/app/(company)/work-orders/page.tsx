@@ -148,14 +148,9 @@ export default async function WorkOrdersPage({
     <main className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-[#1d1d1f]">Radni nalozi</h1>
-        <div className="flex gap-2">
-          <Link className="btn btn-outline px-4" href="/dashboard">
-            ← Dashboard
-          </Link>
-          <Link className="btn btn-primary px-4" href="/work-orders/new">
-            + Novi radni nalog
-          </Link>
-        </div>
+        <Link className="btn btn-primary px-4" href="/work-orders/new">
+          + Novi radni nalog
+        </Link>
       </div>
 
       <section className="surface">
