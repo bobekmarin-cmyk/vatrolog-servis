@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { buildingErrorResponse } from "@/lib/buildingApi";
-import { getActiveManagement, loadBuildingForTenant, refuseDeleteUsedBuilding, suggestInvoiceTo } from "@/lib/buildings";
+import {
+  buildingInputFromForm,
+  getActiveManagement,
+  loadBuildingForTenant,
+  refuseDeleteUsedBuilding,
+  suggestInvoiceTo,
+  updateBuildingDetails,
+} from "@/lib/buildings";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ buildingId: string }> }) {
   const session = await getSession();
@@ -36,6 +43,24 @@ export async function GET(_req: Request, { params }: { params: Promise<{ buildin
         buildingOib: management.building.oib,
       }),
     });
+  } catch (error) {
+    return buildingErrorResponse(error) ?? NextResponse.json({ error: "Greška." }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request, { params }: { params: Promise<{ buildingId: string }> }) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Niste prijavljeni." }, { status: 401 });
+  const { buildingId } = await params;
+  const form = await req.formData();
+  try {
+    const building = await updateBuildingDetails(
+      prisma,
+      session.companyId,
+      buildingId,
+      buildingInputFromForm(form, ""),
+    );
+    return NextResponse.json({ building });
   } catch (error) {
     return buildingErrorResponse(error) ?? NextResponse.json({ error: "Greška." }, { status: 500 });
   }

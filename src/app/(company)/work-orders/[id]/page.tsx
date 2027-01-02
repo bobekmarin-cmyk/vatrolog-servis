@@ -443,7 +443,12 @@ export default async function ServiceViewPage({
             </a>
           ) : null}
           {!isLocked ? (
-            <LockWorkOrderButton orderId={order.id} customerId={order.customerId} incomplete={incomplete} />
+            <LockWorkOrderButton
+              orderId={order.id}
+              customerId={order.customerId}
+              incomplete={incomplete}
+              buildingId={order.buildingId}
+            />
           ) : unlockBlocked ? (
             <span
               className="btn btn-outline inline-flex cursor-not-allowed items-center gap-1.5 px-4 text-[#55565c]"

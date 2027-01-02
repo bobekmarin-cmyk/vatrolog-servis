@@ -278,6 +278,36 @@ export async function createBuildingWithManager(
   return { building, management };
 }
 
+export async function updateBuildingDetails(
+  db: Db,
+  companyId: string,
+  buildingId: string,
+  input: BuildingWriteInput,
+) {
+  await loadBuildingForTenant(db, companyId, buildingId);
+  const management = await getActiveManagement(db, companyId, buildingId);
+  const name = trimOrNull(input.name);
+  if (!name) throw new BuildingError("Naziv zgrade je obavezan.");
+  const street = trimOrNull(input.street);
+  const postalCode = trimOrNull(input.postalCode);
+  const city = trimOrNull(input.city);
+  const oib = normalizeBuildingOib(input.oib, management?.manager.oib);
+  return db.building.update({
+    where: { id: buildingId },
+    data: {
+      name,
+      street,
+      postalCode,
+      city,
+      address: composeAddress(street, postalCode, city),
+      oib,
+      representativeName: trimOrNull(input.representativeName),
+      representativePhone: trimOrNull(input.representativePhone),
+      representativeEmail: trimOrNull(input.representativeEmail),
+    },
+  });
+}
+
 export async function listBuildingManagers(companyId: string, query?: string) {
   const q = String(query ?? "").trim();
   const managers = await prisma.buildingManager.findMany({

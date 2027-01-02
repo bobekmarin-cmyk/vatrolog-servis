@@ -10,10 +10,12 @@ export default function LockWorkOrderButton({
   orderId,
   customerId,
   incomplete,
+  buildingId,
 }: {
   orderId: string;
   customerId: string;
   incomplete?: boolean;
+  buildingId?: string | null;
 }) {
   const router = useRouter();
   const dialog = useDialog();
@@ -66,7 +68,11 @@ export default function LockWorkOrderButton({
       {incomplete ? (
         <Link
           className="btn btn-outline px-4"
-          href={`/customers/${customerId}?returnTo=${encodeURIComponent(`/work-orders/${orderId}`)}`}
+          href={
+            buildingId
+              ? `/work-orders/${orderId}/complete`
+              : `/customers/${customerId}?returnTo=${encodeURIComponent(`/work-orders/${orderId}`)}`
+          }
         >
           Dopuni podatke
         </Link>

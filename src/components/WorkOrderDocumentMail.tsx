@@ -115,6 +115,7 @@ export function DocumentMailDialog({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [needsHistoricalConfirm, setNeedsHistoricalConfirm] = useState(false);
+  const [historicalConfirmed, setHistoricalConfirmed] = useState(false);
   const retryJobId = state === "FAILED" && record?.retryJobId;
   const canSend = !disabled && !sending && !["PENDING", "LOADING", "UNKNOWN"].includes(state);
 
@@ -130,6 +131,10 @@ export function DocumentMailDialog({
       setError("Unesite barem jednu adresu e-pošte.");
       return;
     }
+    if (needsHistoricalConfirm && !historicalConfirmed) {
+      setError("Potvrdite prikazane adrese prije naknadnog slanja.");
+      return;
+    }
     setSending(true);
     setError("");
     try {
@@ -139,7 +144,7 @@ export function DocumentMailDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(retryJobId ? { retryJobId, confirmHistorical: needsHistoricalConfirm } : {
           workOrderId, kind: doc.kind, toEmail: email.trim(), [idKey]: doc.documentId,
-          confirmHistorical: needsHistoricalConfirm,
+          confirmHistorical: needsHistoricalConfirm && historicalConfirmed,
         }),
       });
       const result = await res.json();
@@ -189,11 +194,21 @@ export function DocumentMailDialog({
           <span className="help">Više adresa odvojite zarezom. Dokument se šalje kao PDF prilog.</span>
         </label>
       ) : null}
+      {needsHistoricalConfirm ? (
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={historicalConfirmed}
+            onChange={(event) => setHistoricalConfirmed(event.target.checked)}
+          />
+          <span>Potvrđujem prikazane adrese za naknadno slanje ovog izdanja.</span>
+        </label>
+      ) : null}
       {error && <p role="alert" className="mt-3 text-red-800">{error}</p>}
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" className="btn btn-outline" disabled={sending} onClick={onClose}>Zatvori</button>
         {!disabled && <button type="button" className="btn btn-primary disabled:opacity-50"
-          disabled={!canSend} onClick={() => void send()}>
+          disabled={!canSend || (needsHistoricalConfirm && !historicalConfirmed)} onClick={() => void send()}>
           {sending ? "Šaljem…" : needsHistoricalConfirm ? "Potvrdi slanje" : state === "SENT" || state === "FAILED" ? "Pošalji ponovno" : "Pošalji"}
         </button>}
       </div>

@@ -12,6 +12,11 @@ import { invoiceIssueBlockedReason } from "@/lib/customerCompleteness";
 import { ownerCanAccessWorkOrder } from "@/lib/ownerPortalData";
 import { findPartnerByOib, PartnerResolutionError } from "@/lib/eracuni";
 import { buildEracuniInvoice } from "@/lib/eracuniInvoice";
+import { updateBuildingDetails } from "@/lib/buildings";
+import { assessWorkOrderCompleteness, loadWorkOrderParty } from "@/lib/workOrderParty";
+import { retryDocumentMail } from "@/lib/documentMail";
+import { DocumentMailError } from "@/lib/workOrderMail";
+import { HISTORICAL_SEND_CONFIRM } from "@/lib/documentDeliveryRule";
 
 const url = process.env.DATABASE_URL ?? "";
 if (!url.includes("vatrolog_kupci_test") || url.includes("vatrolog_db")) {
@@ -338,4 +343,101 @@ test("ensurePartner OIB lookup requires resolution when duplicates exist", async
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("incomplete building can be completed and invoice choice kept on the same order", async () => {
+  const company = await makeCompany("dopuna");
+  const manager = await prisma.customer.create({
+    data: {
+      companyId: company.id, type: "LEGAL", category: "MANAGER", name: "Upravitelj dopuna",
+      oib: "12345678903", street: "Savska 1", postalCode: "10000", city: "Zagreb",
+      address: "Savska 1, 10000 Zagreb",
+    },
+  });
+  const building = await prisma.building.create({
+    data: { companyId: company.id, name: "Zgrada bez adrese" },
+  });
+  const management = await prisma.buildingManagement.create({
+    data: { companyId: company.id, buildingId: building.id, managerCustomerId: manager.id },
+  });
+  const order = await prisma.workOrder.create({
+    data: {
+      companyId: company.id, orderNumber: `26-55-${randomUUID().slice(0, 3)}`, status: "IN_PROGRESS",
+      customerId: manager.id, buildingId: building.id, managementId: management.id,
+      receivedAt: new Date(), receivedQty: 0,
+    },
+  });
+
+  const before = await loadWorkOrderParty(prisma, company.id, order.id);
+  assert.ok(before);
+  assert.equal(assessWorkOrderCompleteness(before, true).complete, false);
+
+  await updateBuildingDetails(prisma, company.id, building.id, {
+    name: "Zgrada Ilica 8",
+    street: "Ilica 8",
+    postalCode: "10000",
+    city: "Zagreb",
+    oib: null,
+  });
+  await prisma.workOrder.update({ where: { id: order.id }, data: { invoiceTo: "MANAGER" } });
+
+  const after = await loadWorkOrderParty(prisma, company.id, order.id);
+  assert.ok(after);
+  assert.equal(after.invoiceTo, "MANAGER");
+  assert.equal(after.building?.address, "Ilica 8, 10000 Zagreb");
+  assert.equal(after.building?.oib, null);
+  assert.equal(assessWorkOrderCompleteness(after, true).complete, true);
+  assert.equal(after.id, order.id);
+
+  await prisma.company.delete({ where: { id: company.id } });
+});
+
+test("historical send stays blocked until explicit confirmation", async () => {
+  const company = await makeCompany("hist");
+  const customer = await prisma.customer.create({
+    data: {
+      companyId: company.id, type: "LEGAL", category: "COMPANY", name: "Kupac hist",
+      oib: "11111111119", street: "A 1", postalCode: "10000", city: "Zagreb",
+      email: "hist@example.test",
+    },
+  });
+  const order = await prisma.workOrder.create({
+    data: {
+      companyId: company.id, orderNumber: `26-44-${randomUUID().slice(0, 3)}`, status: "LOCKED",
+      customerId: customer.id, receivedAt: new Date(), lockedAt: new Date(),
+    },
+  });
+  const note = await prisma.deliveryNote.create({
+    data: {
+      companyId: company.id, workOrderId: order.id, number: `H-${randomUUID().slice(0, 6)}`,
+      year: 2026, seq: 1, customerId: customer.id,
+    },
+  });
+  const job = await prisma.documentMailJob.create({
+    data: {
+      companyId: company.id, workOrderId: order.id, customerId: customer.id,
+      deliveryNoteId: note.id, documentKind: "delivery-note", documentId: note.id,
+      status: "FAILED", recipients: "hist@example.test", awaitingConfirmation: true,
+      error: HISTORICAL_SEND_CONFIRM,
+    },
+  });
+
+  await assert.rejects(
+    () => retryDocumentMail(company.id, order.id, job.id, false),
+    (error: unknown) => error instanceof DocumentMailError && error.message === HISTORICAL_SEND_CONFIRM,
+  );
+  const still = await prisma.documentMailJob.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(still.awaitingConfirmation, true);
+  assert.equal(still.confirmedAt, null);
+
+  await retryDocumentMail(company.id, order.id, job.id, true, "tester").catch(() => null);
+  const confirmed = await prisma.documentMailJob.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(confirmed.awaitingConfirmation, false);
+  assert.ok(confirmed.confirmedAt);
+  const decision = await prisma.customerDecision.findFirst({
+    where: { companyId: company.id, workOrderId: order.id, kind: "HISTORICAL_SEND" },
+  });
+  assert.ok(decision);
+
+  await prisma.company.delete({ where: { id: company.id } });
 });
