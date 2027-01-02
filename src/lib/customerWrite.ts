@@ -11,6 +11,7 @@ import {
   type NormalizedCustomerIdentity,
 } from "@/lib/customerIdentity";
 import { parseCustomerCategory, parseCustomerDataSource } from "@/lib/customerCategory";
+import { customerOibDuplicatesEnabled } from "@/lib/customerOibUniqueness";
 import {
   CustomerDuplicateError,
   CustomerWriteConflictError,
@@ -204,6 +205,9 @@ async function assertOibMatches(
   const confirmed = confirmedMatchIds(options.confirmedMatchIds ?? []);
   const currentIds = matches.map((item) => item.id);
   if (!options.allowDuplicateOib) {
+    throw new CustomerDuplicateError(matches);
+  }
+  if (!(await customerOibDuplicatesEnabled(tx))) {
     throw new CustomerDuplicateError(matches);
   }
   if (!sameIdSet(confirmed, currentIds)) {

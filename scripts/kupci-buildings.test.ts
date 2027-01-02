@@ -105,10 +105,10 @@ before(async () => {
   });
 
   const a = await prisma.$transaction((tx) =>
-    resolveOrCreateManager(tx, companyId, { name: "Upravitelj A", category: "MANAGER", oib: oibFromSeed(3000000001) }),
+    resolveOrCreateManager(tx, companyId, { name: "Upravitelj A", category: "MANAGER", oib: oibFromSeed(3000000001), street: "Savska 1", postalCode: "10000", city: "Zagreb" }),
   );
   const b = await prisma.$transaction((tx) =>
-    resolveOrCreateManager(tx, companyId, { name: "Upravitelj B", category: "MANAGER", oib: oibFromSeed(3000000002) }),
+    resolveOrCreateManager(tx, companyId, { name: "Upravitelj B", category: "MANAGER", oib: oibFromSeed(3000000002), street: "Savska 2", postalCode: "10000", city: "Zagreb" }),
   );
   managerA = a.customer.id;
   managerB = b.customer.id;

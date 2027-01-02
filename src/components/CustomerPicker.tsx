@@ -10,15 +10,19 @@ type Props = {
   onChange: (customer: CustomerDTO | null) => void;
   onBlockingChange?: (blocked: boolean) => void;
   inlineCreate: boolean;
+  duplicatesEnabled?: boolean;
+  onBuilding?: () => void;
 };
 
 type CustomerSummary = Omit<CustomerDTO, "id" | "kind"> & { kind?: string };
 
-export default function CustomerPicker({ defaultCustomer = null, onChange, onBlockingChange, inlineCreate }: Props) {
+export default function CustomerPicker({ defaultCustomer = null, onChange, onBlockingChange, inlineCreate, duplicatesEnabled = false, onBuilding }: Props) {
   const [selected, setSelected] = useState(defaultCustomer);
   const [confirmed, setConfirmed] = useState<CustomerSummary | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<CustomerDTO[]>([]);
+  const [pendingDraft, setPendingDraft] = useState<CustomerIdentityFormValue | null>(null);
 
   const blocked = inlineCreate ? !confirmed : !selected;
   useEffect(() => {
@@ -52,7 +56,7 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
     });
   }
 
-  async function quickCreate(value: CustomerIdentityFormValue) {
+  async function quickCreate(value: CustomerIdentityFormValue, duplicate?: { allowDuplicateOib: string; confirmedMatchIds: string }) {
     setError(null);
     setSaving(true);
     try {
@@ -61,12 +65,15 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           ...value,
+          ...duplicate,
           requestKey: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
         }),
       });
       const json = (await res.json()) as { error?: string; customer?: CustomerDTO; matches?: CustomerDTO[] };
       if (res.status === 409 && json.matches?.length) {
-        setError(`${json.error ?? "Kupac s tim OIB-om već postoji"} Odaberite postojećeg ili potvrdite iznimku.`);
+        setPendingDraft(value);
+        setDuplicateMatches(json.matches);
+        setError(json.error ?? "Kupac s tim OIB-om već postoji");
         return;
       }
       if (!res.ok || !json.customer) {
@@ -162,12 +169,35 @@ export default function CustomerPicker({ defaultCustomer = null, onChange, onBlo
           {inlineCreate && <input type="hidden" name="createCustomer" value="1" />}
           <CustomerIdentityForm
             namePrefix="newCustomer"
+            duplicatesEnabled={duplicatesEnabled}
+            onBuilding={onBuilding}
             onExisting={select}
             onConfirm={inlineCreate ? confirmDraft : undefined}
             onQuickCreate={inlineCreate ? undefined : quickCreate}
           />
           {saving && <p role="status" className="help">Spremam kupca…</p>}
           {error && <p role="alert" className="mt-2 text-sm text-rose-700">{error}</p>}
+          {duplicateMatches.length > 0 && (
+            <div className="mt-2 space-y-1 text-sm">
+              {duplicateMatches.map((match) => (
+                <button key={match.id} type="button" className="block underline" onClick={() => select(match)}>
+                  Odaberi postojećeg: {match.name}
+                </button>
+              ))}
+              {duplicatesEnabled && pendingDraft ? (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => void quickCreate(pendingDraft, {
+                    allowDuplicateOib: "1",
+                    confirmedMatchIds: duplicateMatches.map((item) => item.id).join(","),
+                  })}
+                >
+                  Ipak dodaj drugog kupca
+                </button>
+              ) : null}
+            </div>
+          )}
         </fieldset>
       )}
     </div>

@@ -58,6 +58,9 @@ export async function POST(req: Request) {
         name: String(form.get("managerName") ?? "").trim() || null,
         category: String(form.get("managerCategory") ?? "MANAGER").trim() || "MANAGER",
         oib: String(form.get("managerOib") ?? "").trim() || null,
+        street: String(form.get("managerStreet") ?? "").trim() || null,
+        postalCode: String(form.get("managerPostalCode") ?? "").trim() || null,
+        city: String(form.get("managerCity") ?? "").trim() || null,
       });
       return createBuildingWithManager(tx, auth.session!.companyId, manager.customer.id, buildingInputFromForm(form));
     });

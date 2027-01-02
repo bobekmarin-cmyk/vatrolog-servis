@@ -87,10 +87,10 @@ test("old schema with data keeps ids, marks LEGAL for review, and keeps unique O
     duplicateRejected = true;
   }
   assert.equal(duplicateRejected, true);
-  assert.equal(migrationDirs().includes("20270102123000_customer_oib_nonunique"), false);
+  assert.equal(migrationDirs().includes("20270102140000_customer_oib_nonunique"), true);
 });
 
-test("prisma migrate deploy on empty isolated db keeps unique OIB", () => {
+test("phase 2 migrate deploy drops unique OIB and keeps the search index", () => {
   const db = "vatrolog_kupci_deploy";
   recreateDb(db);
   execFileSync("npx", ["prisma", "migrate", "deploy"], {
@@ -100,10 +100,21 @@ test("prisma migrate deploy on empty isolated db keeps unique OIB", () => {
   });
   assert.equal(
     psql(db, `SELECT COUNT(*) FROM pg_indexes WHERE tablename = 'Customer' AND indexname = 'Customer_companyId_oib_key'`),
-    "1",
-  );
-  assert.equal(
-    psql(db, `SELECT COUNT(*) FROM "_prisma_migrations" WHERE migration_name = '20270102123000_customer_oib_nonunique'`),
     "0",
   );
+  assert.equal(
+    psql(db, `SELECT COUNT(*) FROM pg_indexes WHERE tablename = 'Customer' AND indexname = 'Customer_companyId_oib_idx'`),
+    "1",
+  );
+  psql(db, `
+    INSERT INTO "Company" (id, name, oib, "serviceCode", "usernameSlug", street, city, "postalCode", iban, "createdAt", "updatedAt")
+    VALUES ('co_dup', 'Dup tvrtka', '00000000001', '78', 'duptv', 'Ulica 1', 'Zagreb', '10000', 'HR0000000000000000000', NOW(), NOW())
+  `);
+  psql(db, `
+    INSERT INTO "Customer" (id, "companyId", type, name, oib, "createdAt", "updatedAt")
+    VALUES
+      ('cust_a', 'co_dup', 'CRAFT', 'Obrt A', '12345678903', NOW(), NOW()),
+      ('cust_b', 'co_dup', 'CRAFT', 'Obrt B', '12345678903', NOW(), NOW())
+  `);
+  assert.equal(psql(db, `SELECT COUNT(*) FROM "Customer" WHERE "companyId" = 'co_dup' AND oib = '12345678903'`), "2");
 });

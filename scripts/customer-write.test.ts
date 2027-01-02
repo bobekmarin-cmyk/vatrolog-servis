@@ -126,22 +126,46 @@ test("concurrent creates of the same OIB do not silently merge", async () => {
   assert.equal(count, 1);
 });
 
-test("confirmed duplicate OIB still cannot insert a second row while uniqueness remains", async () => {
+test("confirmed duplicate OIB saves a second craft after uniqueness is dropped", async () => {
   const existing = await prisma.customer.findMany({
     where: { companyId, oib: OIB, deletedAt: null },
     select: { id: true },
   });
   assert.equal(existing.length, 1);
+  const requestKey = randomUUID();
+  const created = await createTenantCustomer(prisma, companyId, completeCompany("Drugi isti OIB"), {
+    allowDuplicateOib: true,
+    confirmedMatchIds: existing.map((row) => row.id),
+    requestKey,
+    operation: "customers.create",
+  });
+  assert.notEqual(created.id, existing[0].id);
+  const replay = await createTenantCustomer(prisma, companyId, completeCompany("Drugi isti OIB"), {
+    allowDuplicateOib: true,
+    confirmedMatchIds: existing.map((row) => row.id),
+    requestKey,
+    operation: "customers.create",
+  });
+  assert.equal(replay.id, created.id);
+  const count = await prisma.customer.count({ where: { companyId, oib: OIB, deletedAt: null } });
+  assert.equal(count, 2);
+});
+
+test("stale confirmed match set returns 409 without writing", async () => {
+  const existing = await prisma.customer.findMany({
+    where: { companyId, oib: OIB, deletedAt: null },
+    select: { id: true },
+  });
   await assert.rejects(
     () =>
-      createTenantCustomer(prisma, companyId, completeCompany("Drugi isti OIB"), {
+      createTenantCustomer(prisma, companyId, completeCompany("Treći isti OIB"), {
         allowDuplicateOib: true,
-        confirmedMatchIds: existing.map((row) => row.id),
+        confirmedMatchIds: [existing[0].id],
         requestKey: randomUUID(),
         operation: "customers.create",
       }),
-    (error: unknown) => error instanceof CustomerDuplicateError,
+    (error: unknown) => error instanceof CustomerWriteConflictError,
   );
   const count = await prisma.customer.count({ where: { companyId, oib: OIB, deletedAt: null } });
-  assert.equal(count, 1);
+  assert.equal(count, 2);
 });

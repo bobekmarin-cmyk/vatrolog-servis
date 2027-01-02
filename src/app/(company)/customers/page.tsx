@@ -207,8 +207,15 @@ export default async function CustomersPage({
         select: { customer: { select: { oib: true } } },
       })
     : [];
+  const localOibCounts = new Map<string, number>();
+  for (const customer of customers) {
+    const oib = presentOib(customer.oib);
+    if (oib) localOibCounts.set(oib, (localOibCounts.get(oib) ?? 0) + 1);
+  }
   const externalPortalOibs = new Set(
-    externalActive.map((l) => presentOib(l.customer.oib)).filter((oib): oib is string => !!oib),
+    externalActive
+      .map((l) => presentOib(l.customer.oib))
+      .filter((oib): oib is string => !!oib && (localOibCounts.get(oib) ?? 0) <= 1),
   );
 
   return (

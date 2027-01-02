@@ -10,6 +10,7 @@ import {
   type CustomerCategoryValue,
 } from "@/lib/customerCategory";
 import { personDisplayName, splitPersonName, type CustomerKind } from "@/lib/customerIdentity";
+import { assessCustomerCompleteness } from "@/lib/customerCompleteness";
 import { searchPicker } from "@/lib/customerSearch";
 import type { PickerBuilding, PickerBuildingGroup } from "@/lib/customerPickerContract";
 import type { PublicRegisterHit } from "@/lib/publicRegisterContract";
@@ -48,6 +49,8 @@ type Props = {
   existingAction?: string;
   onConfirm?: (value: CustomerIdentityFormValue) => void;
   onQuickCreate?: (value: CustomerIdentityFormValue) => void;
+  onBuilding?: () => void;
+  duplicatesEnabled?: boolean;
   children?: ReactNode;
 };
 
@@ -89,10 +92,15 @@ export default function CustomerIdentityForm({
   existingAction = "Odaberi",
   onConfirm,
   onQuickCreate,
+  onBuilding,
+  duplicatesEnabled = false,
   children,
 }: Props) {
   const [value, setValue] = useState(() => emptyValue(initial));
   const [lookup, setLookup] = useState<CustomerLookupResult | { kind: "loading" } | null>(null);
+  const [allowIncomplete, setAllowIncomplete] = useState(false);
+  const [allowDuplicateOib, setAllowDuplicateOib] = useState(false);
+  const [requestKey] = useState(() => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
   const businessDraft = useRef<{ value: CustomerIdentityFormValue; lookup: typeof lookup } | null>(null);
   const personDraft = useRef<{ value: CustomerIdentityFormValue; lookup: typeof lookup } | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -103,14 +111,29 @@ export default function CustomerIdentityForm({
   const isPerson = value.type === "PERSON";
   const term = isPerson ? personDisplayName(value.firstName, value.lastName) : value.name;
   const search = useCustomerMatches(creating && !isPerson ? value.name : creating ? term : "", isPerson, creating ? value.oib : "");
-  const hasRequiredFields = isPerson
-    ? value.firstName.trim() && value.lastName.trim()
-    : value.name.trim() && value.street.trim() && value.city.trim() && (value.type !== "CRAFT" || value.postalCode.trim());
-  const eligible = (Boolean(value.type) && lookup?.kind === "found")
+  const completeness = assessCustomerCompleteness({
+    customer: {
+      category: value.category || null,
+      name: isPerson ? personDisplayName(value.firstName, value.lastName) : value.name,
+      oib: value.oib,
+      street: value.street,
+      postalCode: value.postalCode,
+      city: value.city,
+    },
+  });
+  const identifiable = Boolean(value.category) && (isPerson
+    ? Boolean(value.firstName.trim() && value.lastName.trim())
+    : Boolean(value.name.trim()));
+  const hasRequiredFields = completeness.complete || (allowIncomplete && identifiable && !completeness.invalidOib);
+  const duplicatePending = lookup?.kind === "existing" && !allowDuplicateOib;
+  const eligible = (Boolean(value.category) && lookup?.kind === "found")
     || (isPerson && !value.oib)
-    || (Boolean(value.type) && (lookup?.kind === "not_found" || search.showManual || Boolean(value.category)));
-  const blocked = loading || (creating && (!eligible || !hasRequiredFields || search.blocked));
-  const showDetails = Boolean(value.type) || search.showManual || lookup?.kind === "found";
+    || (Boolean(value.category) && lookup?.kind === "not_found")
+    || (Boolean(value.category) && !value.oib)
+    || (allowDuplicateOib && lookup?.kind === "existing")
+    || (Boolean(value.category) && search.showManual);
+  const blocked = loading || duplicatePending || (creating && (!eligible || !hasRequiredFields || (search.blocked && !allowIncomplete)));
+  const showDetails = Boolean(value.category) || search.showManual || lookup?.kind === "found";
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -253,7 +276,7 @@ export default function CustomerIdentityForm({
     });
   }
 
-  function fieldName(key: keyof CustomerIdentityFormValue) {
+  function fieldName(key: string) {
     return namePrefix ? `${namePrefix}${key.charAt(0).toUpperCase()}${key.slice(1)}` : key;
   }
 
@@ -305,6 +328,14 @@ export default function CustomerIdentityForm({
     <div ref={fields} className="@container space-y-3">
       <input type="hidden" name={fieldName("type")} value={value.type} />
       <input type="hidden" name={fieldName("category")} value={value.category} />
+      <input type="hidden" name={fieldName("allowIncomplete")} value={allowIncomplete ? "1" : ""} />
+      <input type="hidden" name={fieldName("allowDuplicateOib")} value={allowDuplicateOib ? "1" : ""} />
+      <input
+        type="hidden"
+        name={fieldName("confirmedMatchIds")}
+        value={lookup?.kind === "existing" ? lookup.customers.map((item) => item.id).join(",") : ""}
+      />
+      <input type="hidden" name={fieldName("requestKey")} value={requestKey} />
       <div className={creating && !isPerson ? "grid gap-3 @min-[28rem]:grid-cols-[2fr_3fr]" : ""}>
         <div>
           <label className="label" htmlFor={fieldName("oib")}>
@@ -391,6 +422,11 @@ export default function CustomerIdentityForm({
                     {customerCategoryLabel(category)}
                   </button>
                 ))}
+                {onBuilding ? (
+                  <button type="button" className="btn btn-outline" onClick={onBuilding}>
+                    Stambena zgrada
+                  </button>
+                ) : null}
               </>
             )}
             <button type="button" className="btn btn-outline" onClick={switchMode}>
@@ -405,6 +441,11 @@ export default function CustomerIdentityForm({
         {loading && <p className="help">{isPerson ? "Provjeravam OIB lokalno…" : "Provjeravam OIB…"}</p>}
         {lookup?.kind === "existing" && onExisting && !search.local && (
           <ExistingCustomers items={existingCustomers} onSelect={onExisting} action={existingAction} />
+        )}
+        {lookup?.kind === "existing" && duplicatesEnabled && !allowDuplicateOib && (
+          <button type="button" className="btn btn-outline mt-2" onClick={() => setAllowDuplicateOib(true)}>
+            Ipak dodaj drugog kupca
+          </button>
         )}
         {lookup?.kind === "error" && (
           <div className="text-rose-700">
@@ -472,6 +513,17 @@ export default function CustomerIdentityForm({
               {extraFields}
             </details>
           ) : extraFields}
+          {creating && identifiable && !completeness.complete && (
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={allowIncomplete}
+                onChange={(e) => setAllowIncomplete(e.target.checked)}
+              />
+              <span>Nastavi s nepotpunim podacima{completeness.missing.length ? `: ${completeness.missing.join(", ")}` : ""}</span>
+            </label>
+          )}
           {onQuickCreate && (
             <button
               type="button"

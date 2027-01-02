@@ -14,6 +14,7 @@ import {
   WorkOrderCreateSaveButton,
 } from "@/components/WorkOrderCreateBlock";
 import WorkOrderDraftKeeper from "@/components/WorkOrderDraftKeeper";
+import { customerOibDuplicatesEnabled } from "@/lib/customerOibUniqueness";
 
 function toInputDate(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -32,6 +33,7 @@ export default async function NewWorkOrderPage({
   const preselectId = (sp.customerId ?? "").trim();
   const buildingId = (sp.buildingId ?? "").trim();
   const justCreated = sp.created === "1";
+  const duplicatesEnabled = await customerOibDuplicatesEnabled();
 
   let defaultCustomer:
     | {
@@ -148,7 +150,7 @@ export default async function NewWorkOrderPage({
             </div>
 
             <div className="rounded-md border border-[#dadadd] bg-[#fff2f4] p-3">
-              <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} buildingId={buildingId || null} />
+              <WorkOrderCreateCustomerPicker defaultCustomer={defaultCustomer} buildingId={buildingId || null} duplicatesEnabled={duplicatesEnabled} />
             </div>
           </div>
 

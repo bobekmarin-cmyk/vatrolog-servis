@@ -179,6 +179,10 @@ async function createManagerCustomer(db: Db, companyId: string, input: ManagerWr
   const street = trimOrNull(input.street);
   const postalCode = trimOrNull(input.postalCode);
   const city = trimOrNull(input.city);
+  if (!street || !postalCode || !city) {
+    throw new BuildingError("Potpun upravitelj mora imati naziv, punu adresu i valjan OIB.");
+  }
+  if (!oib) throw new BuildingError("Potpun upravitelj mora imati naziv, punu adresu i valjan OIB.");
 
   return db.customer.create({
     data: {

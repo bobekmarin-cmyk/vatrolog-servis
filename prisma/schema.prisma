@@ -556,7 +556,6 @@ model Customer {
   decisions CustomerDecision[]
 
   @@unique([id, companyId])
-  @@unique([companyId, oib])
   @@index([companyId, oib])
   @@index([companyId])
   @@index([companyId, category])

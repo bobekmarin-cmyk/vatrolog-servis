@@ -11,12 +11,16 @@ export default function ReceiptCustomerDepartmentPicker({
   defaultDepartmentId = "",
   inlineCreate = false,
   buildingSelected = false,
+  duplicatesEnabled = false,
+  onBuilding,
   onBlockingChange,
 }: {
   defaultCustomer?: CustomerDTO | null;
   defaultDepartmentId?: string;
   inlineCreate?: boolean;
   buildingSelected?: boolean;
+  duplicatesEnabled?: boolean;
+  onBuilding?: () => void;
   onBlockingChange?: (blocked: boolean) => void;
 }) {
   const [customerId, setCustomerId] = useState<string>(defaultCustomer?.id ?? "");
@@ -92,6 +96,8 @@ export default function ReceiptCustomerDepartmentPicker({
       <CustomerPicker
         inlineCreate={inlineCreate}
         defaultCustomer={defaultCustomer ?? null}
+        duplicatesEnabled={duplicatesEnabled}
+        onBuilding={onBuilding}
         onBlockingChange={setCustomerBlocked}
         onChange={(c) => {
           setCustomerId(c?.id ?? "");
