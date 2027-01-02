@@ -135,6 +135,7 @@ async function searchByName(companyId: string, term: string, page: number, pageS
       OR: [
         { name: { equals: term, mode: "insensitive" } },
         { shortName: { equals: term, mode: "insensitive" } },
+        { contactPerson: { equals: term, mode: "insensitive" } },
       ],
     },
     orderBy: { name: "asc" },
@@ -150,6 +151,7 @@ async function searchByName(companyId: string, term: string, page: number, pageS
         OR: [
           { name: { contains: term, mode: "insensitive" } },
           { shortName: { contains: term, mode: "insensitive" } },
+          { contactPerson: { contains: term, mode: "insensitive" } },
         ],
       },
       orderBy: { name: "asc" },

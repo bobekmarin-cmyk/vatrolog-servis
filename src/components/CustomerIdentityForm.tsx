@@ -20,6 +20,7 @@ import {
   type CustomerDTO,
   type CustomerLookupResult,
 } from "@/lib/registryLookupClient";
+import CustomerCreateFlow from "@/components/CustomerCreateFlow";
 
 export type CustomerIdentityFormValue = {
   type: CustomerKind | "";
@@ -81,7 +82,28 @@ function typeFromCategory(category: CustomerCategoryValue | ""): CustomerKind | 
   return customerTypeFromCategory(category);
 }
 
-export default function CustomerIdentityForm({
+export default function CustomerIdentityForm(props: Props) {
+  if ((props.mode ?? "create") === "create") {
+    return (
+      <CustomerCreateFlow
+        namePrefix={props.namePrefix}
+        onBlockingChange={props.onBlockingChange}
+        onClear={props.onClear}
+        onExisting={props.onExisting}
+        existingAction={props.existingAction}
+        onConfirm={props.onConfirm}
+        onQuickCreate={props.onQuickCreate}
+        onBuilding={props.onBuilding}
+        duplicatesEnabled={props.duplicatesEnabled}
+      >
+        {props.children}
+      </CustomerCreateFlow>
+    );
+  }
+  return <CustomerIdentityEditForm {...props} />;
+}
+
+function CustomerIdentityEditForm({
   namePrefix = "",
   mode = "create",
   initial,

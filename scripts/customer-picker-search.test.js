@@ -14,7 +14,7 @@ registerHooks({
 const { searchPicker } = require("@/lib/customerSearch");
 const { canSearchRegistry } = require("@/lib/customerSearch");
 const { diffRefreshFields, applyRefreshProposal, knownRefreshSource } = require("@/lib/customerRegistryRefresh");
-const { NO_REGISTRY_RESULT_MESSAGE } = require("@/lib/customerPickerContract");
+const { NO_REGISTRY_RESULT_MESSAGE, clearManagerHit } = require("@/lib/customerPickerContract");
 
 test("picker client reads items and building groups, not the wide list search", async (t) => {
   const payload = {
@@ -144,6 +144,47 @@ test("picker-search route scopes name and OIB to the active company and paginate
 
   const invalid = await GET(new Request("http://localhost/api/customers/picker-search?oib=10000000001"));
   assert.deepEqual(await invalid.json(), { items: [], buildingGroups: [] });
+});
+
+test("picker name search includes person contacts and stays tenant scoped", async (t) => {
+  const auth = require("@/lib/auth");
+  const db = require("@/lib/prisma");
+  const original = db.prisma;
+  t.after(() => { db.prisma = original; });
+  t.mock.method(auth, "getSession", async () => ({ companyId: "tenant" }));
+  const queries = [];
+  db.prisma = {
+    customer: {
+      findMany: async (query) => {
+        queries.push(query);
+        assert.equal(query.where.companyId, "tenant");
+        return [];
+      },
+    },
+    building: {
+      findMany: async () => [],
+      count: async () => 0,
+    },
+  };
+  const { GET } = require("@/app/api/customers/picker-search/route");
+  await GET(new Request("http://localhost/api/customers/picker-search?q=Kontakt"));
+  const related = queries.flatMap((query) => (query.where.OR ?? []).map((clause) => Object.keys(clause)[0]));
+  assert.ok(related.includes("contactPerson"));
+  assert.ok(related.includes("name"));
+});
+
+test("clear manager hit needs exact OIB or exact name and a single manager", () => {
+  const manager = {
+    id: "mgr", name: "Upravitelj Fixture d.o.o.", shortName: null, oib: "10000000000",
+    city: "Zagreb", address: "Savska 1", category: "MANAGER", categoryReviewRequired: false, kind: "manager",
+  };
+  assert.equal(clearManagerHit({ items: [manager], buildingGroups: [] }, { oib: "10000000000" })?.id, "mgr");
+  assert.equal(clearManagerHit({ items: [manager], buildingGroups: [] }, { name: "Upravitelj Fixture d.o.o." })?.id, "mgr");
+  assert.equal(clearManagerHit({ items: [manager], buildingGroups: [] }, { name: "Upravitelj" }), null);
+  assert.equal(clearManagerHit({
+    items: [manager, { ...manager, id: "other", name: "Drugi" }],
+    buildingGroups: [],
+  }, { name: "Upravitelj Fixture d.o.o." }), null);
 });
 
 test("wide customer search still matches contact and email", async (t) => {

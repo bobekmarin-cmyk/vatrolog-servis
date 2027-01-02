@@ -40,9 +40,7 @@ export default function WorkOrderBuildingFields({
     };
   }, [id]);
 
-  if (!id) {
-    return <input type="hidden" name="buildingId" value="" />;
-  }
+  if (!id) return null;
 
   return (
     <div className="space-y-3 rounded-md border border-[#dadadd] bg-white p-3">
