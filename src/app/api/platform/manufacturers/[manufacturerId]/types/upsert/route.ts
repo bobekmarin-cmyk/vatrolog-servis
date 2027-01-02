@@ -3,6 +3,7 @@ import { getPlatformSession } from "@/lib/platformAuth";
 import { NextResponse } from "next/server";
 import { formatExtinguisherTypeName } from "@/lib/formatExtinguisherType";
 import { syncCompanyServiceCatalog } from "@/lib/companyServiceCatalog";
+import { invalidateExtinguisherFormCatalog } from "@/lib/extinguisherFormCatalog";
 import { buildVariantSnapshot } from "@/lib/serviceVariant";
 
 function badRequest(msg: string) {
@@ -222,6 +223,7 @@ export async function POST(
       update: {},
       create: { manufacturerId, extinguisherTypeId: typeId },
     });
+    invalidateExtinguisherFormCatalog();
 
     // Propagiraj tip u service catalog svih tvrtki (PERIODIC + INTERNAL).
     await syncCompanyServiceCatalog(null, { extinguisherTypeId: typeId });
